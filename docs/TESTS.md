@@ -27,10 +27,10 @@ npm run setup
 npm test
 ```
 
-1분 정도 걸립니다. 끝나면 이렇게 나옵니다.
+1~2.5분 정도 걸립니다. 끝나면 이렇게 나옵니다.
 
 ```
-59 passed (1.5m)
+103 passed (1.0m)
 ```
 
 - **결과 보고서 보기**: `npm run report` (실패한 테스트의 화면 캡처와 진행 기록이 들어 있습니다)
@@ -42,8 +42,8 @@ npm test
 
 `app` 폴더에 들어 있는 파일이 테스트 대상입니다.
 
-- `index.html`, `sw.js`, `manifest.json`, 아이콘, 로고 → 워커에 올리는 파일 (현재: 앱 v7.10.3 · 서버 Code.gs v4.11.0, 서버 코드는 server/Code.gs)
-- `Code.gs` → Apps Script 코드 (현재: 서버 v4.9.1)
+- `index.html`, `sw.js`, `manifest.json`, 아이콘, 로고 → 워커에 올리는 파일 (현재: 앱 v7.10.4 · 서버 Code.gs v4.11.0, 서버 코드는 server/Code.gs)
+- `Code.gs` → Apps Script 코드 (현재: 서버 v4.11.0)
 
 앱을 고칠 때마다 이 폴더의 파일을 바꾸고 `npm test`를 실행하세요.
 
