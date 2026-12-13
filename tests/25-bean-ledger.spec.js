@@ -177,3 +177,23 @@ test('입고 칸의 기초 재고(실사): 기록 표에 기초 재고로 남고
   await expect(page.locator('#beanLegacyPanel')).toBeHidden();
   expect(beanRows(app.gas).filter(r => r[2] === '기초재고').length).toBe(2);
 });
+
+test('기초 재고는 제품마다 한 번: 두 번째는 서버가 막고, 앱은 확인을 받은 뒤에만 더한다', async ({ page, app }) => {
+  const first = app.gas.post({ action: 'beanInbound', payload: { kind: '기초재고', product: '콜드브루 블렌드', kg: 10 } });
+  expect(first.ok).toBe(true);
+  const again = app.gas.post({ action: 'beanInbound', payload: { kind: '기초재고', product: '콜드브루 블렌드', kg: 10 } });
+  expect(again.error).toContain('이미 기초 재고가 있습니다. 실사 조정을 쓰세요.');
+  expect(app.gas.post({ action: 'beanInbound', payload: { kind: '입고', product: '콜드브루 블렌드', kg: 5 } }).ok).toBe(true);   // 일반 입고는 그대로
+  app.gas.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
+  await page.click('#beanInboundPanel [data-bn-kind="기초재고"]');
+  await page.selectOption('#bn_product', '콜드브루 블렌드');
+  await page.fill('#bn_kg', '2');
+  await page.click('#bnSaveBtn');
+  await expect(page.locator('#toast')).toContainText('기초 재고 등록');   // 하네스가 확인 창을 '예'로 누름
+  expect(app.dialogs.filter(d => /이미 기초 재고가 있습니다/.test(d.message)).length).toBe(1);
+  expect(beanRows(app.gas).filter(r => r[2] === '기초재고').length).toBe(2);
+  expect(app.errors).toEqual([]);
+});

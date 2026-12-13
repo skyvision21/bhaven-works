@@ -276,3 +276,23 @@ test('기존 보틀 재고 옮기기: 이름으로 품목을 짐작하고(공용
   expect(app.gas.post({ action: 'bottleImportLegacy', payload: { entries: [{ key: 'c2000', qty: 5 }] } }).ok).toBe(false);
   expect(app.errors).toEqual([]);
 });
+
+test('기초 재고는 품목마다 한 번: 두 번째는 서버가 막고(옮기기 포함), 앱은 확인을 받은 뒤에만 더한다', async ({ page, app }) => {
+  expect(app.gas.post({ action: 'bottleInbound', payload: { key: 'b1000', kind: '기초재고', loose: 100 } }).ok).toBe(true);
+  expect(app.gas.post({ action: 'bottleInbound', payload: { key: 'b1000', kind: '기초재고', loose: 100 } }).error).toContain('이미 기초 재고가 있습니다. 실사 조정을 쓰세요. (1L 보틀)');
+  expect(app.gas.post({ action: 'bottleInbound', payload: { key: 'b1000', kind: '입고', loose: 100 } }).ok).toBe(true);
+  ok(app.gas.post({ action: 'bottleImportLegacy', payload: { entries: [{ key: 'c2000', qty: 50 }] } }));
+  expect(app.gas.post({ action: 'bottleInbound', payload: { key: 'c2000', kind: '기초재고', loose: 1 } }).error).toContain('이미 기초 재고');
+  app.gas.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bottle'); });
+  await page.click('#btEntryPanel [data-bt-kind="기초재고"]');
+  await page.selectOption('#bt_key', 'b1000');
+  await page.fill('#bt_loose', '7');
+  await page.click('#btSaveBtn');
+  await expect(page.locator('#toast')).toContainText('기초 재고 등록');   // 하네스가 확인 창을 '예'로 누름
+  expect(app.dialogs.filter(d => /'1L 보틀'은\(는\) 이미 기초 재고가 있습니다/.test(d.message)).length).toBe(1);
+  expect(item(app.gas, 'b1000').stock).toBe(207);
+  expect(app.errors).toEqual([]);
+});

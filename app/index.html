@@ -20570,6 +20570,19 @@ ${overLabels.join(', ')}
       if (res && res.state) applyInvState(res.state);
     }
 
+    /* 기초 재고는 품목마다 한 번: 서버가 '이미 기초 재고가 있습니다'로 막으면 확인 후 더하기(force) */
+    async function postOpeningGuarded(body, name) {
+      try {
+        return await apiPost(body);
+      } catch (err) {
+        if (!/이미 기초 재고가 있습니다/.test(err.message || '')) throw err;
+        if (!confirm(`'${name}'은(는) 이미 기초 재고가 있습니다.\n숫자를 고치려면 실사 조정을 쓰세요.\n\n그래도 지금 숫자에 더할까요?`)) {
+          const e = new Error('취소'); e.openingCancelled = true; throw e;
+        }
+        body.payload.force = true;
+        return await apiPost(body);
+      }
+    }
     async function saveBeanInbound() {
       const v = id => String((document.getElementById(id) || {}).value || '').trim();
       const product = v('bn_product');
@@ -20580,12 +20593,13 @@ ${overLabels.join(', ')}
       if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
       try {
         const kind = beanInboundKind;
-        const res = await apiPost({ action: 'beanInbound', payload: { kind, product, kg, inDate: v('bn_inDate'), roastDate: v('bn_roastDate'), client: v('bn_client'), storage: v('bn_storage'), memo: v('bn_memo') } });
+        const res = await postOpeningGuarded({ action: 'beanInbound', payload: { kind, product, kg, inDate: v('bn_inDate'), roastDate: v('bn_roastDate'), client: v('bn_client'), storage: v('bn_storage'), memo: v('bn_memo') } }, product);
         applyBeanResult(res);
         resetBeanInboundForm();
         showToast(`${product} ${fmtBeanKg(kg)}kg ${kind === '기초재고' ? '기초 재고 등록' : '입고 등록'}`);
       } catch (err) {
-        alert('원두 입고 저장 실패: ' + err.message);
+        if (err.openingCancelled) showToast('이미 기초 재고가 있습니다. 실사 조정을 쓰세요.');
+        else alert('원두 입고 저장 실패: ' + err.message);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = beanInboundKind === '기초재고' ? '⚖ 기초 재고 등록' : '📥 입고 등록'; }
       }
@@ -20890,12 +20904,13 @@ ${overLabels.join(', ')}
       const kind = bottleEntryKind;
       if (btn) btn.disabled = true;
       try {
-        const res = await apiPost({ action: 'bottleInbound', payload: { key: c.it.key, kind, boxes: c.boxes, loose: c.loose, date: v('bt_date'), supplier: kind === '입고' ? v('bt_supplier') : '', reason: kind === '불량' ? bottleReason : '', memo: v('bt_memo') } });
+        const res = await postOpeningGuarded({ action: 'bottleInbound', payload: { key: c.it.key, kind, boxes: c.boxes, loose: c.loose, date: v('bt_date'), supplier: kind === '입고' ? v('bt_supplier') : '', reason: kind === '불량' ? bottleReason : '', memo: v('bt_memo') } }, c.it.name);
         if (res && res.state) applyInvState(res.state);
         resetBottleEntryForm();
         showToast(`${c.it.name} ${btNum(c.qty)}개 ${kind === '불량' ? '불량 등록' : (kind === '기초재고' ? '기초 재고 등록' : '입고 등록')}`);
       } catch (err) {
-        alert('보틀 기록 저장 실패: ' + err.message);
+        if (err.openingCancelled) showToast('이미 기초 재고가 있습니다. 실사 조정을 쓰세요.');
+        else alert('보틀 기록 저장 실패: ' + err.message);
       } finally {
         if (btn) btn.disabled = false;
       }

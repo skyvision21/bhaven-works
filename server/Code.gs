@@ -14,6 +14,7 @@
    - 입고·기초재고·불량(사유)·실사 조정, 예전 '재고_기준' 보틀 숫자 옮기기
    - 일반창고 보틀 투입 완료 시 그 보틀 N개 + 쓰는 캡 N개 차감, 취소 시 그때 뺀 품목으로 복구
    - 일반창고 불량 등록(bottleDefect, 창고 완료 체크 권한)
+   - 원두·보틀 기초 재고는 품목마다 한 번: 이미 있으면 '이미 기초 재고가 있습니다' 오류 (앱에서 확인 후 force 로 더하기)
 
    v4.12.1 변경 사항
    - 원두 입고에 '기초재고'(실사로 맞춘 처음 재고) 구분 추가
@@ -2796,6 +2797,9 @@ function saveBeanInbound_(payload, auth) {
   const memo = cleanBeanText_(p.memo, 200) || (isOpening ? '실사로 맞춘 기초 재고' : '');
   const id = genBeanId_(isOpening ? 'BOP' : 'BIN');
   const sheet = getOrCreateBeanSheet_();
+  if (isOpening && !p.force && readBeanLedger_(sheet).some(r => r.kind === '기초재고' && r.product === product)) {
+    throw new Error('이미 기초 재고가 있습니다. 실사 조정을 쓰세요. (' + product + ')');
+  }
   appendBeanRows_(sheet, [beanRow_({
     id: id, at: nowStr_(), kind: isOpening ? '기초재고' : '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
     client: cleanBeanText_(p.client, 60), storage: cleanBeanText_(p.storage, 60), memo: memo, device: deviceLabel_(auth)
@@ -3319,6 +3323,9 @@ function saveBottleEntry_(payload, auth) {
   const memo = cleanBeanText_(p.memo, 200);
   if (memo) memoParts.push(memo);
   const sheet = getOrCreateBottleSheet_();
+  if (kind === '기초재고' && !p.force && readBottleLedger_(sheet).some(r => r.kind === '기초재고' && r.key === it.key)) {
+    throw new Error('이미 기초 재고가 있습니다. 실사 조정을 쓰세요. (' + it.name + ')');
+  }
   appendBottleRows_(sheet, [bottleRow_({
     id: genBeanId_(kind === '불량' ? 'BTD' : (kind === '기초재고' ? 'BTO' : 'BTI')), at: nowStr_(), kind: kind, key: it.key,
     qty: kind === '불량' ? -c.qty : c.qty, boxes: c.boxes, loose: c.loose,
