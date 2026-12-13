@@ -20814,7 +20814,7 @@ ${overLabels.join(', ')}
             <div class="bt-grp">기타보틀 (종류별)</div>${etc.length ? etc.map(btCard).join('') : '<div class="bn-muted bt-empty">아직 만든 기타보틀 종류가 없습니다.</div>'}
             ${edit ? `<button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button>` : ''}
           </div></div>
-          <div class="bt-col" id="btColCap"><h4><span class="bt-sec">⚪ 캡</span><small>여러 보틀이 같이 써도 됨</small></h4><div class="bt-list">
+          <div class="bt-col" id="btColCap"><h4><span class="bt-sec">⚪ 캡</span></h4><div class="bt-list">
             ${caps.map(btCard).join('')}
             ${edit ? `<button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button>` : ''}
           </div></div></div>
