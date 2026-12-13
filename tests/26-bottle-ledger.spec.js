@@ -21,7 +21,7 @@ function seedBottles(gas, memo) {
 /* 사각 캡 + 250ml 사각보틀(박스당 120, 사각 캡 사용) */
 function seedEtc(gas) {
   const cap = ok(gas.post({ action: 'bottleCreateItem', payload: { type: 'cap', name: '사각 캡', perBox: 1000 } })).result.key;
-  const bx = ok(gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '250ml 사각보틀', perBox: 120, cap } })).result.key;
+  const bx = ok(gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '250ml 사각보틀', perBox: 120, cap, ml: 250 } })).result.key;
   ok(gas.post({ action: 'bottleInbound', payload: { key: bx, kind: '기초재고', boxes: 3, loose: 60 } }));
   ok(gas.post({ action: 'bottleInbound', payload: { key: cap, kind: '기초재고', loose: 500 } }));
   gas.clearCache();
@@ -53,6 +53,8 @@ test('서버: 500ml·1L은 공용 캡에서 같이 빠지고, 두 번 와도 한
 test('서버: 기타보틀 종류 만들기 · 스케줄 여러 줄 · 이름 바꿔도 품목키로 연결 · 목록에 없는 이름은 빼지 않음 · 숨기기', async ({ gas }) => {
   const { cap, bx } = seedEtc(gas);
   expect(gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '250ml사각보틀' } }).error).toContain('같은 이름');
+  expect(gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '용량 없는 병' } }).error).toContain('용량(ml)');
+  expect(item(gas, bx).ml).toBe(250);
   expect(gas.get({ action: 'bottleCatalog' }).etc.map(x => x.name)).toEqual(['250ml 사각보틀']);
   const t = todayStr(0);
   ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, summary: '', slots: {}, notice: '', bottles: { memo: `캡 확인 [기타보틀:250ml 사각보틀|300|${bx}] [기타보틀:옛 보틀|50]` } } }));
@@ -156,6 +158,7 @@ test('재고 > 보틀: 캡·기타보틀 종류 만들기, 쓰는 캡 고르기,
 
   await page.click('#btAddBottle');
   await page.fill('#bt_set_name', '180ml 미니보틀');
+  await page.fill('#bt_set_ml', '180');
   await page.selectOption('#bt_set_cap', { label: '미니 캡' });
   await page.fill('#bt_set_perBox', '96');
   await page.click('#btSetSaveBtn');
@@ -181,7 +184,7 @@ test('재고 > 보틀: 캡·기타보틀 종류 만들기, 쓰는 캡 고르기,
 
 test('생산스케줄 편집: 기타보틀을 만든 종류에서 여러 줄 골라 저장, 예전 이름 줄은 그대로 보인다', async ({ page, app }) => {
   const { bx } = seedEtc(app.gas);
-  const mini = ok(app.gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '180ml 미니보틀', perBox: 96 } })).result.key;
+  const mini = ok(app.gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '180ml 미니보틀', perBox: 96, ml: 180 } })).result.key;
   const t = todayStr(1);
   ok(app.gas.post({ action: 'saveDaySchedule', payload: { date: t, summary: '내일', slots: {}, notice: '', bottles: { b500: 120, memo: '라벨 확인 [기타보틀:옛 보틀|40]' } } }));
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -322,5 +325,20 @@ test('생산스케줄: 생산 칸 용량에서 기타보틀 종류를 고르면 
   }).toBe(`[기타보틀:250ml 사각보틀|300|${bx}] [기타보틀:40]`);
   app.gas.clearCache();
   expect(item(app.gas, bx).planned).toBe(300);
+  expect(app.errors).toEqual([]);
+});
+
+test('기타보틀 종류의 용량(ml)으로 생산 칸 병 수를 계산한다 (이름에 용량이 없어도)', async ({ page, app }) => {
+  const k = ok(app.gas.post({ action: 'bottleCreateItem', payload: { type: 'bottle', name: '미니 사각병', perBox: 50, ml: 200 } })).result.key;
+  expect(item(app.gas, k).ml).toBe(200);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(d => openCalModal(d), todayStr(3));
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value + '/' + o.label))).toContain('미니 사각병/기타보틀 · 200ml');
+  await page.fill('#vol_large1', '미니 사각병');
+  await page.fill('#kg_large1', '10');                  // 10kg × 배수 4 = 40L → 200ml 200병
+  await expect(page.locator('#qty_large1')).toHaveValue('200');
+  await expect(page.locator('#f_etcRows .etc-row .etc-sel')).toHaveValue(k);
+  await expect(page.locator('#f_etcRows .etc-row .etc-qty')).toHaveValue('200');
   expect(app.errors).toEqual([]);
 });

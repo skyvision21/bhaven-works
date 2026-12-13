@@ -9,7 +9,7 @@
 
    v4.13.0 변경 사항
    - 보틀·캡 재고 장부: '보틀_기준'(품목 목록: 쓰는 캡·박스당 입수·안전재고·공급처·상태) · '보틀_입출고' 시트 자동 생성
-   - 기본 500ml·1L·2L 보틀 + '500ml·1L 공용 캡'·'2L 캡', 기타보틀·캡 종류 만들기(bottleCreateItem)·숨기기
+   - 기본 500ml·1L·2L 보틀 + '500ml·1L 공용 캡'·'2L 캡', 기타보틀(용량 ml 필수)·캡 종류 만들기(bottleCreateItem)·숨기기
    - 스케줄 기타보틀 여러 줄 [기타보틀:이름|개수|품목키], 스케줄 편집용 목록 GET action=bottleCatalog
    - 입고·기초재고·불량(사유)·실사 조정, 예전 '재고_기준' 보틀 숫자 옮기기
    - 일반창고 보틀 투입 완료 시 그 보틀 N개 + 쓰는 캡 N개 차감, 취소 시 그때 뺀 품목으로 복구
@@ -2986,15 +2986,15 @@ function beanWarehouseInfo_(extractDate) {
    - 스케줄 메모의 기타보틀 표시: [기타보틀:이름|개수|품목키] 여러 개 (예전 [기타보틀:이름|개수], [기타보틀:개수]도 읽음)
    ===================================================================== */
 const BOTTLE_SET_SHEET = '보틀_기준';
-const BOTTLE_SET_HEADERS = ['품목키', '구분', '품목명', '쓰는 캡', '박스당 입수', '안전재고', '공급처', '상태', '수정일시'];
+const BOTTLE_SET_HEADERS = ['품목키', '구분', '품목명', '쓰는 캡', '박스당 입수', '안전재고', '공급처', '상태', '수정일시', '용량(ml)'];
 const BOTTLE_SHEET = '보틀_입출고';
 const BOTTLE_HEADERS = ['기록ID', '일시', '구분', '품목키', '품목명', '변동(개)', '박스', '낱개', '공급처', '사유', '내용', '기록기기', '연동키'];
 const BOTTLE_KINDS = ['입고', '기초재고', '사용', '사용취소', '불량', '실사조정'];
 /* 기본 품목: 보틀 3개는 이름 고정(지우거나 숨길 수 없음), 캡 2개는 이름 바꾸기·숨기기 가능 */
 const BOTTLE_DEFAULTS = [
-  { key: 'b500',    type: 'bottle', name: '500ml 보틀',       perBox: 126,  cap: 'cShared', fixed: true },
-  { key: 'b1000',   type: 'bottle', name: '1L 보틀',          perBox: 115,  cap: 'cShared', fixed: true },
-  { key: 'b2000',   type: 'bottle', name: '2L 보틀',          perBox: 64,   cap: 'c2000',   fixed: true },
+  { key: 'b500',    type: 'bottle', name: '500ml 보틀',       perBox: 126,  cap: 'cShared', fixed: true, ml: 500 },
+  { key: 'b1000',   type: 'bottle', name: '1L 보틀',          perBox: 115,  cap: 'cShared', fixed: true, ml: 1000 },
+  { key: 'b2000',   type: 'bottle', name: '2L 보틀',          perBox: 64,   cap: 'c2000',   fixed: true, ml: 2000 },
   { key: 'cShared', type: 'cap',    name: '500ml·1L 공용 캡', perBox: 1000, cap: '' },
   { key: 'c2000',   type: 'cap',    name: '2L 캡',            perBox: 1000, cap: '' }
 ];
@@ -3021,7 +3021,15 @@ function makeSheet_(name, headers, widths, color) {
   }
   return sheet;
 }
-function getOrCreateBottleSetSheet_() { return makeSheet_(BOTTLE_SET_SHEET, BOTTLE_SET_HEADERS, [90, 60, 150, 90, 90, 90, 150, 60, 145], '#0e7490'); }
+function getOrCreateBottleSetSheet_() {
+  const sheet = makeSheet_(BOTTLE_SET_SHEET, BOTTLE_SET_HEADERS, [90, 60, 150, 90, 90, 90, 150, 60, 145, 80], '#0e7490');
+  /* 용량(ml) 열이 없던 시트에는 제목만 채움 */
+  if (String(sheet.getRange(1, BOTTLE_SET_HEADERS.length).getValue() || '') !== BOTTLE_SET_HEADERS[BOTTLE_SET_HEADERS.length - 1]) {
+    sheet.getRange(1, BOTTLE_SET_HEADERS.length).setValue(BOTTLE_SET_HEADERS[BOTTLE_SET_HEADERS.length - 1])
+      .setBackground('#0e7490').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
+  }
+  return sheet;
+}
 function getOrCreateBottleSheet_() { return makeSheet_(BOTTLE_SHEET, BOTTLE_HEADERS, [150, 140, 70, 90, 140, 80, 60, 60, 120, 110, 240, 110, 160], '#0e7490'); }
 
 function normBottleName_(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
@@ -3032,7 +3040,7 @@ function readBottleCatalog_() {
   const sheet = getOrCreateBottleSetSheet_();
   const byKey = {}, order = [];
   BOTTLE_DEFAULTS.forEach(d => {
-    byKey[d.key] = { key: d.key, type: d.type, name: d.name, cap: d.cap, perBox: d.perBox, safety: 0, supplier: '', hidden: false, fixed: Boolean(d.fixed), rowIndex: 0 };
+    byKey[d.key] = { key: d.key, type: d.type, name: d.name, cap: d.cap, perBox: d.perBox, safety: 0, supplier: '', hidden: false, fixed: Boolean(d.fixed), ml: d.ml || 0, rowIndex: 0 };
     order.push(d.key);
   });
   const last = sheet.getLastRow();
@@ -3043,7 +3051,7 @@ function readBottleCatalog_() {
       let it = byKey[k];
       if (!it) {
         const type = String(r[1] || '').trim() === '캡' ? 'cap' : 'bottle';
-        it = byKey[k] = { key: k, type: type, name: '', cap: '', perBox: 1, safety: 0, supplier: '', hidden: false, fixed: false, rowIndex: 0 };
+        it = byKey[k] = { key: k, type: type, name: '', cap: '', perBox: 1, safety: 0, supplier: '', hidden: false, fixed: false, ml: 0, rowIndex: 0 };
         order.push(k);
       }
       if (!it.fixed && String(r[2] || '').trim()) it.name = String(r[2]).trim();
@@ -3052,6 +3060,7 @@ function readBottleCatalog_() {
       it.safety = Math.max(0, Math.round(Number(r[5]) || 0));
       it.supplier = String(r[6] || '').trim();
       it.hidden = !it.fixed && String(r[7] || '').trim() === '숨김';
+      if (!it.fixed && it.type === 'bottle') it.ml = Math.max(0, Math.round(Number(r[9]) || 0));
       it.rowIndex = i + 2;
     });
   }
@@ -3072,7 +3081,8 @@ function writeBottleRow_(it) {
   sheet.getRange(rowIndex, 1, 1, 4).setNumberFormat('@');
   sheet.getRange(rowIndex, 7, 1, 3).setNumberFormat('@');
   sheet.getRange(rowIndex, 1, 1, BOTTLE_SET_HEADERS.length).setValues([safeRow_([
-    it.key, it.type === 'cap' ? '캡' : '보틀', it.name, it.type === 'bottle' ? (it.cap || '') : '', it.perBox, it.safety, it.supplier || '', it.hidden ? '숨김' : '사용', nowStr_()
+    it.key, it.type === 'cap' ? '캡' : '보틀', it.name, it.type === 'bottle' ? (it.cap || '') : '', it.perBox, it.safety, it.supplier || '', it.hidden ? '숨김' : '사용', nowStr_(),
+    it.type === 'bottle' ? (it.ml || '') : ''
   ])]);
   it.rowIndex = rowIndex;
 }
@@ -3089,6 +3099,11 @@ function checkBottleItem_(cat, cur, patch) {
   if (patch.supplier !== undefined) next.supplier = cleanBeanText_(patch.supplier, 60);
   if (!(next.perBox >= 1) || next.perBox > 100000) throw new Error('박스당 입수를 1 이상으로 입력해 주세요.');
   if (!(next.safety >= 0) || next.safety > 10000000) throw new Error('안전재고를 0 이상으로 입력해 주세요.');
+  if (cur.type === 'bottle' && !cur.fixed && patch.ml !== undefined && patch.ml !== '') {
+    next.ml = Math.round(Number(patch.ml));
+    if (!(next.ml >= 1) || next.ml > 20000) throw new Error('용량(ml)을 1 이상으로 입력해 주세요.');
+  }
+  if (cur.type === 'bottle' && !cur.fixed && !(next.ml >= 1)) throw new Error('기타보틀은 용량(ml)을 입력해 주세요.');
   if (cur.type === 'bottle' && patch.cap !== undefined) {
     const c = String(patch.cap || '').trim();
     if (c && !cat.some(x => x.key === c && x.type === 'cap')) throw new Error('쓰는 캡을 다시 골라 주세요.');
@@ -3121,8 +3136,8 @@ function createBottleItem_(payload) {
   const type = p.type === 'cap' ? 'cap' : 'bottle';
   const cat = readBottleCatalog_();
   const key = (type === 'cap' ? 'cx' : 'bx') + Utilities.getUuid().replace(/[^A-Za-z0-9]/g, '').slice(0, 6);
-  const blank = { key: key, type: type, name: '', cap: '', perBox: 1, safety: 0, supplier: '', hidden: false, fixed: false, rowIndex: 0 };
-  const next = checkBottleItem_(cat, blank, { name: p.name, perBox: p.perBox === undefined || p.perBox === '' ? (type === 'cap' ? 1000 : 1) : p.perBox, safety: p.safety, supplier: p.supplier, cap: type === 'bottle' ? (p.cap || '') : undefined });
+  const blank = { key: key, type: type, name: '', cap: '', perBox: 1, safety: 0, supplier: '', hidden: false, fixed: false, ml: 0, rowIndex: 0 };
+  const next = checkBottleItem_(cat, blank, { name: p.name, perBox: p.perBox === undefined || p.perBox === '' ? (type === 'cap' ? 1000 : 1) : p.perBox, safety: p.safety, supplier: p.supplier, cap: type === 'bottle' ? (p.cap || '') : undefined, ml: type === 'bottle' ? p.ml : undefined });
   writeBottleRow_(next);
   invalidateBottleCache_();
   return { key: next.key, name: next.name, type: next.type };
@@ -3257,7 +3272,7 @@ function getBottleState_(forceRefresh) {
   const items = cat.map(it => {
     const capIt = it.type === 'bottle' && it.cap ? cat.find(x => x.key === it.cap) : null;
     return {
-      key: it.key, type: it.type, name: it.name, fixed: it.fixed, hidden: it.hidden,
+      key: it.key, type: it.type, name: it.name, fixed: it.fixed, hidden: it.hidden, ml: it.type === 'bottle' ? it.ml : 0,
       cap: it.type === 'bottle' ? it.cap : '', capName: capIt ? capIt.name : '',
       usedBy: it.type === 'cap' ? cat.filter(x => x.type === 'bottle' && !x.hidden && x.cap === it.key).map(x => x.name) : [],
       perBox: it.perBox, safety: it.safety, supplier: it.supplier,
@@ -3293,7 +3308,7 @@ function getBottleCatalogPublic_() {
   const cat = readBottleCatalog_();
   return {
     ok: true,
-    etc: cat.filter(it => it.type === 'bottle' && !it.fixed && !it.hidden).map(it => ({ key: it.key, name: it.name, perBox: it.perBox }))
+    etc: cat.filter(it => it.type === 'bottle' && !it.fixed && !it.hidden).map(it => ({ key: it.key, name: it.name, perBox: it.perBox, ml: it.ml }))
   };
 }
 
@@ -3355,7 +3370,7 @@ function saveBottleAdjust_(payload, auth) {
 
 function saveBottleSetting_(payload) {
   const p = payload || {};
-  const next = writeBottleSetting_(p.key, { name: p.name, perBox: p.perBox, safety: p.safety, supplier: p.supplier, cap: p.cap, hidden: p.hidden });
+  const next = writeBottleSetting_(p.key, { name: p.name, perBox: p.perBox, safety: p.safety, supplier: p.supplier, cap: p.cap, hidden: p.hidden, ml: p.ml });
   invalidateBottleCache_();
   return { key: next.key, name: next.name, hidden: next.hidden };
 }
