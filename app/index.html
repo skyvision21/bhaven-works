@@ -1312,7 +1312,15 @@
     .bottle-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
     .bottle-title { font-size: 13.5px; font-weight: 800; color: #065f46; }
     .bottle-target-badge { background: #059669; color: #fff; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
-    .bottle-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr 1.45fr 1fr; gap: 9px; }
+    .bottle-inputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; }
+    .etc-box { grid-column: 1 / -1; background: #f1f5f9; border-radius: 10px; padding: 10px 12px; }
+    .etc-box > label { display: block; font-weight: 900; font-size: 13px; margin-bottom: 8px; color: #0f172a; }
+    .etc-box > label small { font-weight: 700; color: #64748b; margin-left: 6px; }
+    .etc-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 34px; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .etc-row .etc-qty { font-weight: 800; font-size: 15px; text-align: right; color: #064e3b; }
+    .etc-x { height: 34px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-weight: 900; color: #64748b; cursor: pointer; }
+    .etc-add { border: 1.5px dashed #94a3b8; background: #f8fafc; border-radius: 8px; padding: 7px 10px; font-weight: 800; color: #334155; font-size: 13px; cursor: pointer; font-family: inherit; }
+    .etc-hint { font-size: 12px; color: #b45309; font-weight: 800; margin-top: 6px; }
     .bottle-inputs input[type="number"] { font-weight: 800; font-size: 15px; text-align: right; color: #064e3b; }
     .bottle-memo-row { margin-top: 4px; }
     .bottle-memo-row textarea {
@@ -1845,7 +1853,7 @@
       .bottle-box-badge { font-size: 16px; padding: 3px 8px; margin-left: 6px; }
       .card-click-hint { display: none; }
       .done-stamp { position: static; font-size: 13px; }
-      .bottle-inputs { grid-template-columns: 1fr 1fr; }
+      .bottle-inputs { grid-template-columns: 1fr 1fr; } .etc-row { grid-template-columns: minmax(0, 1fr) 80px 34px; }
       .giga-sub-row { grid-template-columns: 38px 1fr 44px; }
       .cold-kpi-grid { grid-template-columns: 1fr; gap: 8px; }
       .cold-kpi-val  { font-size: 18px; }
@@ -6628,17 +6636,27 @@
     .inv-wrap:not(.bottle-mode) #bottleArea { display: none !important; }
     .inv-wrap.bottle-mode #invSummary, .inv-wrap.bottle-mode .inv-layout { display: none !important; }
     /* v7.12.0 보틀·캡 */
-    .bt-sizes { display: flex; flex-direction: column; gap: 10px; }
-    .bt-size { display: grid; grid-template-columns: 64px minmax(0, 1.75fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
-    .bt-size > .bt-sz { display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; color: #f8fafc; border-radius: 12px; background: rgba(148, 163, 184, .12); }
-    .bt-size .inv-card { gap: 4px; }
-    .bt-size .inv-card.cap { padding: 8px 10px; gap: 3px; }
-    .bt-size .inv-card.cap .inv-card-top b { font-size: 14px; }
-    .bt-size .inv-card.cap .inv-card-qty b { font-size: 21px; }
-    .bt-size .inv-card.cap .inv-card-ref, .bt-size .inv-card.cap .inv-card-extra, .bt-size .inv-card.cap .bt-bad { font-size: 11.5px; }
-    .bt-size .inv-card.cap .inv-gauge { height: 7px; }
-    .bt-size .inv-card.cap .inv-card-qty em { font-size: 11px; }
-    .bt-size .inv-card.sel { outline: 2px solid #14b8a6; outline-offset: 1px; }
+    .bt-cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .bt-col h4 { margin: 0 0 8px; font-size: 14px; font-weight: 900; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bt-col h4 small { font-weight: 700; color: #94a3b8; font-size: 11.5px; }
+    .bt-list { display: flex; flex-direction: column; gap: 9px; }
+    .bt-list .inv-card { gap: 4px; }
+    .bt-grp { font-size: 12px; font-weight: 900; color: #94a3b8; margin: 6px 0 -2px; }
+    .bt-empty { font-size: 12.5px; padding: 6px 2px; }
+    .bt-capuse { font-size: 12px; font-weight: 800; color: #7dd3fc; }
+    .bt-add { border: 1.5px dashed rgba(148, 163, 184, .5); background: transparent; color: #cbd5e1; border-radius: 12px; padding: 10px; font-weight: 900; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+    .bt-add:hover { border-color: #14b8a6; color: #5eead4; }
+    .bt-list .inv-card.cap { padding: 8px 10px; gap: 3px; }
+    .bt-list .inv-card.cap .inv-card-top b { font-size: 14px; }
+    .bt-list .inv-card.cap .inv-card-qty b { font-size: 21px; }
+    .bt-list .inv-card.cap .inv-card-ref, .bt-list .inv-card.cap .inv-card-extra, .bt-list .inv-card.cap .bt-bad, .bt-list .inv-card.cap .bt-capuse { font-size: 11.5px; }
+    .bt-list .inv-card.cap .inv-gauge { height: 7px; }
+    .bt-list .inv-card.cap .inv-card-qty em { font-size: 11px; }
+    .bt-list .inv-card.sel { outline: 2px solid #14b8a6; outline-offset: 1px; }
+    .bt-list .inv-card.bt-hidden { opacity: .55; }
+    .bt-hidden-toggle { margin-top: 10px; text-align: right; }
+    body.theme-light .bt-col h4 { color: #0f172a; } body.theme-light .bt-capuse { color: #0369a1; } body.theme-light .bt-add { color: #334155; border-color: #94a3b8; }
+    @media (max-width: 680px) { .bt-cols { grid-template-columns: 1fr; } }
     .bt-bad { font-size: 12.5px; font-weight: 800; color: #fca5a5; } .bt-bad b { color: #f87171; }
     .bt-calc { font-size: 13px; font-weight: 800; color: #5eead4; min-height: 16px; }
     .bt-kind3 { grid-template-columns: 1fr 1fr 1fr !important; }
@@ -6653,16 +6671,16 @@
     .wh-bt-line.ok { color: #86efac; } .wh-bt-line.bad { color: #fca5a5; }
     .wh-bt-defect { position: absolute; left: 14px; bottom: 9px; font-size: 12px; font-weight: 900; border: 1px solid #ef4444; color: #fca5a5; background: rgba(239, 68, 68, .12); border-radius: 7px; padding: 3px 9px; cursor: pointer; }
     #wh_bottleGrid .bottle-card.has-defect { position: relative; padding-bottom: 36px; }
+    #wh_bottleGrid.many { grid-template-rows: none; grid-auto-rows: auto; overflow-y: auto; align-content: start; }
     .bt-dlg-dim { position: fixed; inset: 0; background: rgba(2, 6, 23, .6); z-index: 10040; }
     .bt-dlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); background: #0f172a; border: 2px solid #ef4444; border-radius: 14px; padding: 16px 18px; z-index: 10041; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); color: #e2e8f0; }
     .bt-dlg h3 { margin: 0 0 10px; font-size: 18px; color: #fca5a5; }
     .bt-dlg .qc-field { margin-bottom: 8px; }
     .bt-danger, .bn-primary.bt-danger { background: #dc2626 !important; color: #fff !important; font-weight: 900 !important; }
-    body.theme-light .bt-size > .bt-sz { color: #0f172a; background: #e2e8f0; } body.theme-light .bt-legacy-row b, body.theme-light .bt-set-sec h4 { color: #0f172a; }
+    body.theme-light .bt-legacy-row b, body.theme-light .bt-set-sec h4 { color: #0f172a; }
     body.theme-light .bt-bad { color: #b91c1c; } body.theme-light .bt-calc { color: #0f766e; }
     body.theme-light .wh-bt-line { color: #64748b; } body.theme-light .wh-bt-line.ok { color: #15803d; } body.theme-light .wh-bt-line.bad { color: #dc2626; }
     body.theme-light .bt-dlg { background: #fff; color: #0f172a; }
-    @media (max-width: 680px) { .bt-size { grid-template-columns: 1fr 1fr; } .bt-size > .bt-sz { grid-column: 1 / -1; padding: 4px; } }
     .bean-area { display: flex; flex-direction: column; gap: 12px; }
     .bean-layout { display: grid; }
     .bean-layout .qc-main, .bean-layout .qc-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -7752,7 +7770,7 @@
             <div class="inv-panel" id="btLegacyPanel" style="display:none;"></div>
             <div class="inv-panel" id="btListPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📋 보틀·캡 재고 <span class="bn-tag">크기별 보틀·캡 따로</span><span class="bn-tag">투입 완료 때 보틀 1 + 캡 1</span></div>
+                <div class="qc-panel-title">📋 보틀·캡 재고 <span class="bn-tag">보틀마다 쓰는 캡 지정</span><span class="bn-tag">투입 완료 때 보틀 1 + 캡 1</span></div>
                 <div class="qc-head-right"><span class="bn-muted" id="btUpdated"></span></div>
               </div>
               <div class="bt-sizes" id="btSizes"></div>
@@ -7790,7 +7808,7 @@
                 <div class="qc-field bn-wide"><label>비고</label><input type="text" id="bt_memo" class="qc-input" placeholder="예: 입고검사 이상 없음"></div>
               </div>
               <div class="bn-actions"><button type="button" class="btn" onclick="resetBottleEntryForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="btSaveBtn" onclick="saveBottleEntry()">📥 입고 등록</button></div>
-              <div class="bn-note">• <b>현재고 = 입고 − 사용 − 불량</b> 자동 계산 (직접 고치지 않음)<br>• 일반창고 투입 완료 때 <b>보틀 1개 + 같은 크기 캡 1개</b>가 함께 빠집니다.<br>• 불량은 구분에서 <b>🗑 불량</b>을 골라 개수·사유 입력 (일반창고 보틀 카드에서도 가능)<br>• 박스당 입수·안전재고는 카드를 눌러 <b>품목 설정</b>에서 바꿉니다.</div>
+              <div class="bn-note">• <b>현재고 = 입고 − 사용 − 불량</b> 자동 계산 (직접 고치지 않음)<br>• 일반창고 투입 완료 때 <b>보틀 1개 + 그 보틀이 쓰는 캡 1개</b>가 함께 빠집니다 (500ml·1L은 공용 캡).<br>• 불량은 구분에서 <b>🗑 불량</b>을 골라 개수·사유 입력 (일반창고 보틀 카드에서도 가능)<br>• 박스당 입수·안전재고·쓰는 캡은 카드를 눌러 <b>품목 설정</b>에서 바꿉니다.</div>
             </div>
             <div class="inv-panel" id="btSetPanel" style="display:none;"></div>
           </div>
@@ -7979,8 +7997,11 @@
             <div class="field-row"><label>500ml (개)</label><input type="number" id="f_b500" min="0" placeholder="0"></div>
             <div class="field-row"><label>1L (개)</label><input type="number" id="f_b1000" min="0" placeholder="0"></div>
             <div class="field-row"><label>2L (개)</label><input type="number" id="f_b2000" min="0" placeholder="0"></div>
-            <div class="field-row"><label>기타보틀명</label><input type="text" id="f_bEtcName" placeholder="예: 250ml 사각보틀"></div>
-            <div class="field-row"><label>기타보틀 (개)</label><input type="number" id="f_bEtc" min="0" placeholder="0"></div>
+            <div class="etc-box" id="f_etcBox"><label>기타보틀 <small>재고 &gt; 보틀에서 만든 종류에서 고르기 · 하루 여러 종류 가능</small></label>
+              <div id="f_etcRows"></div>
+              <button type="button" class="etc-add" id="f_etcAdd" onclick="addEtcBottleRow()">+ 기타보틀 줄 추가</button>
+              <div class="etc-hint">목록에 없는 보틀은 재고 &gt; 보틀에서 '기타보틀 종류 만들기'로 먼저 추가합니다.</div>
+            </div>
           </div>
           <div class="field-row bottle-memo-row">
             <label>일반창고 전달 메모 (캡 · 라벨 · 기타보틀 규격 상세 안내)</label>
@@ -11287,40 +11308,134 @@ var qrcode = function() {
       if (k === '캔') return 'vol-can';
       return 'vol-etc';
     }
+    /* v7.12.0 기타보틀 여러 줄: 메모 표시 [기타보틀:이름|개수|품목키] (예전 [기타보틀:이름|개수], [기타보틀:개수]도 읽음)
+       wkey = 일반창고 완료 체크 키 (서버 parseEtcBottleTags_ 와 같은 규칙) */
+    function parseEtcBottleTags(memo) {
+      const out = [];
+      const re = /\[기타보틀:([^\]]*)\]/g;
+      let m, unk = 0;
+      while ((m = re.exec(String(memo || '')))) {
+        const parts = m[1].split('|');
+        let name = '', qty = 0, key = '';
+        if (parts.length === 1) qty = Number(parts[0]) || 0;
+        else { name = parts[0].trim(); qty = Number(parts[1]) || 0; key = String(parts[2] || '').trim(); }
+        if (!/^bx[A-Za-z0-9_]+$/.test(key)) key = '';
+        qty = Math.max(0, Math.round(qty));
+        let wkey = key;
+        if (!wkey) { unk++; wkey = unk === 1 ? 'bEtc' : 'bEtc' + unk; }
+        const ex = out.find(x => x.wkey === wkey);
+        if (ex) ex.qty += qty; else out.push({ wkey, name, qty, key });
+      }
+      return out;
+    }
     function parseBottleExtras(bottlesObj) {
       const b = bottlesObj || {};
       const rawMemo = String(b.memo || '');
-      let bEtc = Number(b.bEtc) || 0;
-      let bEtcName = String(b.bEtcName || '').trim();
-      const mNamed = rawMemo.match(/\[기타보틀:([^\]|]+)\|(\d+)\]/);
-      const mPlain = rawMemo.match(/\[기타보틀:(\d+)\]/);
-      if (mNamed) {
-        if (!bEtcName) bEtcName = mNamed[1].trim();
-        if (!bEtc) bEtc = Number(mNamed[2]) || 0;
-      } else if (mPlain) {
-        if (!bEtc) bEtc = Number(mPlain[1]) || 0;
+      let etcList = parseEtcBottleTags(rawMemo).filter(l => l.qty > 0 || l.name);
+      if (!etcList.length && (Number(b.bEtc) > 0 || String(b.bEtcName || '').trim())) {
+        etcList = [{ wkey: 'bEtc', name: String(b.bEtcName || '').trim(), qty: Number(b.bEtc) || 0, key: '' }];
       }
-      const cleanMemo = rawMemo
-        .replace(/\s*\[기타보틀:[^\]]+\]\s*/g, '')
-        .trim();
+      const cleanMemo = rawMemo.replace(/\s*\[기타보틀:[^\]]+\]\s*/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
       return {
         b500: Number(b.b500) || 0,
         b1000: Number(b.b1000) || 0,
         b2000: Number(b.b2000) || 0,
-        bEtc,
-        bEtcName,
+        bEtc: etcList.reduce((s, l) => s + l.qty, 0),
+        bEtcName: etcList.map(l => l.name).filter(Boolean).join(' · '),
+        etcList,
         cleanMemo
       };
     }
-    function buildEncodedBottleMemo(cleanMemo, bEtc, bEtcName) {
-      const base = String(cleanMemo || '').replace(/\s*\[기타보틀:[^\]]+\]\s*/g, '').trim();
-      const n = Number(bEtc) || 0;
-      const safeName = String(bEtcName || '').replace(/[\[\]\|]/g, '').trim();
-      if (n <= 0 && !safeName) return base;
-      const tag = safeName ? `[기타보틀:${safeName}|${n}]` : `[기타보틀:${n}]`;
-      return base ? `${base} ${tag}` : tag;
+    function buildEncodedBottleMemo(cleanMemo, etc, bEtcName) {
+      const base = String(cleanMemo || '').replace(/\s*\[기타보틀:[^\]]+\]\s*/g, ' ').trim();
+      const list = Array.isArray(etc) ? etc : [{ name: bEtcName, qty: etc, key: '' }];
+      const tags = list.map(l => {
+        const n = Math.max(0, Math.round(Number(l.qty) || 0));
+        const safeName = String(l.name || '').replace(/[\[\]|,]/g, ' ').replace(/\s+/g, ' ').trim();
+        const key = /^bx[A-Za-z0-9_]+$/.test(String(l.key || '')) ? l.key : '';
+        if (n <= 0 && !safeName) return '';
+        if (key) return `[기타보틀:${safeName}|${n}|${key}]`;
+        return safeName ? `[기타보틀:${safeName}|${n}]` : `[기타보틀:${n}]`;
+      }).filter(Boolean);
+      return [base].concat(tags).filter(Boolean).join(' ');
     }
 
+    /* 스케줄 편집: 고를 수 있는 기타보틀 종류 (재고 > 보틀에서 만든 것) */
+    const BOTTLE_CATALOG_KEY = 'bhaven_bottle_catalog_v1';
+    let bottleCatalogCache = null;
+    function bottleCatalogEtc() {
+      if (bottleState && Array.isArray(bottleState.items)) {
+        return bottleState.items.filter(i => i.type === 'bottle' && !i.fixed && !i.hidden).map(i => ({ key: i.key, name: i.name, perBox: i.perBox }));
+      }
+      if (bottleCatalogCache) return bottleCatalogCache;
+      try { const c = JSON.parse(localStorage.getItem(BOTTLE_CATALOG_KEY) || 'null'); if (Array.isArray(c)) return c; } catch (e) {}
+      return [];
+    }
+    async function loadBottleCatalog() {
+      try {
+        const res = await apiGet({ action: 'bottleCatalog' });
+        if (res && res.ok && Array.isArray(res.etc)) {
+          bottleCatalogCache = res.etc;
+          try { localStorage.setItem(BOTTLE_CATALOG_KEY, JSON.stringify(res.etc)); } catch (e) {}
+          refreshEtcRowOptions();
+        }
+      } catch (e) { /* 오프라인이면 마지막 목록 */ }
+    }
+    function etcRowOptionsHtml(cur) {
+      const cat = bottleCatalogEtc();
+      let html = '<option value="">기타보틀 종류 선택</option>' + cat.map(c => `<option value="${escapeHtml(c.key)}">${escapeHtml(c.name)}</option>`).join('');
+      const inCat = cur && cat.some(c => c.key === cur.key || (!cur.key && c.name.replace(/\s+/g, '') === String(cur.name || '').replace(/\s+/g, '')));
+      if (cur && (cur.key || cur.name) && !inCat) {
+        html += `<option value="${escapeHtml(cur.key ? cur.key : 'name:' + cur.name)}" data-name="${escapeHtml(cur.name || '')}">${escapeHtml(cur.name || '이름 없음')} (재고 목록에 없음)</option>`;
+      }
+      return html;
+    }
+    function etcRowValue(cur) {
+      if (!cur) return '';
+      const cat = bottleCatalogEtc();
+      if (cur.key) return cur.key;
+      const hit = cat.find(c => c.name.replace(/\s+/g, '') === String(cur.name || '').replace(/\s+/g, ''));
+      return hit ? hit.key : (cur.name ? 'name:' + cur.name : '');
+    }
+    function addEtcBottleRow(cur) {
+      const box = document.getElementById('f_etcRows');
+      if (!box) return;
+      const row = document.createElement('div');
+      row.className = 'etc-row';
+      row.innerHTML = `<select class="modal-input etc-sel">${etcRowOptionsHtml(cur)}</select><input type="number" class="modal-input etc-qty" min="0" placeholder="개수" value="${cur && cur.qty > 0 ? cur.qty : ''}"><button type="button" class="etc-x" title="이 줄 빼기" onclick="this.parentElement.remove()">✕</button>`;
+      row.querySelector('.etc-sel').value = etcRowValue(cur);
+      if (cur) row.dataset.name = cur.name || '';
+      box.appendChild(row);
+    }
+    function setEtcBottleRows(list) {
+      const box = document.getElementById('f_etcRows');
+      if (!box) return;
+      box.innerHTML = '';
+      (list || []).forEach(l => addEtcBottleRow(l));
+    }
+    function readEtcBottleRows() {
+      const cat = bottleCatalogEtc();
+      const out = [];
+      document.querySelectorAll('#f_etcRows .etc-row').forEach(row => {
+        const v = row.querySelector('.etc-sel').value;
+        const qty = Math.max(0, Math.round(Number(row.querySelector('.etc-qty').value) || 0));
+        if (!v && !(qty > 0)) return;
+        let key = '', name = '';
+        if (v.startsWith('name:')) name = v.slice(5);
+        else if (v) { key = v; const c = cat.find(x => x.key === v); name = c ? c.name : (row.dataset.name || ''); }
+        out.push({ key, name, qty });
+      });
+      return out;
+    }
+    function refreshEtcRowOptions() {
+      document.querySelectorAll('#f_etcRows .etc-row').forEach(row => {
+        const sel = row.querySelector('.etc-sel');
+        const v = sel.value;
+        const cur = v.startsWith('name:') ? { key: '', name: v.slice(5) } : (v ? { key: v, name: row.dataset.name || '' } : null);
+        sel.innerHTML = etcRowOptionsHtml(cur);
+        sel.value = v;
+      });
+    }
     /* ===== 생산스케줄 수정 감지 · 알림 · 하이라이트 엔진 (v4.5) ===== */
     const MOD_STORE_PREFIX = 'bhaven_mod_v45_';
     const SNAP_STORE_PREFIX = 'bhaven_snap_v45_';
@@ -11959,7 +12074,7 @@ var qrcode = function() {
           b2000: b.b2000,
           bEtc: b.bEtc,
           bEtcName: b.bEtcName,
-          memo: buildEncodedBottleMemo(b.cleanMemo, b.bEtc, b.bEtcName)
+          memo: buildEncodedBottleMemo(b.cleanMemo, b.etcList)
         },
         notice: String(src.notice || '').trim(),
         resetDone: false
@@ -12242,9 +12357,8 @@ var qrcode = function() {
       const whSpecs = [
         { key: 'b500', label: '500ml', qty: b.b500 },
         { key: 'b1000', label: '1L', qty: b.b1000 },
-        { key: 'b2000', label: '2L', qty: b.b2000 },
-        { key: 'bEtc', label: etcLbl, qty: b.bEtc }
-      ].filter(s => s.qty > 0);
+        { key: 'b2000', label: '2L', qty: b.b2000 }
+      ].concat((b.etcList || []).map(l => ({ key: l.wkey, label: l.name || etcLbl, qty: l.qty }))).filter(s => s.qty > 0);
       document.getElementById('fl_whStatus').innerHTML = whSpecs.length
         ? whSpecs.map(s => {
             const need = ({ b500: totals['500ml'], b1000: totals['1L'], b2000: totals['2L'] })[s.key] || 0;
@@ -12386,21 +12500,30 @@ var qrcode = function() {
       const modRec = getModRecord(t.extractDate);
       const modBottleSet = new Set(modRec ? (modRec.bottles || []) : []);
       const totalQty = tb.b500 + tb.b1000 + tb.b2000 + tb.bEtc;
+      const bInfo = data.bottleInfo;
+      const perOf = (k, d) => (bInfo && bInfo.stock && bInfo.stock[k] && Number(bInfo.stock[k].perBox)) || d;
+      const etcSpecs = (tb.etcList || []).filter(l => l.qty > 0).map(l => {
+        const ln = bInfo && (bInfo.lines || []).find(x => x.wkey === l.wkey);
+        const bk = ln && ln.key;
+        const nm = (bk && bInfo.stock[bk] && bInfo.stock[bk].name) || l.name || '기타보틀';
+        return { key: l.wkey, label: nm, subTag: '기타보틀', cls: 'size-etc', qty: l.qty, boxPer: bk ? perOf(bk, 0) : 0, etc: true };
+      });
       document.getElementById('wh_totalBadge').textContent = `총 ${totalQty.toLocaleString()} 개`;
 
       const specs = [
-        { key: 'b500', label: '500ml', subTag: '', cls: 'size-500', qty: tb.b500, boxPer: 126 },
-        { key: 'b1000', label: '1L', subTag: '', cls: 'size-1000', qty: tb.b1000, boxPer: 115 },
-        { key: 'b2000', label: '2L', subTag: '', cls: 'size-2000', qty: tb.b2000, boxPer: 64 },
-        { key: 'bEtc', label: tb.bEtcName || '기타보틀', subTag: tb.bEtcName ? '기타보틀' : '', cls: 'size-etc', qty: tb.bEtc, boxPer: 0 }
-      ];
+        { key: 'b500', label: '500ml', subTag: '', cls: 'size-500', qty: tb.b500, boxPer: perOf('b500', 126) },
+        { key: 'b1000', label: '1L', subTag: '', cls: 'size-1000', qty: tb.b1000, boxPer: perOf('b1000', 115) },
+        { key: 'b2000', label: '2L', subTag: '', cls: 'size-2000', qty: tb.b2000, boxPer: perOf('b2000', 64) }
+      ].concat(etcSpecs.length ? etcSpecs : [{ key: 'bEtc', label: '기타보틀', subTag: '', cls: 'size-etc', qty: 0, boxPer: 0, etc: true }]);
       const grid = document.getElementById('wh_bottleGrid');
       grid.innerHTML = '';
+      /* 기타보틀이 여러 종류면 카드가 4장을 넘음 → 칸을 줄이지 않고 스크롤 */
+      grid.classList.toggle('many', specs.length > 4);
       specs.forEach(s => {
         const card = document.createElement('div');
         const isEmpty = s.qty <= 0;
         const isDone = (t.doneList || []).includes(s.key);
-        const isMod = modBottleSet.has(s.key);
+        const isMod = modBottleSet.has(s.key) || (s.etc && modBottleSet.has('bEtc'));
         const boxCnt = (!isEmpty && s.boxPer > 0) ? Math.ceil(s.qty / s.boxPer) : 0;
         const boxHtml = boxCnt > 0
           ? `<span class="bottle-box-badge" title="${s.boxPer}병/박스 올림">${boxCnt.toLocaleString()}박스</span>`
@@ -12585,8 +12708,7 @@ var qrcode = function() {
         { label: '500ml', qty: pb.b500, boxPer: 126 },
         { label: '1L', qty: pb.b1000, boxPer: 115 },
         { label: '2L', qty: pb.b2000, boxPer: 64 },
-        { label: pb.bEtcName || '기타보틀', qty: pb.bEtc, boxPer: 0 }
-      ].map(ps => {
+      ].concat((pb.etcList || []).filter(l => l.qty > 0).length ? pb.etcList.filter(l => l.qty > 0).map(l => ({ label: l.name || '기타보틀', qty: l.qty, boxPer: 0 })) : [{ label: '기타보틀', qty: 0, boxPer: 0 }]).map(ps => {
         const bTxt = (ps.qty > 0 && ps.boxPer > 0) ? `<span class="box-sub">(${Math.ceil(ps.qty / ps.boxPer)}박스)</span>` : '';
         return `<div class="prep-pill ${ps.qty <= 0 ? 'zero' : ''}"><span class="lbl">${escapeHtml(ps.label)}</span><span class="val">${ps.qty.toLocaleString()}</span>${bTxt}</div>`;
       }).join('');
@@ -12671,21 +12793,32 @@ var qrcode = function() {
     function beanShortDateWh(d) { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s; }
 
     /* v7.12.0 일반창고 보틀 카드: 보틀·캡 재고 표시, 투입 완료 결과 반영, 불량 등록 */
-    const WH_BT_PAIR = { b500: ['b500', 'c500'], b1000: ['b1000', 'c1000'], b2000: ['b2000', 'c2000'], bEtc: ['bEtc', 'cEtc'] };
-    function whBottleLine(info, sizeKey, qty, isDone) {
-      if (!info || !info.started) return '';
-      const pair = WH_BT_PAIR[sizeKey];
-      if (!pair) return '';
+    /* 일반창고 줄 키(wkey) → [보틀 품목키, 쓰는 캡 품목키] (없으면 null) */
+    function whBottlePair(info, wkey) {
+      if (!info) return null;
+      let bk = ['b500', 'b1000', 'b2000'].includes(wkey) ? wkey : '';
+      if (!bk) { const ln = (info.lines || []).find(x => x.wkey === wkey); bk = ln ? ln.key : ''; }
       const st = info.stock || {};
-      const b = st[pair[0]] ? Number(st[pair[0]].stock) || 0 : 0, c = st[pair[1]] ? Number(st[pair[1]].stock) || 0 : 0;
+      if (!bk || !st[bk]) return null;
+      return [bk, st[bk].cap || ''];
+    }
+    function whBottleLine(info, sizeKey, qty, isDone) {
+      if (!info) return '';
+      const pair = whBottlePair(info, sizeKey);
+      if (!pair) return qty > 0 && !isDone && (info.lines || []).some(x => x.wkey === sizeKey) ? '<span class="wh-bt-line bad">재고 목록에 없는 보틀 · 재고에서 빼지 않음</span>' : '';
+      if (!info.started) return '';
+      const st = info.stock || {};
+      const capNm = pair[1] && st[pair[1]] ? st[pair[1]].name : '';
+      const b = st[pair[0]] ? Number(st[pair[0]].stock) || 0 : 0, c = capNm ? Number(st[pair[1]].stock) || 0 : 0;
       const used = (info.used || {})[sizeKey] || {};
-      const ub = -(Number(used[pair[0]]) || 0), uc = -(Number(used[pair[1]]) || 0);
-      if (isDone && (ub > 0 || uc > 0)) return `<span class="wh-bt-line ${b < 0 || c < 0 ? 'bad' : 'ok'}">보틀 −${btNum(ub)} · 캡 −${btNum(uc)} → 남은 보틀 ${btNum(b)} · 캡 ${btNum(c)}</span>`;
+      const ub = -(Number(used[pair[0]]) || 0), uc = capNm ? -(Number(used[pair[1]]) || 0) : 0;
+      const capLbl = capNm ? escapeHtml(capNm) : '';
+      if (isDone && (ub > 0 || uc > 0)) return `<span class="wh-bt-line ${b < 0 || c < 0 ? 'bad' : 'ok'}">보틀 −${btNum(ub)}${capNm ? ` · 캡 −${btNum(uc)}` : ''} → 남은 보틀 ${btNum(b)}${capNm ? ` · ${capLbl} ${btNum(c)}` : ''}</span>`;
       if (isDone || !(qty > 0)) return '';
       const lacks = [];
       if (b < qty) lacks.push('보틀');
-      if (c < qty) lacks.push('캡');
-      return `<span class="wh-bt-line${lacks.length ? ' bad' : ''}">재고 보틀 ${btNum(b)} · 캡 ${btNum(c)}${lacks.length ? ' ⚠ ' + lacks.join('·') + ' 부족' : ` · 누르면 각 ${btNum(qty)}개 차감`}</span>`;
+      if (capNm && c < qty) lacks.push('캡');
+      return `<span class="wh-bt-line${lacks.length ? ' bad' : ''}">재고 보틀 ${btNum(b)}${capNm ? ` · ${capLbl} ${btNum(c)}` : ''}${lacks.length ? ' ⚠ ' + lacks.join('·') + ' 부족' : ` · 누르면 ${capNm ? '각 ' : ''}${btNum(qty)}개 차감`}</span>`;
     }
     function whApplyBottleRes(res, k, willBeDone, msgs, warns) {
       const bt = res && res.bottle;
@@ -12710,9 +12843,9 @@ var qrcode = function() {
       ['btDlg', 'btDlgDim'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
     }
     function openBottleDefectDialog(sizeKey, label) {
-      const pair = WH_BT_PAIR[sizeKey];
       const info = warehouseData && warehouseData.bottleInfo;
-      if (!pair || !info) return;
+      const pair = (whBottlePair(info, sizeKey) || []).filter(Boolean);
+      if (!pair.length) { showToast('재고 목록에 없는 보틀입니다. 재고 > 보틀에서 종류를 먼저 만들어 주세요.'); return; }
       closeBottleDefectDialog();
       const st = info.stock || {};
       const reasons = info.reasons || ['찌그러짐·파손', '오염·이물', '기타'];
@@ -13786,8 +13919,8 @@ var qrcode = function() {
       document.getElementById('f_b500').value = b.b500 > 0 ? b.b500 : '';
       document.getElementById('f_b1000').value = b.b1000 > 0 ? b.b1000 : '';
       document.getElementById('f_b2000').value = b.b2000 > 0 ? b.b2000 : '';
-      document.getElementById('f_bEtcName').value = b.bEtcName || '';
-      document.getElementById('f_bEtc').value = b.bEtc > 0 ? b.bEtc : '';
+      setEtcBottleRows(b.etcList);
+      loadBottleCatalog();
       document.getElementById('f_bottleMemo').value = b.cleanMemo || '';
       document.getElementById('f_notice').value = entry.notice || '';
       document.getElementById('copyTargetDate').value = '';
@@ -13881,7 +14014,9 @@ var qrcode = function() {
       document.getElementById('f_b500').value = sums.s500 > 0 ? sums.s500 : '';
       document.getElementById('f_b1000').value = sums.s1000 > 0 ? sums.s1000 : '';
       document.getElementById('f_b2000').value = sums.s2000 > 0 ? sums.s2000 : '';
-      document.getElementById('f_bEtc').value = sums.sEtc > 0 ? sums.sEtc : '';
+      const etcRows = document.querySelectorAll('#f_etcRows .etc-row');
+      if (etcRows.length === 1) etcRows[0].querySelector('.etc-qty').value = sums.sEtc > 0 ? sums.sEtc : '';
+      else if (!etcRows.length && sums.sEtc > 0) addEtcBottleRow({ key: '', name: '', qty: sums.sEtc });
     }
 
     function clearCalForm() {
@@ -13909,8 +14044,7 @@ var qrcode = function() {
       document.getElementById('f_b500').value = '';
       document.getElementById('f_b1000').value = '';
       document.getElementById('f_b2000').value = '';
-      document.getElementById('f_bEtcName').value = '';
-      document.getElementById('f_bEtc').value = '';
+      setEtcBottleRows([]);
       document.getElementById('f_bottleMemo').value = '';
       document.getElementById('f_notice').value = '';
     }
@@ -13969,8 +14103,9 @@ var qrcode = function() {
         }
       });
       autoSumBottles();
-      const bEtcVal = Number(document.getElementById('f_bEtc').value) || 0;
-      const bEtcNameVal = document.getElementById('f_bEtcName').value.trim();
+      const etcList = readEtcBottleRows();
+      const bEtcVal = etcList.reduce((s, l) => s + l.qty, 0);
+      const bEtcNameVal = etcList.map(l => l.name).filter(Boolean).join(' · ');
       const rawMemo = document.getElementById('f_bottleMemo').value.trim();
       return {
         date: targetDate,
@@ -13982,7 +14117,7 @@ var qrcode = function() {
           b2000: Number(document.getElementById('f_b2000').value) || 0,
           bEtc: bEtcVal,
           bEtcName: bEtcNameVal,
-          memo: buildEncodedBottleMemo(rawMemo, bEtcVal, bEtcNameVal)
+          memo: buildEncodedBottleMemo(rawMemo, etcList)
         },
         notice: document.getElementById('f_notice').value.trim(),
         resetDone: false
@@ -17381,7 +17516,7 @@ ${overLabels.join(', ')}
       const byProd = {};
       per.forEach(p => p.lines.forEach(l => { if (!byProd[l.name]) byProd[l.name] = { name: l.name, kg: 0, dset: new Set() }; byProd[l.name].kg += l.kg; byProd[l.name].dset.add(p.ds); }));
       const prodList = Object.values(byProd).map(x => ({ name: x.name, kg: x.kg, days: x.dset.size })).sort((a, b) => b.kg - a.kg);
-      const inv = (d.inv && d.inv.items) ? normalizeInvItems(d.inv.items) : { bottle: [] };
+      const inv = { bottle: bfBottleSource(d.inv) };
       const bRows = isPastWeek ? [] : inv.bottle.map(it => { const vol = bfBottleVolKey(it.name); return { name: it.name || '(이름 없음)', vol, stock: Number(it.stockQty) || 0, safety: Number(it.safetyQty) || 0, use: vol ? ((isThisWeek ? volLeft : volSum)[vol] || 0) : 0 }; })
         .sort((a, b) => (['500ml', '1L', '2L', '캔', ''].indexOf(a.vol) - ['500ml', '1L', '2L', '캔', ''].indexOf(b.vol)));
       const bShort = bRows.filter(r => r.stock - r.use < 0);
@@ -17512,6 +17647,14 @@ ${overLabels.join(', ')}
         + `<div class="bf-legend"><span><i class="dash"></i>일반창고 보틀 지시 수량</span></div>`;
     }
 
+    /* 브리핑 보틀 재고: 보틀 장부(v7.12.0)를 쓰기 시작했으면 장부의 보틀, 아니면 예전 재고 기준 */
+    function bfBottleSource(invRes) {
+      const bt = invRes && invRes.bottle;
+      if (bt && bt.started && Array.isArray(bt.items)) {
+        return bt.items.filter(it => it.type === 'bottle' && !it.hidden).map(it => ({ name: it.name, stockQty: it.stock, safetyQty: it.safety }));
+      }
+      return (invRes && invRes.items) ? normalizeInvItems(invRes.items).bottle : [];
+    }
     function bfBottleVolKey(name) {
       const n = String(name || '').toLowerCase().replace(/\s+/g, '');
       if (/500ml|500/.test(n)) return '500ml';
@@ -17612,7 +17755,7 @@ ${overLabels.join(', ')}
       const fillDone = fActive.filter(it => isExpandedItemDone(it, f.fillDoneList || [])).length;
       const bottles = parseBottleExtras(f.bottles);
       // 보틀 재고
-      const inv = (d.inv && d.inv.items) ? normalizeInvItems(d.inv.items) : { bottle: [], bean: [], equip: [] };
+      const inv = { bottle: bfBottleSource(d.inv) };
       const bRows = inv.bottle.map(it => {
         const vol = bfBottleVolKey(it.name);
         return { name: it.name || '(이름 없음)', vol, stock: Number(it.stockQty) || 0, safety: Number(it.safetyQty) || 0, use: vol ? (totals[vol] || 0) : 0 };
@@ -20606,36 +20749,53 @@ ${overLabels.join(', ')}
       return { label: '정상', cls: 'st-ok' };
     }
 
+    function btCard(it) {
+      const cur = Number(it.stock) || 0, ref = Math.max(Number(it.safety) || 0, 0);
+      const max = Math.max(cur, ref * 1.6, Number(it.planned) || 0, 1);
+      const w = Math.max(0, Math.min(100, cur / max * 100)), rw = ref > 0 ? Math.min(100, ref / max * 100) : null;
+      const short = ref > 0 && cur < ref ? ref - cur : 0;
+      const link = it.type === 'cap'
+        ? `<div class="bt-capuse">쓰는 보틀: ${it.usedBy && it.usedBy.length ? escapeHtml(it.usedBy.join(' · ')) : '<span class="bn-muted">없음</span>'}</div>`
+        : `<div class="bt-capuse">캡: ${it.capName ? escapeHtml(it.capName) : '<span class="bn-muted">없음 (보틀만 차감)</span>'}</div>`;
+      return `<button type="button" class="inv-card ${it._st.cls}${it.type === 'cap' ? ' cap' : ''}${it.hidden ? ' bt-hidden' : ''}${bottleSelKey === it.key ? ' sel' : ''}" data-bt-key="${it.key}" onclick="openBottleSetting(this.dataset.btKey)" title="누르면 품목 설정·실사 조정">
+        <div class="inv-card-top"><b>${escapeHtml(it.name)}</b><span class="inv-status-badge ${it._st.cls}">${it.hidden ? '숨김' : it._st.label}</span></div>
+        <div class="inv-card-qty"><b>${btNum(cur)}</b><small>개</small>${short ? `<em>안전재고보다 −${btNum(short)}</em>` : ''}</div>
+        <div class="inv-gauge"><i style="width:${w}%"></i>${rw !== null ? `<u style="left:${rw}%"></u>` : ''}</div>
+        <div class="inv-card-ref">안전 <b>${btNum(it.safety)}</b> · 7일 예정 <b>${btNum(it.planned)}</b></div>
+        ${link}
+        <div class="inv-card-extra">${cur >= 0 ? btBoxText(cur, it.perBox) : '기록보다 ' + btNum(-cur) + '개 더 사용'} <span class="bn-muted">(박스당 ${btNum(it.perBox)}개)</span></div>
+        ${it.type === 'cap' && !it.badMonth ? '' : `<div class="bt-bad">이번 달 불량 <b>${btNum(it.badMonth)}개</b></div>`}
+      </button>`;
+    }
+    let bottleShowHidden = false;
+    function toggleBottleHidden() { bottleShowHidden = !bottleShowHidden; renderBottleView(); }
     function renderBottleView() {
       const sum = document.getElementById('btSummary');
       const box = document.getElementById('btSizes');
       if (!sum || !box) return;
-      const items = bottleItems().map(it => Object.assign({}, it, { _st: computeBottleStatus(it) }));
-      const need = items.filter(it => it._st.label !== '정상');
+      const all = bottleItems().map(it => Object.assign({}, it, { _st: computeBottleStatus(it) }));
+      const items = all.filter(it => !it.hidden || bottleShowHidden);
+      const need = all.filter(it => !it.hidden && it._st.label !== '정상');
       sum.innerHTML = `<div class="inv-sum-big ${need.length ? 'warn' : 'ok'}"><span>발주 필요</span><b>${need.length}<small>건</small></b><em>${need.length ? escapeHtml(need.slice(0, 4).map(it => it.name).join(' · ')) + (need.length > 4 ? ` 외 ${need.length - 4}건` : '') : (bottleState && bottleState.started ? '모두 안전재고 이상' : '아직 보틀·캡 기록이 없습니다')}</em></div>`
         + (bottleState ? `<div class="inv-sum-big bad"><span>이번 달 불량</span><b>${btNum(bottleState.badMonth)}<small>개</small></b><em>불량률 ${bottleState.badRate || 0}%</em></div>` : '');
       const upd = document.getElementById('btUpdated');
       if (upd) upd.textContent = bottleState ? `7일 예정: 오늘부터 ${bottleState.planDays || 7}일 스케줄` : '';
       if (!bottleState) { box.innerHTML = '<div class="qc-sched-empty">보틀 재고를 불러오는 중입니다… (서버 Code.gs v4.13.0 이상 필요)</div>'; }
       else {
-        const card = (it) => {
-          const cur = Number(it.stock) || 0, ref = Math.max(Number(it.safety) || 0, 0);
-          const max = Math.max(cur, ref * 1.6, Number(it.planned) || 0, 1);
-          const w = Math.max(0, Math.min(100, cur / max * 100)), rw = ref > 0 ? Math.min(100, ref / max * 100) : null;
-          const short = ref > 0 && cur < ref ? ref - cur : 0;
-          return `<button type="button" class="inv-card ${it._st.cls}${it.type === 'cap' ? ' cap' : ''}${bottleSelKey === it.key ? ' sel' : ''}" data-bt-key="${it.key}" onclick="openBottleSetting(this.dataset.btKey)" title="누르면 품목 설정·실사 조정">
-            <div class="inv-card-top"><b>${escapeHtml(it.name)}</b><span class="inv-status-badge ${it._st.cls}">${it._st.label}</span></div>
-            <div class="inv-card-qty"><b>${btNum(cur)}</b><small>개</small>${short ? `<em>안전재고보다 −${btNum(short)}</em>` : ''}</div>
-            <div class="inv-gauge"><i style="width:${w}%"></i>${rw !== null ? `<u style="left:${rw}%"></u>` : ''}</div>
-            <div class="inv-card-ref">안전 <b>${btNum(it.safety)}</b> · 7일 예정 <b>${btNum(it.planned)}</b></div>
-            <div class="inv-card-extra">${cur >= 0 ? btBoxText(cur, it.perBox) : '기록보다 ' + btNum(-cur) + '개 더 사용'} <span class="bn-muted">(박스당 ${btNum(it.perBox)}개)</span></div>
-            <div class="bt-bad">이번 달 불량 <b>${btNum(it.badMonth)}개</b></div>
-          </button>`;
-        };
-        box.innerHTML = (bottleState.sizes || []).map(s => {
-          const b = items.find(x => x.key === s.bottle), c = items.find(x => x.key === s.cap);
-          return b && c ? `<div class="bt-size"><div class="bt-sz">${escapeHtml(s.label)}</div>${card(b)}${card(c)}</div>` : '';
-        }).join('');
+        const edit = permAllows('inventory', 'edit');
+        const fixed = items.filter(it => it.type === 'bottle' && it.fixed), etc = items.filter(it => it.type === 'bottle' && !it.fixed), caps = items.filter(it => it.type === 'cap');
+        const hiddenN = all.filter(it => it.hidden).length;
+        box.innerHTML = `<div class="bt-cols">
+          <div class="bt-col" id="btColBottle"><h4>보틀 <small>카드를 누르면 설정 (박스 입수 · 안전재고 · 쓰는 캡)</small></h4><div class="bt-list">
+            <div class="bt-grp">기본 보틀</div>${fixed.map(btCard).join('')}
+            <div class="bt-grp">기타보틀 (종류별)</div>${etc.length ? etc.map(btCard).join('') : '<div class="bn-muted bt-empty">아직 만든 기타보틀 종류가 없습니다.</div>'}
+            ${edit ? `<button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button>` : ''}
+          </div></div>
+          <div class="bt-col" id="btColCap"><h4>캡 <small>여러 보틀이 같이 써도 됨</small></h4><div class="bt-list">
+            ${caps.map(btCard).join('')}
+            ${edit ? `<button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button>` : ''}
+          </div></div></div>
+          ${hiddenN ? `<div class="bt-hidden-toggle"><button type="button" class="cal-mini-btn" id="btHiddenToggle" onclick="toggleBottleHidden()">${bottleShowHidden ? '숨긴 품목 감추기' : `숨긴 품목 ${hiddenN}개 보기`}</button></div>` : ''}`;
       }
       fillBottleKeySelect();
       updateBottleCalc();
@@ -20646,19 +20806,27 @@ ${overLabels.join(', ')}
 
     function fillBottleKeySelect() {
       const sel = document.getElementById('bt_key');
-      const items = bottleItems();
+      const items = bottleItems().filter(i => !i.hidden);
       if (sel) {
-        const sig = items.map(i => i.key + ':' + i.perBox).join(',');
+        const sig = items.map(i => i.key + ':' + i.perBox + ':' + i.name).join(',');
         if (sel.dataset.sig !== sig) {
           const prev = sel.value;
           sel.dataset.sig = sig;
-          sel.innerHTML = '<option value="">품목 선택</option>' + items.map(i => `<option value="${i.key}">${escapeHtml(i.name)} (박스당 ${btNum(i.perBox)}개)</option>`).join('');
+          const opt = i => `<option value="${i.key}">${escapeHtml(i.name)} (박스당 ${btNum(i.perBox)}개)</option>`;
+          sel.innerHTML = '<option value="">품목 선택</option>'
+            + `<optgroup label="보틀">${items.filter(i => i.type === 'bottle').map(opt).join('')}</optgroup>`
+            + `<optgroup label="캡">${items.filter(i => i.type === 'cap').map(opt).join('')}</optgroup>`;
           if (items.some(i => i.key === prev)) sel.value = prev;
         }
       }
       const hf = document.getElementById('btHistFilter');
-      if (hf && hf.options.length <= 1 && items.length) {
-        hf.innerHTML = '<option value="">전체 품목</option>' + items.map(i => `<option value="${i.key}">${escapeHtml(i.name)}</option>`).join('');
+      const all = bottleItems();
+      const hsig = all.map(i => i.key + ':' + i.name).join(',');
+      if (hf && hf.dataset.sig !== hsig) {
+        const prev = hf.value;
+        hf.dataset.sig = hsig;
+        hf.innerHTML = '<option value="">전체 품목</option>' + all.map(i => `<option value="${i.key}">${escapeHtml(i.name)}</option>`).join('');
+        hf.value = all.some(i => i.key === prev) ? prev : '';
       }
       const rs = document.getElementById('btReasonSw');
       if (rs && !rs.children.length) {
@@ -20733,38 +20901,50 @@ ${overLabels.join(', ')}
       }
     }
 
-    /* 카드 → 품목 설정(박스당 입수·안전재고·공급처) + 실사 조정 */
+    /* 카드 → 품목 설정(이름·쓰는 캡·박스당 입수·안전재고·공급처·숨기기) + 실사 조정
+       'new:bottle' / 'new:cap' → 새 종류 만들기 */
     function openBottleSetting(key) {
       if (!permAllows('inventory', 'edit')) { showToast('이 기기는 재고를 수정할 수 없습니다.'); return; }
       if (!key) key = (bottleItems()[0] || {}).key || '';
       if (!key) return;
       bottleSelKey = key;
       const sel = document.getElementById('bt_key');
-      if (sel && sel.value !== key) { sel.value = key; updateBottleCalc(); }
+      if (!key.startsWith('new:') && sel && sel.value !== key && bottleItem(key) && !bottleItem(key).hidden) { sel.value = key; updateBottleCalc(); }
+      const panel = document.getElementById('btSetPanel'); if (panel) panel.dataset.key = '';
       renderBottleView();
-      const panel = document.getElementById('btSetPanel');
       if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (key.startsWith('new:')) setTimeout(() => { const n = document.getElementById('bt_set_name'); if (n) n.focus(); }, 300);
     }
     function closeBottleSetting() {
       bottleSelKey = '';
       const panel = document.getElementById('btSetPanel');
-      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; }
+      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; panel.dataset.key = ''; }
       document.querySelectorAll('#btSizes .inv-card.sel').forEach(c => c.classList.remove('sel'));
     }
     function renderBottleSetting() {
       const panel = document.getElementById('btSetPanel');
-      const it = bottleItem(bottleSelKey);
+      const isNew = bottleSelKey.startsWith('new:');
+      const it = isNew ? { key: '', type: bottleSelKey.slice(4) === 'cap' ? 'cap' : 'bottle', name: '', cap: '', perBox: bottleSelKey === 'new:cap' ? 1000 : '', safety: 0, supplier: '', fixed: false, hidden: false, stock: 0 } : bottleItem(bottleSelKey);
       if (!panel || !it) { closeBottleSetting(); return; }
-      if (panel.dataset.key === it.key && panel.style.display !== 'none' && panel.contains(document.activeElement)) return;
-      panel.dataset.key = it.key;
+      if (panel.dataset.key === bottleSelKey && panel.style.display !== 'none' && panel.contains(document.activeElement)) return;
+      panel.dataset.key = bottleSelKey;
       panel.style.display = '';
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚙ 품목 설정 · ${escapeHtml(it.name)}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closeBottleSetting()">닫기</button></div></div>
+      const isCap = it.type === 'cap';
+      const kindName = isCap ? '캡' : '기타보틀';
+      const caps = bottleItems().filter(c => c.type === 'cap' && (!c.hidden || c.key === it.cap));
+      const capSel = isCap ? '' : `<div class="qc-field bn-wide"><label>쓰는 캡 (투입 완료 때 보틀과 같은 개수만큼 빠짐)</label><select id="bt_set_cap" class="qc-select"><option value="">캡 없음 (보틀만 차감)</option>${caps.map(c => `<option value="${c.key}"${c.key === it.cap ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>`;
+      const nameField = it.fixed ? '' : `<div class="qc-field bn-wide"><label>이름</label><input type="text" id="bt_set_name" class="qc-input" maxlength="40" value="${escapeHtml(it.name)}" placeholder="${isCap ? '예: 사각 캡 (흰색)' : '예: 250ml 사각보틀'}"></div>`;
+      const hideBtn = isNew || it.fixed ? '' : `<button type="button" class="btn" id="btHideBtn" onclick="saveBottleHidden(${it.hidden ? 'false' : 'true'})">${it.hidden ? '↩ 다시 씀' : '🚫 더 안 씀 (목록에서 숨김)'}</button>`;
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">${isNew ? `➕ 새 ${kindName} 종류` : `⚙ 품목 설정 · ${escapeHtml(it.name)}`}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closeBottleSetting()">닫기</button></div></div>
         <div class="inv-form-grid bn-form">
-          <div class="qc-field"><label>박스당 입수 (개)</label><input type="number" id="bt_set_perBox" class="qc-input" min="1" step="1" value="${Number(it.perBox) || 1}"></div>
+          ${nameField}${capSel}
+          <div class="qc-field"><label>박스당 입수 (개)</label><input type="number" id="bt_set_perBox" class="qc-input" min="1" step="1" value="${it.perBox === '' ? '' : (Number(it.perBox) || 1)}" placeholder="예: 120"></div>
           <div class="qc-field"><label>안전재고 (개)</label><input type="number" id="bt_set_safety" class="qc-input" min="0" step="1" value="${Number(it.safety) || 0}"></div>
           <div class="qc-field bn-wide"><label>공급처</label><input type="text" id="bt_set_supplier" class="qc-input" value="${escapeHtml(it.supplier || '')}" placeholder="예: 보틀공급사"></div>
         </div>
-        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="btSetSaveBtn" onclick="saveBottleSetting()">💾 설정 저장</button></div>
+        <div class="bn-actions">${hideBtn}<button type="button" class="btn btn-accent bn-primary" id="btSetSaveBtn" onclick="saveBottleSetting()">${isNew ? '➕ 만들기' : '💾 설정 저장'}</button></div>
+        ${isNew ? `<div class="bn-note">• 만든 뒤 구분 '기초 재고'로 지금 개수를 넣으세요.${isCap ? '' : '<br>• 생산스케줄 편집의 기타보틀 칸에서 이 종류를 고를 수 있습니다.'}</div>` : `
+        ${it.fixed ? '' : '<div class="bn-note">• 기록이 있는 종류는 지우지 않고 \'더 안 씀\'으로 숨깁니다 (기록 보존).</div>'}
         <div class="bt-set-sec">
           <h4>⚖ 실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}개</span></h4>
           <div class="inv-form-grid bn-form">
@@ -20772,21 +20952,54 @@ ${overLabels.join(', ')}
             <div class="qc-field"><label>사유 (필수)</label><input type="text" id="bt_adj_reason" class="qc-input" placeholder="예: 월말 실사"></div>
           </div>
           <div class="bn-actions"><button type="button" class="btn" id="btAdjBtn" onclick="saveBottleAdjust()">⚖ 조정 저장</button></div>
-        </div>`;
+        </div>`}`;
     }
     async function saveBottleSetting() {
       const key = bottleSelKey;
-      const perBox = Math.round(Number((document.getElementById('bt_set_perBox') || {}).value));
-      const safety = Math.round(Number((document.getElementById('bt_set_safety') || {}).value));
-      const supplier = String((document.getElementById('bt_set_supplier') || {}).value || '').trim();
+      const isNew = key.startsWith('new:');
+      const v = id => (document.getElementById(id) || {}).value;
+      const perBox = Math.round(Number(v('bt_set_perBox')));
+      const safety = Math.round(Number(v('bt_set_safety')));
+      const supplier = String(v('bt_set_supplier') || '').trim();
+      const payload = { perBox, safety, supplier };
+      if (document.getElementById('bt_set_name')) {
+        payload.name = String(v('bt_set_name') || '').trim();
+        if (!payload.name) { showToast('이름을 입력해 주세요.'); return; }
+      }
+      if (document.getElementById('bt_set_cap')) payload.cap = v('bt_set_cap') || '';
       if (!(perBox >= 1)) { showToast('박스당 입수를 1 이상으로 입력해 주세요.'); return; }
       if (!(safety >= 0)) { showToast('안전재고를 0 이상으로 입력해 주세요.'); return; }
+      const btn = document.getElementById('btSetSaveBtn');
+      if (btn) btn.disabled = true;
       try {
-        const res = await apiPost({ action: 'bottleSaveSetting', payload: { key, perBox, safety, supplier } });
+        let res;
+        if (isNew) {
+          res = await apiPost({ action: 'bottleCreateItem', payload: Object.assign({ type: key.slice(4) }, payload) });
+          bottleSelKey = (res && res.result && res.result.key) || '';
+        } else {
+          res = await apiPost({ action: 'bottleSaveSetting', payload: Object.assign({ key }, payload) });
+        }
         const panel = document.getElementById('btSetPanel'); if (panel) panel.dataset.key = '';
         if (res && res.state) applyInvState(res.state);
-        showToast('품목 설정을 저장했습니다.');
-      } catch (err) { alert('품목 설정 저장 실패: ' + err.message); }
+        if (!bottleSelKey) closeBottleSetting();
+        bottleCatalogCache = null;
+        showToast(isNew ? `'${payload.name}' 종류를 만들었습니다.` : '품목 설정을 저장했습니다.');
+      } catch (err) {
+        alert((isNew ? '종류 만들기' : '품목 설정 저장') + ' 실패: ' + err.message);
+      } finally { if (btn) btn.disabled = false; }
+    }
+    async function saveBottleHidden(hidden) {
+      const it = bottleItem(bottleSelKey);
+      if (!it) return;
+      if (hidden && !confirm(`'${it.name}'을(를) 목록에서 숨길까요?\n(기록은 그대로 남고, '숨긴 품목 보기'에서 다시 쓸 수 있습니다.)`)) return;
+      try {
+        const res = await apiPost({ action: 'bottleSaveSetting', payload: { key: it.key, hidden } });
+        const panel = document.getElementById('btSetPanel'); if (panel) panel.dataset.key = '';
+        if (res && res.state) applyInvState(res.state);
+        bottleCatalogCache = null;
+        if (hidden && !bottleShowHidden) closeBottleSetting();
+        showToast(hidden ? `'${it.name}'을(를) 숨겼습니다.` : `'${it.name}'을(를) 다시 씁니다.`);
+      } catch (err) { alert('저장 실패: ' + err.message); }
     }
     async function saveBottleAdjust() {
       const key = bottleSelKey;
@@ -20825,11 +21038,15 @@ ${overLabels.join(', ')}
     function guessBottleKey(name) {
       const s = String(name || '').replace(/\s+/g, '').toLowerCase();
       const cap = /캡|cap/.test(s);
-      let size = '';
-      if (/500ml/.test(s) && /1l/.test(s)) return '';
-      if (/500ml/.test(s)) size = '500'; else if (/(1l|1000ml)/.test(s)) size = '1000'; else if (/(2l|2000ml)/.test(s)) size = '2000';
-      if (!size) return '';
-      return (cap ? 'c' : 'b') + size;
+      const has500 = /500ml/.test(s), has1l = /(1l|1000ml)/.test(s), has2l = /(2l|2000ml)/.test(s);
+      if (cap) {
+        if (has500 && has1l) return 'cShared';
+        if (has2l && !has500 && !has1l) return 'c2000';
+        return '';
+      }
+      if (has500 && has1l) return '';
+      if (has500) return 'b500'; if (has1l) return 'b1000'; if (has2l) return 'b2000';
+      return '';
     }
     function renderBottleLegacy() {
       const panel = document.getElementById('btLegacyPanel');
@@ -20844,7 +21061,7 @@ ${overLabels.join(', ')}
       const opts = (sel) => '<option value="">옮기지 않음</option>' + bottleItems().map(i => `<option value="${i.key}"${i.key === sel ? ' selected' : ''}>${escapeHtml(i.name)}</option>`).join('');
       panel.style.display = '';
       panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">📦 기존 보틀 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전 현재고 → 기초 재고 · 박스 입수·안전재고도 함께</span></div></div>
-        <div class="bn-muted" style="margin-bottom:6px">각 줄에 맞는 품목을 고르세요. 이름으로 짐작한 품목은 미리 골라 두었습니다. 공용 캡처럼 나눌 수 없는 줄은 '옮기지 않음'으로 두고 기초 재고로 따로 넣으세요.</div>
+        <div class="bn-muted" style="margin-bottom:6px">각 줄에 맞는 품목을 고르세요. 이름으로 짐작한 품목은 미리 골라 두었습니다. 맞는 품목이 없는 줄은 '옮기지 않음'으로 두고, 필요하면 종류를 만든 뒤 기초 재고로 넣으세요.</div>
         ${olds.map(o => `<div class="bt-legacy-row" data-id="${escapeHtml(o.id)}"><span><b>${escapeHtml(o.name)}</b><small>${escapeHtml(['박스당 ' + (o.perBox || '-') + '개', '안전 ' + (o.safetyQty || 0), o.supplier].filter(x => x && x !== '-').join(' · '))}</small></span><span><b>${btNum(o.stockQty)}개</b></span><select class="qc-select">${opts(guessBottleKey(o.name))}</select></div>`).join('')}
         <div class="bn-actions"><button type="button" class="btn" onclick="hideBottleLegacy()">옮길 것 없음 (숨기기)</button><button type="button" class="btn btn-accent bn-primary" id="btLegacyBtn" onclick="importBottleLegacy()">기초 재고로 옮기기</button></div>`;
     }
