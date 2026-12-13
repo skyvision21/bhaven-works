@@ -1,11 +1,15 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.12.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.12.1)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.12.1 변경 사항
+   - 원두 입고에 '기초재고'(실사로 맞춘 처음 재고) 구분 추가
+   - '기존 재고 옮기기'는 옮긴 줄에 연동키 LEGACY 를 달아, 직접 넣은 기초 재고와 따로 셈
 
    v4.12.0 변경 사항
    - 원두 재고 장부: '원두_입출고' 시트 자동 생성. 입고(묶음 단위)·실사 조정·기존 재고 옮기기
@@ -46,7 +50,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.12.0';
+const API_VERSION = 'v4.12.1';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -2716,7 +2720,7 @@ function getBeanState_(forceRefresh) {
   const state = {
     ok: true,
     started: ledger.length > 0,
-    opened: ledger.some(r => r.kind === '기초재고'),
+    opened: ledger.some(isLegacyBeanRow_),
     planDays: BEAN_PLAN_DAYS,
     today: todayStr,
     registered: registered,
@@ -2759,14 +2763,16 @@ function saveBeanInbound_(payload, auth) {
   if (!(kg > 0) || kg > 100000) throw new Error('입고량(kg)을 올바르게 입력해 주세요.');
   const inDate = cleanOptDate_(p.inDate, '입고일') || Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
   const roastDate = cleanOptDate_(p.roastDate, '로스팅일');
-  const id = genBeanId_('BIN');
+  const isOpening = p.kind === '기초재고';   // 처음 재고를 맞출 때: 실사한 현재 무게를 기초 재고 묶음으로
+  const memo = cleanBeanText_(p.memo, 200) || (isOpening ? '실사로 맞춘 기초 재고' : '');
+  const id = genBeanId_(isOpening ? 'BOP' : 'BIN');
   const sheet = getOrCreateBeanSheet_();
   appendBeanRows_(sheet, [beanRow_({
-    id: id, at: nowStr_(), kind: '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
-    client: cleanBeanText_(p.client, 60), storage: cleanBeanText_(p.storage, 60), memo: cleanBeanText_(p.memo, 200), device: deviceLabel_(auth)
+    id: id, at: nowStr_(), kind: isOpening ? '기초재고' : '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
+    client: cleanBeanText_(p.client, 60), storage: cleanBeanText_(p.storage, 60), memo: memo, device: deviceLabel_(auth)
   })]);
   invalidateBeanCache_();
-  return { id: id, product: product, kg: kg };
+  return { id: id, product: product, kg: kg, kind: isOpening ? '기초재고' : '입고' };
 }
 
 /* 실사 조정: 묶음별 실제 kg 를 받아 차이만큼 기록 (사유 필수) */
@@ -2798,12 +2804,17 @@ function saveBeanAdjust_(payload, auth) {
   return { adjusted: rows.length };
 }
 
+/* 예전 재고 옮기기로 만든 줄 (입고 칸에서 직접 넣은 기초 재고와 구분) */
+function isLegacyBeanRow_(r) {
+  return r.kind === '기초재고' && (r.link === 'LEGACY' || r.memo.indexOf('기존 재고에서 옮김') === 0);
+}
+
 /* 기존 '재고_기준' 원두 숫자를 기초 재고 묶음으로 한 번 옮김 */
 function importBeanLegacy_(payload, auth) {
   const entries = (payload && Array.isArray(payload.entries)) ? payload.entries : [];
   const sheet = getOrCreateBeanSheet_();
   const ledger = readBeanLedger_(sheet);
-  if (ledger.some(r => r.kind === '기초재고')) throw new Error('기존 원두 재고는 이미 옮겼습니다.');
+  if (ledger.some(isLegacyBeanRow_)) throw new Error('기존 원두 재고는 이미 옮겼습니다.');
   const at = nowStr_();
   const dev = deviceLabel_(auth);
   const rows = [];
@@ -2816,7 +2827,7 @@ function importBeanLegacy_(payload, auth) {
       id: id, at: at, kind: '기초재고', product: product, lotId: id,
       roastDate: cleanOptDate_(en.roastDate, '로스팅일'), inDate: cleanOptDate_(en.inDate, '입고일'), kg: kg,
       client: cleanBeanText_(en.client, 60), storage: cleanBeanText_(en.storage, 60),
-      memo: '기존 재고에서 옮김' + (en.oldName ? ' (' + cleanBeanText_(en.oldName, 80) + ')' : ''), device: dev
+      memo: '기존 재고에서 옮김' + (en.oldName ? ' (' + cleanBeanText_(en.oldName, 80) + ')' : ''), device: dev, link: 'LEGACY'
     }));
   });
   if (!rows.length) throw new Error('옮길 원두 재고가 없습니다.');

@@ -6649,6 +6649,11 @@
     .bn-kind.adj { background: rgba(129, 140, 248, .18); color: #c7d2fe; }
     .bn-short { font-size: 11px; font-weight: 900; color: #f87171; margin-left: 4px; }
     .qc-side .bn-form > .bn-wide { grid-column: 1 / -1 !important; }
+    .bn-kind-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .bn-kind-sw button { border: 1px solid #334155; background: #0f172a; color: #cbd5e1; border-radius: 9px; padding: 9px 8px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .bn-kind-sw button.on { border-color: #14b8a6; background: rgba(20, 184, 166, .18); color: #fff; }
+    body.theme-light .bn-kind-sw button { background: #fff; border-color: #cbd5e1; color: #334155; } body.theme-light .bn-kind-sw button.on { background: #ccfbf1; color: #0f172a; border-color: #14b8a6; }
+    #bnKindHint { margin-top: 4px; }
     .bn-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
     .bn-primary { background: #0d9488 !important; color: #fff !important; padding: 8px 18px !important; font-weight: 900 !important; }
     .bn-note { font-size: 12px; color: #94a3b8; line-height: 1.55; margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: rgba(15, 23, 42, .6); border: 1px dashed rgba(148, 163, 184, .35); }
@@ -7739,15 +7744,16 @@
               </div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label>제품 (등록 제품만 선택)</label><select id="bn_product" class="qc-select" onchange="onBeanProductPick()"></select></div>
-                <div class="qc-field"><label>입고일</label><input type="date" id="bn_inDate" class="qc-input"></div>
+                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw" role="group" aria-label="입고 구분"><button type="button" class="on" data-bn-kind="입고" onclick="setBeanInboundKind('입고')">📦 택배 입고</button><button type="button" data-bn-kind="기초재고" onclick="setBeanInboundKind('기초재고')">⚖ 기초 재고 (실사)</button></div><div class="bn-muted" id="bnKindHint">의뢰처에서 택배로 받은 원두</div></div>
+                <div class="qc-field"><label id="bnInDateLbl">입고일</label><input type="date" id="bn_inDate" class="qc-input"></div>
                 <div class="qc-field"><label>로스팅일 (묶음 구분)</label><input type="date" id="bn_roastDate" class="qc-input"></div>
-                <div class="qc-field"><label>입고량 (kg)</label><input type="number" id="bn_kg" class="qc-input" step="0.1" min="0" inputmode="decimal" placeholder="예: 20"></div>
+                <div class="qc-field"><label id="bnKgLbl">입고량 (kg)</label><input type="number" id="bn_kg" class="qc-input" step="0.1" min="0" inputmode="decimal" placeholder="예: 20"></div>
                 <div class="qc-field"><label>의뢰처 (거래처)</label><input type="text" id="bn_client" class="qc-input" placeholder="예: 빈브라더스"></div>
                 <div class="qc-field bn-wide"><label>보관 위치</label><input type="text" id="bn_storage" class="qc-input" placeholder="예: 원두렉 A-1"></div>
                 <div class="qc-field bn-wide"><label>비고 (택배 · 박스 · 포장 상태)</label><input type="text" id="bn_memo" class="qc-input" placeholder="예: CJ택배 2박스, 포장 양호"></div>
               </div>
               <div class="bn-actions"><button type="button" class="btn" onclick="resetBeanInboundForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="bnSaveBtn" onclick="saveBeanInbound()">📥 입고 등록</button></div>
-              <div class="bn-note">• <b>현재고는 직접 고치지 않습니다.</b> 입고 − 사용으로 자동 계산합니다.<br>• 일반창고에서 원두 <b>투입 완료</b>를 누르면 로스팅일이 빠른 묶음부터 빠집니다.<br>• 실제 무게가 다르면 카드를 눌러 <b>실사 조정</b> (묶음별 수량 + 사유)<br>• 제품이 목록에 없으면 냉장창고 &gt; 커피 마스터에 먼저 등록하세요.</div>
+              <div class="bn-note">• <b>현재고는 직접 고치지 않습니다.</b> 입고 − 사용으로 자동 계산합니다.<br>• 처음 재고를 맞출 때는 구분을 <b>기초 재고 (실사)</b>로 골라 지금 있는 무게를 넣으세요.<br>• 일반창고에서 원두 <b>투입 완료</b>를 누르면 로스팅일이 빠른 묶음부터 빠집니다.<br>• 실제 무게가 다르면 카드를 눌러 <b>실사 조정</b> (묶음별 수량 + 사유)<br>• 제품이 목록에 없으면 냉장창고 &gt; 커피 마스터에 먼저 등록하세요.</div>
             </div>
           </div>
         </div>
@@ -11035,7 +11041,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.11.0';
+    const APP_VERSION = 'v7.11.1';
 
     function loadConfig() {
       let saved = {};
@@ -20207,6 +20213,17 @@ ${overLabels.join(', ')}
       if (s && !s.value && p.storage) s.value = p.storage;
     }
 
+    let beanInboundKind = '입고';
+    function setBeanInboundKind(kind) {
+      beanInboundKind = kind === '기초재고' ? '기초재고' : '입고';
+      const op = beanInboundKind === '기초재고';
+      document.querySelectorAll('#beanInboundPanel [data-bn-kind]').forEach(b => b.classList.toggle('on', b.dataset.bnKind === beanInboundKind));
+      const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      set('bnKindHint', op ? '처음 재고를 맞출 때: 지금 창고에 있는 무게를 재서 넣습니다 (기록 표에 기초 재고로 남음)' : '의뢰처에서 택배로 받은 원두');
+      set('bnInDateLbl', op ? '실사일' : '입고일');
+      set('bnKgLbl', op ? '지금 있는 무게 (kg)' : '입고량 (kg)');
+      set('bnSaveBtn', op ? '⚖ 기초 재고 등록' : '📥 입고 등록');
+    }
     function resetBeanInboundForm() {
       ['bn_product', 'bn_roastDate', 'bn_kg', 'bn_client', 'bn_storage', 'bn_memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       const d = document.getElementById('bn_inDate'); if (d) d.value = getTodayStr();
@@ -20225,14 +20242,15 @@ ${overLabels.join(', ')}
       const btn = document.getElementById('bnSaveBtn');
       if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
       try {
-        const res = await apiPost({ action: 'beanInbound', payload: { product, kg, inDate: v('bn_inDate'), roastDate: v('bn_roastDate'), client: v('bn_client'), storage: v('bn_storage'), memo: v('bn_memo') } });
+        const kind = beanInboundKind;
+        const res = await apiPost({ action: 'beanInbound', payload: { kind, product, kg, inDate: v('bn_inDate'), roastDate: v('bn_roastDate'), client: v('bn_client'), storage: v('bn_storage'), memo: v('bn_memo') } });
         applyBeanResult(res);
         resetBeanInboundForm();
-        showToast(`${product} ${fmtBeanKg(kg)}kg 입고 등록`);
+        showToast(`${product} ${fmtBeanKg(kg)}kg ${kind === '기초재고' ? '기초 재고 등록' : '입고 등록'}`);
       } catch (err) {
         alert('원두 입고 저장 실패: ' + err.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '📥 입고 등록'; }
+        if (btn) { btn.disabled = false; btn.textContent = beanInboundKind === '기초재고' ? '⚖ 기초 재고 등록' : '📥 입고 등록'; }
       }
     }
 
@@ -20299,7 +20317,7 @@ ${overLabels.join(', ')}
       if (!list.length) { tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:18px;">기록이 없습니다.</td></tr>'; return; }
       tb.innerHTML = list.map(h => {
         const plus = h.kg > 0;
-        const memo = [h.memo, h.kind === '입고' ? [h.client, h.storage].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
+        const memo = [h.memo, (h.kind === '입고' || h.kind === '기초재고') ? [h.client, h.storage].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
         return `<tr><td class="nw">${escapeHtml(String(h.at || '').slice(5, 16))}</td><td><span class="bn-kind ${beanKindCls(h.kind)}">${beanKindLabel(h.kind)}</span></td><td><b>${escapeHtml(h.product)}</b></td><td class="nw">${h.shortage ? '<span class="bn-short">재고 부족분</span>' : (h.roastDate ? '로스팅 ' + escapeHtml(beanShortDate(h.roastDate)) : '-')}</td><td class="${plus ? 'plus' : 'minus'}">${plus ? '+' : '−'}${fmtBeanKg(Math.abs(h.kg))}kg</td><td>${escapeHtml(memo)}</td><td class="nw">${escapeHtml(h.device || '-')}</td></tr>`;
       }).join('');
     }

@@ -150,3 +150,30 @@ test('기존 재고 옮기기: 예전 원두 현재고를 등록 제품에 맞�
   expect(again.ok).toBe(false);
   expect(app.errors).toEqual([]);
 });
+
+test('입고 칸의 기초 재고(실사): 기록 표에 기초 재고로 남고, 기존 재고 옮기기는 그대로 할 수 있다', async ({ page, app }) => {
+  app.gas.post({ action: 'invImport', payload: { entries: [{ tab: 'bean', item: { id: 'INV-OLD2', client: '-', name: '디카페인', roastDate: '', receivedDate: '', storage: '', stockKg: 7, plannedKg: 0, manualStatus: '자동', memo: '' } }] } });
+  app.gas.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
+  await page.click('#beanInboundPanel [data-bn-kind="기초재고"]');
+  await expect(page.locator('#bnKgLbl')).toHaveText('지금 있는 무게 (kg)');
+  await expect(page.locator('#bnSaveBtn')).toHaveText('⚖ 기초 재고 등록');
+  await page.selectOption('#bn_product', '콜드브루 블렌드');
+  await page.fill('#bn_roastDate', '2026-12-03');
+  await page.fill('#bn_kg', '12.5');
+  await page.click('#bnSaveBtn');
+  await expect(page.locator('#toast')).toContainText('기초 재고 등록');
+  await expect(page.locator('#beanHistTbody tr').first()).toContainText('기초 재고');
+  await expect(page.locator('#beanCards .inv-card', { hasText: '콜드브루 블렌드' })).toContainText('12.5');
+  const row = beanRows(app.gas).find(r => r[3] === '콜드브루 블렌드');
+  expect(row[2]).toBe('기초재고');
+  expect(row[10]).toBe('실사로 맞춘 기초 재고');
+  // 직접 넣은 기초 재고가 있어도 예전 재고 옮기기 칸은 남아 있음
+  await expect(page.locator('#beanLegacyPanel')).toBeVisible();
+  await page.locator('#beanLegacyPanel .bn-legacy-row select').selectOption('디카페인');
+  await page.click('#bnLegacyBtn');
+  await expect(page.locator('#beanLegacyPanel')).toBeHidden();
+  expect(beanRows(app.gas).filter(r => r[2] === '기초재고').length).toBe(2);
+});
