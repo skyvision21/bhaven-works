@@ -6621,6 +6621,56 @@
     body.theme-light .inv-card, body.theme-light .inv-sum-big, body.theme-light .inv-sum-chips button { background: #fff; border-color: #e2e8f0; color: #0f172a; }
     body.theme-light .inv-card.st-low { background: #fef2f2; } body.theme-light .inv-sum-big.warn { background: #fffbeb; }
     body.theme-light .inv-card-qty b { color: #0f766e; } body.theme-light .inv-gauge u { border-left-color: #0f172a; } body.theme-light .inv-card-extra { color: #334155; } body.theme-light .inv-sum-big span { color: #334155; }
+
+    /* v7.11.0 원두 재고 장부 */
+    .inv-wrap:not(.bean-mode) #beanArea { display: none !important; }
+    .inv-wrap.bean-mode #invSummary, .inv-wrap.bean-mode .inv-layout { display: none !important; }
+    .bean-area { display: flex; flex-direction: column; gap: 12px; }
+    .bean-layout { display: grid; }
+    .bean-layout .qc-main, .bean-layout .qc-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .bn-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(45, 212, 191, .45); color: #5eead4; background: rgba(20, 184, 166, .12); margin-left: 6px; vertical-align: middle; }
+    .bn-muted { font-size: 12px; font-weight: 700; color: #94a3b8; }
+    .bn-lots { margin-top: 3px; border-top: 1px dashed rgba(148, 163, 184, .3); padding-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+    .bn-lot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: #cbd5e1; white-space: nowrap; }
+    .bn-lot b { color: #f8fafc; font-weight: 800; }
+    .bn-lot small { color: #94a3b8; font-weight: 700; }
+    .bn-lot .miss { color: #fbbf24; }
+    .bn-next { white-space: nowrap; font-size: 10.5px; font-weight: 900; color: #0f172a; background: #fbbf24; border-radius: 5px; padding: 1px 6px; margin-left: 6px; }
+    .bn-idle { font-size: 12.5px; font-weight: 700; color: #94a3b8; margin-top: 10px; }
+    .bn-idle:empty { display: none; }
+    .bn-hist-wrap { max-height: 520px; overflow-y: auto; }
+    .bn-hist td.plus { color: #4ade80; font-weight: 900; white-space: nowrap; }
+    .bn-hist td.minus { color: #f87171; font-weight: 900; white-space: nowrap; }
+    .bn-hist td.nw { white-space: nowrap; }
+    .bn-kind { display: inline-block; font-size: 11.5px; font-weight: 900; border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+    .bn-kind.in { background: rgba(34, 197, 94, .16); color: #86efac; }
+    .bn-kind.use { background: rgba(251, 191, 36, .16); color: #fcd34d; }
+    .bn-kind.undo { background: rgba(148, 163, 184, .18); color: #cbd5e1; }
+    .bn-kind.adj { background: rgba(129, 140, 248, .18); color: #c7d2fe; }
+    .bn-short { font-size: 11px; font-weight: 900; color: #f87171; margin-left: 4px; }
+    .qc-side .bn-form > .bn-wide { grid-column: 1 / -1 !important; }
+    .bn-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .bn-primary { background: #0d9488 !important; color: #fff !important; padding: 8px 18px !important; font-weight: 900 !important; }
+    .bn-note { font-size: 12px; color: #94a3b8; line-height: 1.55; margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: rgba(15, 23, 42, .6); border: 1px dashed rgba(148, 163, 184, .35); }
+    .bn-note b { color: #e2e8f0; }
+    .bn-adj-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed rgba(148, 163, 184, .25); font-size: 13px; }
+    .bn-adj-row span { color: #cbd5e1; font-weight: 700; } .bn-adj-row span b { color: #f8fafc; }
+    .bn-legacy-row { display: grid; grid-template-columns: 26px minmax(0, 1.2fr) 90px minmax(0, 1.3fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed rgba(148, 163, 184, .25); font-size: 13px; }
+    .bn-legacy-row b { color: #f8fafc; } .bn-legacy-row small { color: #94a3b8; display: block; }
+    .wh-bean-line { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 800; color: #86efac; }
+    .wh-bean-line.pre { color: #94a3b8; } .wh-bean-line.bad { color: #f87171; }
+    body.theme-light .bn-lot, body.theme-light .bn-adj-row span, body.theme-light .bn-kind.undo { color: #334155; }
+    body.theme-light .bn-lot b, body.theme-light .bn-adj-row span b, body.theme-light .bn-legacy-row b, body.theme-light .bn-note b { color: #0f172a; }
+    body.theme-light .bn-note { background: #f8fafc; }
+    body.theme-light .bn-kind.in { color: #166534; } body.theme-light .bn-kind.use { color: #92400e; } body.theme-light .bn-kind.adj { color: #3730a3; }
+    body.theme-light .bn-hist td.plus { color: #15803d; } body.theme-light .bn-hist td.minus { color: #dc2626; }
+    body.theme-light .wh-bean-line { color: #15803d; } body.theme-light .wh-bean-line.pre { color: #64748b; } body.theme-light .wh-bean-line.bad { color: #dc2626; }
+    .bean-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; background: #0f172a; border: 2px solid #22c55e; color: #f8fafc; border-radius: 12px; padding: 10px 12px 10px 16px; font-size: 15px; font-weight: 800; max-width: min(92vw, 760px); display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 10050; }
+    .bean-toast.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+    .bean-toast.warn { border-color: #f59e0b; }
+    .bean-toast .bt-msg { flex: 1 1 auto; min-width: 0; line-height: 1.4; }
+    .bean-toast button { white-space: nowrap; background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 8px; padding: 6px 12px; font-weight: 800; font-size: 13px; cursor: pointer; }
+    .bean-toast .bt-x { padding: 6px 9px; }
   
     /* v7.9.6 품질: 용량 · 배수 구분 */
     .qc-req { font-size: 10.5px; font-weight: 900; color: #fbbf24; margin-left: 4px; }
@@ -6823,9 +6873,9 @@
 
     <!-- 재고관리 전용 상단 컨트롤 -->
     <div class="topbar-center" id="inventoryNavArea" style="display:none;">
-      <button class="btn btn-accent" onclick="focusInvForm()">+ 기준 항목 추가</button>
-      <button class="btn" onclick="exportActiveInventoryCsv()">📥 현재 기준 CSV</button>
-      <button class="btn" onclick="resetActiveInventorySamples()">↺ 샘플 포맷 복원</button>
+      <button class="btn btn-accent" id="invNavAdd" onclick="focusInvForm()">+ 기준 항목 추가</button>
+      <button class="btn" id="invNavCsv" onclick="exportActiveInventoryCsv()">📥 현재 기준 CSV</button>
+      <button class="btn" id="invNavReset" onclick="resetActiveInventorySamples()">↺ 샘플 포맷 복원</button>
     </div>
 
     <div class="topbar-right">
@@ -7647,6 +7697,59 @@
           <div class="qc-kpi-lbl" id="invKpiLbl4">총 보유량</div>
           <div class="qc-kpi-val" id="invKpiVal4">0</div>
           <div class="qc-kpi-sub" id="invKpiSub4">-</div>
+        </div>
+      </div>
+
+      <!-- v7.11.0 원두 재고 장부 (입고 − 사용 자동 계산 · 스케줄 소요량 연동) -->
+      <div class="bean-area" id="beanArea">
+        <div class="inv-summary" id="beanSummary"></div>
+        <div class="qc-layout bean-layout">
+          <div class="qc-main">
+            <div class="inv-panel bean-accent" id="beanLegacyPanel" style="display:none;"></div>
+            <div class="inv-panel bean-accent" id="beanListPanel">
+              <div class="qc-panel-head">
+                <div class="qc-panel-title">📋 원두 재고 <span class="bn-tag">입고 − 사용 자동 계산</span><span class="bn-tag">소요량 스케줄 연동</span></div>
+                <div class="qc-head-right"><span class="bn-muted" id="beanUpdated"></span></div>
+              </div>
+              <div class="inv-cards" id="beanCards"></div>
+              <div class="bn-idle" id="beanIdle"></div>
+            </div>
+            <div class="inv-panel bean-accent" id="beanHistPanel">
+              <div class="qc-panel-head">
+                <div class="qc-panel-title">🧾 입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
+                <div class="qc-head-right">
+                  <select id="beanHistFilter" class="qc-select" style="width:auto;min-width:150px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderBeanHistory()"><option value="">전체 원두</option></select>
+                  <span class="bn-muted" id="beanHistCount"></span>
+                </div>
+              </div>
+              <div class="cold-history-wrap bn-hist-wrap">
+                <table class="cold-table bn-hist">
+                  <thead><tr><th>일시</th><th>구분</th><th>제품</th><th>묶음</th><th>수량</th><th>내용</th><th>기록 기기</th></tr></thead>
+                  <tbody id="beanHistTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="qc-side">
+            <div class="inv-panel bean-accent" id="beanAdjustPanel" style="display:none;"></div>
+            <div class="inv-panel bean-accent" id="beanInboundPanel">
+              <div class="qc-panel-head">
+                <div class="qc-panel-title">☕ 원두 입고 등록</div>
+                <div class="qc-head-right"><span class="bn-muted">입고 1번 = 묶음 1개</span></div>
+              </div>
+              <div class="inv-form-grid bn-form">
+                <div class="qc-field bn-wide"><label>제품 (등록 제품만 선택)</label><select id="bn_product" class="qc-select" onchange="onBeanProductPick()"></select></div>
+                <div class="qc-field"><label>입고일</label><input type="date" id="bn_inDate" class="qc-input"></div>
+                <div class="qc-field"><label>로스팅일 (묶음 구분)</label><input type="date" id="bn_roastDate" class="qc-input"></div>
+                <div class="qc-field"><label>입고량 (kg)</label><input type="number" id="bn_kg" class="qc-input" step="0.1" min="0" inputmode="decimal" placeholder="예: 20"></div>
+                <div class="qc-field"><label>의뢰처 (거래처)</label><input type="text" id="bn_client" class="qc-input" placeholder="예: 빈브라더스"></div>
+                <div class="qc-field bn-wide"><label>보관 위치</label><input type="text" id="bn_storage" class="qc-input" placeholder="예: 원두렉 A-1"></div>
+                <div class="qc-field bn-wide"><label>비고 (택배 · 박스 · 포장 상태)</label><input type="text" id="bn_memo" class="qc-input" placeholder="예: CJ택배 2박스, 포장 양호"></div>
+              </div>
+              <div class="bn-actions"><button type="button" class="btn" onclick="resetBeanInboundForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="bnSaveBtn" onclick="saveBeanInbound()">📥 입고 등록</button></div>
+              <div class="bn-note">• <b>현재고는 직접 고치지 않습니다.</b> 입고 − 사용으로 자동 계산합니다.<br>• 일반창고에서 원두 <b>투입 완료</b>를 누르면 로스팅일이 빠른 묶음부터 빠집니다.<br>• 실제 무게가 다르면 카드를 눌러 <b>실사 조정</b> (묶음별 수량 + 사유)<br>• 제품이 목록에 없으면 냉장창고 &gt; 커피 마스터에 먼저 등록하세요.</div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -10932,7 +11035,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.10.4';
+    const APP_VERSION = 'v7.11.0';
 
     function loadConfig() {
       let saved = {};
@@ -12320,6 +12423,7 @@ var qrcode = function() {
             <div class="bean-sum-left">
               <div class="bean-sum-name">${escapeHtml(item.name)}</div>
               <div class="bean-sum-meta">${escapeHtml(metaDisp)}</div>
+              ${whBeanStockLine(data.beanInfo, item, allDone, t.doneList || [])}
             </div>
             <div class="bean-sum-right">
               <div class="bean-sum-kg">${escapeHtml(qtyDisp)}</div>
@@ -12434,6 +12538,84 @@ var qrcode = function() {
       }
     }
 
+    /* v7.11.0 일반창고 원두 줄: 재고 연동 표시 (투입 완료 → 재고 차감) */
+    function whBeanKey(name) { return stripVolSuffixFromProduct(String(name || '')).replace(/\s+/g, '').toLowerCase(); }
+    function whBeanKgTxt(v) { const r = Math.round((Number(v) || 0) * 100) / 100; return r.toLocaleString(undefined, { maximumFractionDigits: 2 }) + 'kg'; }
+    function whBeanStockLine(info, item, allDone, doneList) {
+      if (!info || !info.started) return '';
+      const key = whBeanKey(item.name);
+      const used = [];
+      item.jobKeys.forEach(k => ((info.used || {})[k] || []).forEach(u => { if (whBeanKey(u.product) === key) used.push(u); }));
+      const st = (info.stock || {})[key];
+      const anyDone = item.jobKeys.some(k => doneList.includes(k));
+      if (anyDone && used.length) {
+        const total = used.reduce((s, u) => s + u.kg, 0);
+        const roasts = Array.from(new Set(used.map(u => u.roastDate ? beanShortDateWh(u.roastDate) : '부족분')));
+        const left = st ? st.stockKg : 0;
+        return `<span class="wh-bean-line${left < 0 ? ' bad' : ''}">재고 −${escapeHtml(whBeanKgTxt(-total))} · 로스팅 ${escapeHtml(roasts.join(', '))} 묶음 → 남은 ${escapeHtml(whBeanKgTxt(left))}</span>`;
+      }
+      if (allDone) return item.hasKg ? '' : '<span class="wh-bean-line bad">원두량(kg) 없음 · 재고에서 빼지 않음</span>';
+      if (!item.hasKg) return '<span class="wh-bean-line pre">스케줄에 원두량(kg)이 없어 재고에서 빼지 않습니다</span>';
+      if (!st || st.stockKg <= 0) return `<span class="wh-bean-line bad">원두 재고 ${st ? escapeHtml(whBeanKgTxt(st.stockKg)) : '기록 없음'} · 입고 등록 필요</span>`;
+      if (st.stockKg < item.kg) return `<span class="wh-bean-line bad">재고 ${escapeHtml(whBeanKgTxt(st.stockKg))} · 투입량보다 ${escapeHtml(whBeanKgTxt(item.kg - st.stockKg))} 부족</span>`;
+      return `<span class="wh-bean-line pre">재고 ${escapeHtml(whBeanKgTxt(st.stockKg))} 있음 · 누르면 ${escapeHtml(whBeanKgTxt(item.kg))} 차감${st.nextRoast ? ` (로스팅 ${escapeHtml(beanShortDateWh(st.nextRoast))} 묶음부터)` : ''}</span>`;
+    }
+    function beanShortDateWh(d) { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s; }
+
+    function applyWhBeanResult(t, keys, results, willBeDone) {
+      const info = warehouseData && warehouseData.beanInfo;
+      const msgs = [], warns = [];
+      results.forEach((res, i) => {
+        const bean = res && res.bean;
+        if (!bean) return;
+        const k = keys[i];
+        if (info) {
+          if (!info.used) info.used = {};
+          if (!info.stock) info.stock = {};
+          if (willBeDone && (bean.changes || []).length) {
+            info.used[k] = [];
+            bean.changes.forEach(c => {
+              (c.lots || []).forEach(l => info.used[k].push({ product: c.product, roastDate: l.roastDate, kg: -l.kg }));
+              if (c.shortKg) info.used[k].push({ product: c.product, roastDate: '', kg: -c.shortKg });
+            });
+            info.started = true;
+          } else if (!willBeDone) delete info.used[k];
+          (bean.changes || []).forEach(c => {
+            const sk = whBeanKey(c.product);
+            const prev = info.stock[sk] || { product: c.product, plannedKg: c.plannedKg || 0, nextRoast: '' };
+            info.stock[sk] = Object.assign(prev, { stockKg: c.leftKg, plannedKg: c.plannedKg || prev.plannedKg || 0 });
+          });
+        }
+        (bean.changes || []).forEach(c => {
+          msgs.push(`${c.product} ${c.kg < 0 ? '−' : '+'}${whBeanKgTxt(Math.abs(c.kg))} · 남은 ${whBeanKgTxt(c.leftKg)}`);
+          if (willBeDone && c.plannedKg > 0 && c.leftKg < c.plannedKg && !c.shortKg) warns.push(`7일 소요 ${whBeanKgTxt(c.plannedKg)}에 부족`);
+        });
+        (bean.warnings || []).forEach(w => warns.push(w));
+      });
+      if (warehouseData && activeMode === 'warehouse') renderWarehouse(warehouseData, false);
+      if (msgs.length || warns.length) showBeanToast((willBeDone ? '✓ ' : '↩ 취소: ') + msgs.join(' / ') + (warns.length ? ' ⚠ ' + warns.join(' / ') : ''), willBeDone && msgs.length ? keys : null, warns.length > 0);
+    }
+
+    function showBeanToast(text, undoKeys, warn) {
+      let el = document.getElementById('beanToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'beanToast';
+        el.className = 'bean-toast';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+      }
+      el.innerHTML = `<span class="bt-msg"></span>${undoKeys ? '<button type="button" class="bt-undo">취소</button>' : ''}<button type="button" class="bt-x" aria-label="닫기">✕</button>`;
+      el.querySelector('.bt-msg').textContent = text;
+      el.classList.toggle('warn', Boolean(warn));
+      el.classList.add('show');
+      const close = () => el.classList.remove('show');
+      el.querySelector('.bt-x').onclick = close;
+      if (undoKeys) el.querySelector('.bt-undo').onclick = () => { close(); handleToggleWarehouseKeys(undoKeys); };
+      clearTimeout(el._t);
+      el._t = setTimeout(close, warn ? 9000 : 6000);
+    }
+
     function handleToggleWarehouse(itemKey) {
       if (!warehouseData || !warehouseData.todayInput.found) return;
       warehouseFetchSeq++;
@@ -12450,6 +12632,7 @@ var qrcode = function() {
       togglePostQueue = togglePostQueue.then(async () => {
         try {
           const res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey, done: willBeDone });
+          applyWhBeanResult(t, [itemKey], [res], willBeDone);
           if (res.doneList && warehouseData && warehouseData.todayInput.inputDate === t.inputDate && pendingToggleOps <= 1) {
             t.doneList = res.doneList;
             saveCache('warehouse_' + t.inputDate, warehouseData);
@@ -12494,9 +12677,12 @@ var qrcode = function() {
       togglePostQueue = togglePostQueue.then(async () => {
         try {
           let res = null;
+          const allRes = [];
           for (const k of changedKeys) {
             res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey: k, done: willBeDone });
+            allRes.push(res);
           }
+          applyWhBeanResult(t, changedKeys, allRes, willBeDone);
           if (res && res.doneList && warehouseData && warehouseData.todayInput.inputDate === t.inputDate && pendingToggleOps <= 1) {
             t.doneList = res.doneList;
             saveCache('warehouse_' + t.inputDate, warehouseData);
@@ -16266,7 +16452,8 @@ ${overLabels.join(', ')}
       coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'], coldMoveLocation: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'],
       coldSaveCoffee: ['cold', 'edit'], coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
       saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'], saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
-      invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit']
+      invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
+      beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit']
     };
     /* 화면에서 수정·완료를 시작하는 함수 → [화면, 필요한 단계] (누르면 안내만 띄움) */
     const PERM_GUARDS = {
@@ -19736,7 +19923,8 @@ ${overLabels.join(', ')}
     function applyInvState(state) {
       if (!state || !state.items) return;
       invStore = normalizeInvItems(state.items);
-      saveCache(INV_CACHE_KEY, { items: invStore, at: Date.now() });
+      if (state.bean && state.bean.ok) beanState = state.bean;
+      saveCache(INV_CACHE_KEY, { items: invStore, bean: beanState, at: Date.now() });
       if (activeMode === 'inventory') renderInventoryView();
     }
 
@@ -19918,6 +20106,284 @@ ${overLabels.join(', ')}
       }).join('');
     }
 
+    /* ===== v7.11.0 원두 재고 장부: 입고 − 사용 자동 계산, 스케줄 7일 소요량, 로스팅일 빠른 묶음부터 사용 ===== */
+    let beanState = (() => { const c = loadCache(INV_CACHE_KEY); return (c && c.bean) ? c.bean : null; })();
+    let beanFilter = '';
+    let beanAdjustKey = '';
+    const BEAN_LEGACY_HIDE_KEY = 'bhaven_bean_legacy_hidden_v1';
+
+    function fmtBeanKg(v) {
+      const n = Math.round((Number(v) || 0) * 1000) / 1000;
+      return n.toLocaleString(undefined, { maximumFractionDigits: 3 });
+    }
+    function beanShortDate(d) { const s = String(d || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(5) : s; }
+    function beanKeyOf(name) {
+      return stripVolSuffixFromProduct(String(name || '')).replace(/\s+/g, '').toLowerCase();
+    }
+    function computeLedgerBeanStatus(p) {
+      const stock = Number(p.stockKg) || 0, planned = Number(p.plannedKg) || 0;
+      if (stock < -0.0005) return { label: '원두부족', cls: 'st-low' };
+      if (stock <= 0.0005) return planned > 0 ? { label: '입고대기', cls: 'st-wait' } : { label: '재고없음', cls: 'st-info' };
+      if (planned > 0 && stock < planned) return { label: '원두부족', cls: 'st-low' };
+      if (planned <= 0) return { label: '잔량보관', cls: 'st-keep' };
+      return { label: '투입가능', cls: 'st-ok' };
+    }
+    function beanProducts() { return (beanState && Array.isArray(beanState.products)) ? beanState.products : []; }
+    function beanRegistered() { return (beanState && Array.isArray(beanState.registered)) ? beanState.registered : []; }
+
+    function renderBeanView() {
+      const sum = document.getElementById('beanSummary');
+      const box = document.getElementById('beanCards');
+      if (!sum || !box) return;
+      const all = beanProducts().map(p => Object.assign({}, p, { _st: computeLedgerBeanStatus(p) }));
+      const shown = all.filter(p => p._st.label !== '재고없음');
+      const idle = all.filter(p => p._st.label === '재고없음');
+      const need = shown.filter(p => p._st.label === '원두부족' || p._st.label === '입고대기');
+      const cnt = l => shown.filter(p => p._st.label === l).length;
+      const chips = [['투입가능', 'ok'], ['원두부족', 'bad'], ['입고대기', 'wait'], ['잔량보관', 'keep']];
+      if (beanFilter && !cnt(beanFilter)) beanFilter = '';
+      sum.innerHTML = `<div class="inv-sum-big ${need.length ? 'warn' : 'ok'}"><span>원두 부족 · 입고대기</span><b>${need.length}<small>건</small></b><em>${need.length ? escapeHtml(need.slice(0, 3).map(p => p.product).join(' · ')) + (need.length > 3 ? ` 외 ${need.length - 3}건` : '') : (shown.length ? '7일 소요량 모두 확보' : '아직 원두 기록이 없습니다')}</em></div>`
+        + `<div class="inv-sum-chips"><button type="button" class="${!beanFilter ? 'on' : ''}" onclick="setBeanFilter('')">전체 <b>${shown.length}</b></button>${chips.filter(([l]) => cnt(l) > 0).map(([l, c]) => `<button type="button" class="c-${c}${beanFilter === l ? ' on' : ''}" onclick="setBeanFilter('${l}')">${l} <b>${cnt(l)}</b></button>`).join('')}</div>`;
+      const upd = document.getElementById('beanUpdated');
+      if (upd) upd.textContent = beanState ? `소요량: 오늘부터 ${beanState.planDays || 7}일 스케줄` : '';
+      const order = { 'st-low': 0, 'st-wait': 1, 'st-ok': 2, 'st-keep': 3 };
+      const list = shown.filter(p => !beanFilter || p._st.label === beanFilter)
+        .sort((a, b) => (order[a._st.cls] ?? 5) - (order[b._st.cls] ?? 5) || a.product.localeCompare(b.product, 'ko'));
+      if (!beanState) box.innerHTML = '<div class="qc-sched-empty">원두 재고를 불러오는 중입니다… (서버 Code.gs v4.12.0 이상 필요)</div>';
+      else if (!list.length) box.innerHTML = '<div class="qc-sched-empty">표시할 원두가 없습니다. 오른쪽에서 원두 입고를 등록하세요.</div>';
+      else box.innerHTML = list.map(p => {
+        const cur = Number(p.stockKg) || 0, ref = Number(p.plannedKg) || 0;
+        const max = Math.max(cur, ref * 1.6, 1);
+        const w = Math.max(0, Math.min(100, cur / max * 100)), rw = ref > 0 ? Math.min(100, ref / max * 100) : null;
+        const short = ref > 0 && cur < ref ? ref - cur : 0;
+        const lots = (p.lots || []).map((l, i) => `<div class="bn-lot"><span>${l.roastDate ? '로스팅 <b>' + escapeHtml(beanShortDate(l.roastDate)) + '</b>' : '<b>로스팅일 없음</b>'}${l.kind === '기초재고' ? ' <small>기초</small>' : ''}${i === 0 ? '<span class="bn-next">다음 사용</span>' : ''}</span><span><b>${fmtBeanKg(l.leftKg)}kg</b> <small>남음</small></span></div>`).join('');
+        const shortLine = p.shortKg < -0.0005 ? `<div class="bn-lot"><span><b class="miss">기록보다 ${fmtBeanKg(-p.shortKg)}kg 더 사용</b></span><span><small>입고·실사 확인</small></span></div>` : '';
+        return `<button type="button" class="inv-card ${p._st.cls}" data-bean-key="${escapeHtml(p.key)}" onclick="openBeanAdjust(this.dataset.beanKey)" title="누르면 실사 조정">
+          <div class="inv-card-top"><b>${escapeHtml(p.product)}</b><span class="inv-status-badge ${p._st.cls}">${p._st.label}</span></div>
+          <div class="inv-card-sub">${escapeHtml([p.client, p.storage].filter(Boolean).join(' · ') || (p.registered ? '' : '미등록 제품명'))}</div>
+          <div class="inv-card-qty"><b>${fmtBeanKg(cur)}</b><small>kg</small>${short ? `<em>7일 소요보다 −${fmtBeanKg(short)}kg</em>` : ''}</div>
+          <div class="inv-gauge"><i style="width:${w}%"></i>${rw !== null ? `<u style="left:${rw}%"></u>` : ''}</div>
+          <div class="inv-card-ref">생산예정 소요 (오늘부터 ${beanState.planDays || 7}일 · 스케줄) <b>${ref ? fmtBeanKg(ref) + 'kg' : '-'}</b></div>
+          <div class="bn-lots">${lots || '<div class="bn-lot"><span><b class="miss">남은 묶음 없음</b></span><span><small>입고 등록 필요</small></span></div>'}${shortLine}</div>
+        </button>`;
+      }).join('');
+      const idleEl = document.getElementById('beanIdle');
+      if (idleEl) idleEl.textContent = idle.length ? `재고·예정이 없는 등록 제품 ${idle.length}개: ${idle.slice(0, 6).map(p => p.product).join(', ')}${idle.length > 6 ? ' …' : ''}` : '';
+      fillBeanProductSelect();
+      renderBeanHistory();
+      renderBeanLegacy();
+      if (beanAdjustKey) renderBeanAdjust();
+    }
+
+    function setBeanFilter(l) { beanFilter = l || ''; renderBeanView(); }
+
+    function fillBeanProductSelect() {
+      const sel = document.getElementById('bn_product');
+      if (!sel) return;
+      const names = beanRegistered();
+      const key = names.join('\n');
+      if (sel.dataset.key === key) return;
+      const prev = sel.value;
+      sel.dataset.key = key;
+      sel.innerHTML = '<option value="">제품 선택</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (names.includes(prev)) sel.value = prev;
+      const hf = document.getElementById('beanHistFilter');
+      if (hf) {
+        const pv = hf.value;
+        const hn = Array.from(new Set(names.concat(beanProducts().map(p => p.product))));
+        hf.innerHTML = '<option value="">전체 원두</option>' + hn.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        if (hn.includes(pv)) hf.value = pv;
+      }
+      const d = document.getElementById('bn_inDate');
+      if (d && !d.value) d.value = getTodayStr();
+    }
+
+    function onBeanProductPick() {
+      const name = (document.getElementById('bn_product') || {}).value || '';
+      const p = beanProducts().find(x => x.key === beanKeyOf(name));
+      if (!p) return;
+      const c = document.getElementById('bn_client'), s = document.getElementById('bn_storage');
+      if (c && !c.value && p.client) c.value = p.client;
+      if (s && !s.value && p.storage) s.value = p.storage;
+    }
+
+    function resetBeanInboundForm() {
+      ['bn_product', 'bn_roastDate', 'bn_kg', 'bn_client', 'bn_storage', 'bn_memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const d = document.getElementById('bn_inDate'); if (d) d.value = getTodayStr();
+    }
+
+    function applyBeanResult(res) {
+      if (res && res.state) applyInvState(res.state);
+    }
+
+    async function saveBeanInbound() {
+      const v = id => String((document.getElementById(id) || {}).value || '').trim();
+      const product = v('bn_product');
+      const kg = Number(v('bn_kg'));
+      if (!product) { showToast('제품을 골라 주세요.'); return; }
+      if (!(kg > 0)) { showToast('입고량(kg)을 입력해 주세요.'); return; }
+      const btn = document.getElementById('bnSaveBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const res = await apiPost({ action: 'beanInbound', payload: { product, kg, inDate: v('bn_inDate'), roastDate: v('bn_roastDate'), client: v('bn_client'), storage: v('bn_storage'), memo: v('bn_memo') } });
+        applyBeanResult(res);
+        resetBeanInboundForm();
+        showToast(`${product} ${fmtBeanKg(kg)}kg 입고 등록`);
+      } catch (err) {
+        alert('원두 입고 저장 실패: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📥 입고 등록'; }
+      }
+    }
+
+    function openBeanAdjust(key) {
+      if (!permAllows('inventory', 'edit')) { showToast('이 기기는 재고를 조정할 수 없습니다.'); return; }
+      const ps = beanProducts().filter(p => (p.lots || []).length);
+      if (!key) key = ps.length ? ps[0].key : '';
+      if (!key) { showToast('조정할 원두 묶음이 없습니다. 먼저 입고를 등록하세요.'); return; }
+      beanAdjustKey = key;
+      renderBeanAdjust();
+      const panel = document.getElementById('beanAdjustPanel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function closeBeanAdjust() {
+      beanAdjustKey = '';
+      const panel = document.getElementById('beanAdjustPanel');
+      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; }
+    }
+    function renderBeanAdjust() {
+      const panel = document.getElementById('beanAdjustPanel');
+      if (!panel) return;
+      const p = beanProducts().find(x => x.key === beanAdjustKey);
+      if (!p) { closeBeanAdjust(); return; }
+      const prevReason = (document.getElementById('bn_adj_reason') || {}).value || '';
+      const opts = beanProducts().filter(x => (x.lots || []).length || x.key === p.key)
+        .map(x => `<option value="${escapeHtml(x.key)}"${x.key === p.key ? ' selected' : ''}>${escapeHtml(x.product)}</option>`).join('');
+      const rows = (p.lots || []).map(l => `<div class="bn-adj-row"><span>${l.roastDate ? '로스팅 <b>' + escapeHtml(l.roastDate) + '</b>' : '<b>로스팅일 없음</b>'} · 기록상 <b>${fmtBeanKg(l.leftKg)}kg</b><br><small class="bn-muted">입고 ${escapeHtml(l.inDate || '-')} · ${fmtBeanKg(l.inKg)}kg</small></span><input type="number" class="qc-input bn-adj-input" data-lot="${escapeHtml(l.id)}" step="0.1" min="0" inputmode="decimal" value="${fmtBeanKg(l.leftKg).replace(/,/g, '')}" aria-label="실제 kg"></div>`).join('');
+      panel.style.display = '';
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚖ 실사 조정</div><div class="qc-head-right"><span class="bn-muted">묶음별 실제 무게</span></div></div>
+        <div class="qc-field"><label>제품</label><select class="qc-select" id="bn_adj_product" onchange="beanAdjustKey=this.value;renderBeanAdjust()">${opts}</select></div>
+        ${rows || '<div class="bn-muted">남은 묶음이 없습니다. 입고를 먼저 등록하세요.</div>'}
+        <div class="qc-field" style="margin-top:8px"><label>사유 (필수)</label><input type="text" class="qc-input" id="bn_adj_reason" placeholder="예: 계량 오차, 포장 파손 폐기" value="${escapeHtml(prevReason)}"></div>
+        <div class="bn-actions"><button type="button" class="btn" onclick="closeBeanAdjust()">닫기</button><button type="button" class="btn btn-accent bn-primary" id="bnAdjBtn" onclick="saveBeanAdjust()"${rows ? '' : ' disabled'}>⚖ 조정 저장</button></div>`;
+    }
+    async function saveBeanAdjust() {
+      const reason = String((document.getElementById('bn_adj_reason') || {}).value || '').trim();
+      if (!reason) { showToast('실사 조정 사유를 입력해 주세요.'); return; }
+      const lots = Array.from(document.querySelectorAll('#beanAdjustPanel .bn-adj-input')).map(el => ({ lotId: el.dataset.lot, actualKg: Number(el.value) }));
+      if (lots.some(l => !(l.actualKg >= 0) || String(l.actualKg) === 'NaN')) { showToast('실제 kg 을 0 이상으로 입력해 주세요.'); return; }
+      const btn = document.getElementById('bnAdjBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+      try {
+        const res = await apiPost({ action: 'beanAdjust', payload: { lots, reason } });
+        const n = (res.result && res.result.adjusted) || 0;
+        closeBeanAdjust();
+        applyBeanResult(res);
+        showToast(n ? `실사 조정 ${n}건 기록` : '바뀐 수량이 없습니다.');
+      } catch (err) {
+        alert('실사 조정 저장 실패: ' + err.message);
+        if (btn) { btn.disabled = false; btn.textContent = '⚖ 조정 저장'; }
+      }
+    }
+
+    function beanKindCls(k) { return { '입고': 'in', '기초재고': 'in', '사용': 'use', '사용취소': 'undo', '실사조정': 'adj' }[k] || 'undo'; }
+    function beanKindLabel(k) { return { '사용취소': '사용 취소', '실사조정': '실사 조정', '기초재고': '기초 재고' }[k] || k; }
+    function renderBeanHistory() {
+      const tb = document.getElementById('beanHistTbody');
+      if (!tb) return;
+      const f = (document.getElementById('beanHistFilter') || {}).value || '';
+      const hist = (beanState && Array.isArray(beanState.history)) ? beanState.history : [];
+      const list = f ? hist.filter(h => beanKeyOf(h.product) === beanKeyOf(f)) : hist;
+      const cnt = document.getElementById('beanHistCount');
+      if (cnt) cnt.textContent = beanState && beanState.historyTotal > hist.length ? `최근 ${hist.length}건 (전체 ${beanState.historyTotal}건)` : `${list.length}건`;
+      if (!list.length) { tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:18px;">기록이 없습니다.</td></tr>'; return; }
+      tb.innerHTML = list.map(h => {
+        const plus = h.kg > 0;
+        const memo = [h.memo, h.kind === '입고' ? [h.client, h.storage].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
+        return `<tr><td class="nw">${escapeHtml(String(h.at || '').slice(5, 16))}</td><td><span class="bn-kind ${beanKindCls(h.kind)}">${beanKindLabel(h.kind)}</span></td><td><b>${escapeHtml(h.product)}</b></td><td class="nw">${h.shortage ? '<span class="bn-short">재고 부족분</span>' : (h.roastDate ? '로스팅 ' + escapeHtml(beanShortDate(h.roastDate)) : '-')}</td><td class="${plus ? 'plus' : 'minus'}">${plus ? '+' : '−'}${fmtBeanKg(Math.abs(h.kg))}kg</td><td>${escapeHtml(memo)}</td><td class="nw">${escapeHtml(h.device || '-')}</td></tr>`;
+      }).join('');
+    }
+
+    /* 예전 '재고_기준' 원두 숫자를 기초 재고 묶음으로 한 번 옮기기 */
+    function beanLegacyItems() {
+      return (invStore.bean || []).filter(b => Number(b.stockKg) > 0);
+    }
+    function renderBeanLegacy() {
+      const panel = document.getElementById('beanLegacyPanel');
+      if (!panel) return;
+      let hidden = false;
+      try { hidden = localStorage.getItem(BEAN_LEGACY_HIDE_KEY) === '1'; } catch (e) {}
+      const items = beanLegacyItems();
+      if (!beanState || beanState.opened || hidden || !items.length || !permAllows('inventory', 'edit')) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+      if (panel.dataset.sig === JSON.stringify([items.map(i => i.id), beanRegistered()]) && panel.innerHTML) { panel.style.display = ''; return; }
+      panel.dataset.sig = JSON.stringify([items.map(i => i.id), beanRegistered()]);
+      const names = beanRegistered();
+      const opt = (sel) => '<option value="">옮기지 않음</option>' + names.map(n => `<option value="${escapeHtml(n)}"${n === sel ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('');
+      panel.style.display = '';
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">📦 기존 원두 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전에 손으로 적은 현재고 → 기초 재고 묶음</span></div></div>
+        <div class="bn-muted" style="margin-bottom:6px">각 줄에 맞는 등록 제품을 고르세요. 이름이 같은 제품은 미리 골라 두었습니다. 예시 자료처럼 옮길 필요가 없는 줄은 '옮기지 않음'으로 두세요.</div>
+        ${items.map(it => `<div class="bn-legacy-row" data-id="${escapeHtml(it.id)}"><span>📦</span><span><b>${escapeHtml(it.name || '-')}</b><small>${escapeHtml([it.client, it.roastDate ? '로스팅 ' + it.roastDate : '', it.storage].filter(x => x && x !== '-').join(' · '))}</small></span><span><b>${fmtBeanKg(it.stockKg)}kg</b></span><select class="qc-select bn-legacy-sel">${opt(matchRegisteredCoffeeNameIn(it.name, names))}</select></div>`).join('')}
+        <div class="bn-actions"><button type="button" class="btn" onclick="hideBeanLegacy()">옮길 것 없음 (숨기기)</button><button type="button" class="btn btn-accent bn-primary" id="bnLegacyBtn" onclick="importBeanLegacy()">기초 재고로 옮기기</button></div>`;
+    }
+    function matchRegisteredCoffeeNameIn(raw, names) {
+      const k = beanKeyOf(raw);
+      return k ? (names.find(n => beanKeyOf(n) === k) || '') : '';
+    }
+    function hideBeanLegacy() {
+      try { localStorage.setItem(BEAN_LEGACY_HIDE_KEY, '1'); } catch (e) {}
+      renderBeanLegacy();
+    }
+    async function importBeanLegacy() {
+      const byId = {};
+      beanLegacyItems().forEach(it => { byId[it.id] = it; });
+      const entries = [];
+      document.querySelectorAll('#beanLegacyPanel .bn-legacy-row').forEach(row => {
+        const it = byId[row.dataset.id];
+        const product = row.querySelector('select').value;
+        if (!it || !product) return;
+        entries.push({ product, kg: Number(it.stockKg) || 0, roastDate: it.roastDate || '', inDate: it.receivedDate || '', client: it.client && it.client !== '-' ? it.client : '', storage: it.storage || '', oldName: it.name || '' });
+      });
+      if (!entries.length) { showToast('옮길 줄의 제품을 골라 주세요.'); return; }
+      if (!confirm(`원두 ${entries.length}줄을 기초 재고 묶음으로 옮길까요?\n(한 번만 할 수 있습니다. 이후 수량은 실사 조정으로 고칩니다.)`)) return;
+      const btn = document.getElementById('bnLegacyBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '옮기는 중...'; }
+      try {
+        const res = await apiPost({ action: 'beanImportLegacy', payload: { entries } });
+        applyBeanResult(res);
+        showToast(`기초 재고 ${(res.result && res.result.imported) || 0}줄을 옮겼습니다.`);
+      } catch (err) {
+        alert('기존 재고 옮기기 실패: ' + err.message);
+        if (btn) { btn.disabled = false; btn.textContent = '기초 재고로 옮기기'; }
+      }
+    }
+
+    function exportBeanLedgerCsv() {
+      const hist = (beanState && Array.isArray(beanState.history)) ? beanState.history : [];
+      if (!hist.length) { showToast('내보낼 원두 기록이 없습니다.'); return; }
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['일시', '구분', '제품', '로스팅일', '변동(kg)', '의뢰처', '보관위치', '내용', '기록기기']]
+        .concat(hist.map(h => [h.at, beanKindLabel(h.kind), h.product, h.roastDate, h.kg, h.client, h.storage, h.memo, h.device]));
+      const csv = '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `B-Haven_원두입출고_${getTodayStr()}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast(`원두 입고·사용 기록 ${hist.length}건 CSV 저장 완료`);
+    }
+
+    function syncInvNavButtons() {
+      const isBean = invSubTab === 'bean';
+      const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      set('invNavAdd', isBean ? '+ 원두 입고' : '+ 기준 항목 추가');
+      set('invNavCsv', isBean ? '📥 입고·사용 기록 CSV' : '📥 현재 기준 CSV');
+      set('invNavReset', isBean ? '⚖ 실사 조정' : '↺ 샘플 포맷 복원');
+      const wrap = document.querySelector('#view_inventory .inv-wrap');
+      if (wrap) wrap.classList.toggle('bean-mode', isBean);
+      const fp = document.querySelector('#view_inventory .inv-format-pill');
+      if (fp) fp.textContent = isBean ? "📐 원두: 시트 '원두_입출고' 장부 (입고 − 사용 자동 계산)" : "📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)";
+    }
+
     function setInvSubTab(tab) {
       if (!['bottle', 'bean', 'equip'].includes(tab)) return;
       invSubTab = tab;
@@ -19931,6 +20397,14 @@ ${overLabels.join(', ')}
     }
 
     function focusInvForm() {
+      if (invSubTab === 'bean') {
+        closeBeanAdjust();
+        const bp = document.getElementById('beanInboundPanel');
+        if (bp) bp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const sel = document.getElementById('bn_product');
+        if (sel) sel.focus();
+        return;
+      }
       const panel = document.getElementById('invFormPanel');
       if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const firstInp = panel ? panel.querySelector('input, select') : null;
@@ -20138,6 +20612,7 @@ ${overLabels.join(', ')}
     }
 
     async function resetActiveInventorySamples() {
+      if (invSubTab === 'bean') { openBeanAdjust(''); return; }
       const labelMap = { bottle: '보틀', bean: '원두', equip: '장비' };
       if (!confirm(`${labelMap[invSubTab]} 재고 관리기준 목록 전체를 기본 샘플로 바꿀까요?\n\n⚠️ 지금 등록된 ${labelMap[invSubTab]} 항목이 모두 지워지고, 모든 기기에 반영됩니다.`)) return;
       try {
@@ -20150,6 +20625,8 @@ ${overLabels.join(', ')}
     }
 
     function renderInventoryView() {
+      syncInvNavButtons();
+      if (invSubTab === 'bean') { renderBeanView(); return; }
       syncInvStatusFilterOptions();
       const grid = document.getElementById('invFormFields');
       if (grid && !grid.innerHTML.trim()) renderInvFormFields();
@@ -20298,6 +20775,7 @@ ${overLabels.join(', ')}
     }
 
     function exportActiveInventoryCsv() {
+      if (invSubTab === 'bean') { exportBeanLedgerCsv(); return; }
       const list = invStore[invSubTab] || [];
       if (list.length === 0) { showToast('내보낼 기준 항목이 없습니다.'); return; }
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;

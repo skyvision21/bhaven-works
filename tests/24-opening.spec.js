@@ -22,7 +22,7 @@ test('PC 가로 화면: 새로 열면 오프닝(가로 영상), 새로고침에�
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.__bwOpened || 0)).toBe(0);
   expect(await page.evaluate(() => typeof openPairModal === 'function' && typeof applyPerms === 'function' && typeof renderBriefing === 'function')).toBe(true);
-  expect(await page.evaluate(() => APP_VERSION)).toMatch(/^v7\.10\./);
+  expect(await page.evaluate(() => APP_VERSION)).toMatch(/^v7\.(1\d|[2-9]\d)\./);   // v7.10 이후(최신 기능) 그대로
 });
 
 test('스마트폰 세로 화면: 세로 영상, 건너뛰기, 설정 미리보기', async ({ page, app }) => {

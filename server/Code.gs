@@ -1,11 +1,17 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.11.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.12.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.12.0 변경 사항
+   - 원두 재고 장부: '원두_입출고' 시트 자동 생성. 입고(묶음 단위)·실사 조정·기존 재고 옮기기
+   - 일반창고 원두 투입 완료 시 로스팅일이 빠른 묶음부터 재고 차감, 완료 취소 시 같은 묶음에 되돌림
+   - 원두 생산예정 소요량을 스케줄(오늘부터 7일)에서 자동 계산
+   - 저장 요청 처리 함수에 기기 정보 전달(기록 기기 이름 남김)
 
    v4.11.0 변경 사항
    - 기기 권한: 화면(탭)마다 숨김/보기/완료 체크/입력·수정, 권한 묶음(작업자·보기 전용 등)을 기기에 지정
@@ -40,7 +46,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.11.0';
+const API_VERSION = 'v4.12.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -463,7 +469,8 @@ const ACTION_PERMS_ = {
   coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
   saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'],
   saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
-  invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit']
+  invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
+  beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit']
 };
 const TAB_LABEL_ = { briefing: '브리핑', calendar: '생산스케줄', extract: '추출', filling: '주입', warehouse: '일반창고', cold: '냉장', quality: '품질', inventory: '재고' };
 
@@ -616,11 +623,15 @@ const WRITE_HANDLERS_ = {
     after: () => invalidateColdCache_()
   },
   toggleWarehouseDone: {
-    run: b => ({ ok: true, doneList: setCsvFlag_(b.extractDate, COL.WH_DONE, b.itemKey, b.done) })
+    run: (b, auth) => {
+      const list = setCsvFlag_(b.extractDate, COL.WH_DONE, b.itemKey, b.done);
+      const bean = applyBeanWarehouseUsage_(b.extractDate, b.itemKey, b.done, auth);
+      return bean ? { ok: true, doneList: list, bean: bean } : { ok: true, doneList: list };
+    }
   },
   saveDaySchedule: {
     run: b => saveDaySchedule(b.payload),
-    after: () => { invalidateColdCache_(); invalidateQualityCache_(); }
+    after: () => { invalidateColdCache_(); invalidateQualityCache_(); invalidateBeanCache_(); }
   },
 
   coldInboundBatch:   { run: b => saveColdInboundBatch_(b.payload),       kind: 'cold' },
@@ -628,8 +639,8 @@ const WRITE_HANDLERS_ = {
   coldOutboundBatch:  { run: b => saveColdOutboundBatch_(b.payload),      kind: 'cold' },
   coldMoveLocation:   { run: b => moveColdLocation_(b.payload),           kind: 'cold' },
   coldDeleteTx:       { run: b => deleteColdTransaction_(b.id),           kind: 'cold' },
-  coldSaveCoffee:     { run: b => saveColdCoffeeMaster_(b.payload),       kind: 'cold' },
-  coldDeleteCoffee:   { run: b => deleteColdCoffeeMaster_(b.rowIndex, b.name), kind: 'cold' },
+  coldSaveCoffee:     { run: b => saveColdCoffeeMaster_(b.payload),       kind: 'cold', after: () => invalidateBeanCache_() },
+  coldDeleteCoffee:   { run: b => deleteColdCoffeeMaster_(b.rowIndex, b.name), kind: 'cold', after: () => invalidateBeanCache_() },
   coldSaveCustomer:   { run: b => saveColdCustomerMaster_(b.payload),     kind: 'cold' },
   coldDeleteCustomer: { run: b => deleteColdCustomerMaster_(b.rowIndex, b.name), kind: 'cold' },
 
@@ -642,7 +653,11 @@ const WRITE_HANDLERS_ = {
   invSave:            { run: b => saveInventoryItem_(b.tab, b.item),      kind: 'inventory' },
   invDelete:          { run: b => deleteInventoryItem_(b.id),             kind: 'inventory' },
   invReplaceTab:      { run: b => replaceInventoryTab_(b.tab, b.items),   kind: 'inventory' },
-  invImport:          { run: b => importInventory_(b.payload),            kind: 'inventory' }
+  invImport:          { run: b => importInventory_(b.payload),            kind: 'inventory' },
+
+  beanInbound:        { run: (b, auth) => saveBeanInbound_(b.payload, auth),  kind: 'inventory' },
+  beanAdjust:         { run: (b, auth) => saveBeanAdjust_(b.payload, auth),   kind: 'inventory' },
+  beanImportLegacy:   { run: (b, auth) => importBeanLegacy_(b.payload, auth), kind: 'inventory' }
 };
 
 function doPost(e) {
@@ -673,7 +688,7 @@ function doPost(e) {
     const rid = String(body.requestId || '').trim().slice(0, 100);
     const out = withLock_(25000, () => {
       if (rid && isRequestSeen_(rid)) return { duplicate: true };
-      const resp = handler.run(body);
+      const resp = handler.run(body, auth);
       if (rid) markRequestSeen_(rid);       // 성공한 요청만 기억 (실패한 요청은 다시 보내면 처리됨)
       if (handler.after) handler.after();
       return { resp: resp };
@@ -1070,6 +1085,7 @@ function getWarehouseData(inputDateStr) {
   return {
     todayInput: buildEntry(targetInputDate),
     tomorrowPrep: buildEntry(shiftDateStr_(targetInputDate, 1)),
+    beanInfo: beanWarehouseInfo_(targetInputDate),
     updatedAt: updatedAt
   };
 }
@@ -2357,6 +2373,7 @@ function getInventoryState_() {
     initialized: rows.length > 0,
     count: rows.length,
     items: items,
+    bean: getBeanState_(false),
     updatedAt: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm:ss')
   };
 }
@@ -2436,4 +2453,482 @@ function appendInventoryItems_(sheet, entries) {
   sheet.getRange(start, 1, rows.length, 2).setNumberFormat('@');
   sheet.getRange(start, 8, rows.length, 2).setNumberFormat('@');
   sheet.getRange(start, 1, rows.length, INV_HEADERS.length).setValues(rows);
+}
+
+
+/* =====================================================================
+8. 원두 재고 장부 (v4.12.0) — 입고·사용·사용취소·실사조정·기초재고
+   시트 '원두_입출고': 한 줄 = 한 번의 변동. 줄은 지우지 않고 반대 줄로 되돌림.
+   - 입고/기초재고 줄의 기록ID 가 곧 묶음ID (로스팅일로 구분되는 입고 묶음)
+   - 사용: 일반창고 원두 투입 완료 때 로스팅일이 빠른 묶음부터 차감
+           (재고가 모자라면 묶음ID 없는 '부족분' 줄로 남겨 현재고가 마이너스로 보이게 함)
+   - 사용취소: 투입 완료를 풀면 그 투입으로 뺀 묶음에 그대로 되돌림
+   ===================================================================== */
+const BEAN_SHEET = '원두_입출고';
+const BEAN_HEADERS = ['기록ID', '일시', '구분', '제품', '묶음ID', '로스팅일', '입고일', '변동(kg)', '의뢰처', '보관위치', '내용', '기록기기', '연동키'];
+const BEAN_KINDS = ['입고', '기초재고', '사용', '사용취소', '실사조정'];
+const BEAN_PLAN_DAYS = 7;
+const BEAN_HISTORY_MAX = 300;
+const CACHE_KEY_BEAN = 'BHAVEN_BEAN_STATE_V1';
+
+function invalidateBeanCache_() {
+  try { CacheService.getScriptCache().remove(CACHE_KEY_BEAN); } catch (e) {}
+}
+
+function getOrCreateBeanSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(BEAN_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(BEAN_SHEET, ss.getSheets().length);
+    sheet.getRange(1, 1, 1, BEAN_HEADERS.length)
+      .setValues([BEAN_HEADERS])
+      .setBackground('#78350f').setFontColor('#ffffff').setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    sheet.setRowHeight(1, 30);
+    sheet.setFrozenRows(1);
+    [150, 140, 70, 170, 150, 90, 90, 80, 110, 110, 240, 110, 200].forEach((w, i) => sheet.setColumnWidth(i + 1, w));
+  }
+  return sheet;
+}
+
+/* 제품명 비교용 키: '[500ml] ' 접두사·용량 꼬리 제거, 띄어쓰기 무시, 소문자 */
+function beanProductKey_(name) {
+  let s = String(name || '').trim();
+  s = s.replace(/^\[(?:500ml|1L|2L|캔|기타보틀|공통)\]\s*/i, '').trim();
+  s = s.replace(/\s*(?:500ml|1000ml|2000ml|1l|2l|기타보틀(?:\([^)]*\))?|캔)$/i, '').trim();
+  return s.replace(/\s+/g, '').toLowerCase();
+}
+
+function beanDisplayName_(name) {
+  let s = String(name || '').trim();
+  s = s.replace(/^\[(?:500ml|1L|2L|캔|기타보틀|공통)\]\s*/i, '').trim();
+  const stripped = s.replace(/\s*(?:500ml|1000ml|2000ml|1l|2l|기타보틀(?:\([^)]*\))?|캔)$/i, '').trim();
+  return stripped || s;
+}
+
+/* 스케줄 칸의 원두 줄 '제품명 25kg' → { name, kg } (앱의 splitBeanAndKg 와 같은 규칙) */
+function parseBeanLine_(line) {
+  const s = String(line || '').trim()
+    .replace(/\s*~\d{4}-\d{2}-\d{2}\s*$/, '')
+    .replace(/\s*\[[^\]]*\]\s*$/, '')
+    .trim();
+  if (!s || s.toUpperCase() === 'X' || s === '휴무') return null;
+  const wm = s.match(/(\d+(?:\.\d+)?)\s*(kg|키로|킬로|g)(?=\s|$|[,/)\]])/i);
+  if (!wm) return { name: s, kg: 0 };
+  const num = parseFloat(wm[1]);
+  const kg = wm[2].toLowerCase() === 'g' ? num / 1000 : num;
+  const name = s.replace(wm[0], ' ').replace(/\s+/g, ' ').replace(/^[-/:\s]+|[-/:\s]+$/g, '').trim();
+  return { name: name || s, kg: Number.isFinite(kg) && kg > 0 ? roundKg_(kg) : 0 };
+}
+
+function roundKg_(v) { return Math.round((Number(v) || 0) * 1000) / 1000; }
+
+function cleanBeanText_(v, max) {
+  return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, max || 200);
+}
+
+function genBeanId_(prefix) {
+  return (prefix || 'BN') + '-' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMddHHmmss') + '-' + Utilities.getUuid().slice(0, 6);
+}
+
+/* 등록 제품(냉장_커피마스터) 이름 목록: 표시용 이름, 겹치면 하나만 */
+function registeredBeanProducts_() {
+  const sheet = getOrCreateColdCoffeeSheet_();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const seen = {};
+  const out = [];
+  sheet.getRange(2, 1, last - 1, 1).getValues().forEach(r => {
+    const raw = String(r[0] || '').trim();
+    if (!raw || raw === '*기본*') return;
+    const disp = beanDisplayName_(raw);
+    const k = beanProductKey_(disp);
+    if (!k || seen[k]) return;
+    seen[k] = true;
+    out.push(disp);
+  });
+  return out.sort((a, b) => a.localeCompare(b, 'ko'));
+}
+
+function readBeanLedger_(sheet) {
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const tz = getSheetTz_();
+  return sheet.getRange(2, 1, last - 1, BEAN_HEADERS.length).getValues()
+    .map(r => ({
+      id: String(r[0] || '').trim(),
+      at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
+      kind: String(r[2] || '').trim(),
+      product: String(r[3] || '').trim(),
+      lotId: String(r[4] || '').trim(),
+      roastDate: formatDateCell_(r[5], tz) || String(r[5] || '').trim(),
+      inDate: formatDateCell_(r[6], tz) || String(r[6] || '').trim(),
+      kg: roundKg_(r[7]),
+      client: String(r[8] || '').trim(),
+      storage: String(r[9] || '').trim(),
+      memo: String(r[10] || '').trim(),
+      device: String(r[11] || '').trim(),
+      link: String(r[12] || '').trim()
+    }))
+    .filter(r => r.id && BEAN_KINDS.indexOf(r.kind) >= 0);
+}
+
+function appendBeanRows_(sheet, rows) {
+  if (!rows.length) return;
+  const start = Math.max(sheet.getLastRow() + 1, 2);
+  ensureRows_(sheet, start + rows.length - 1);
+  sheet.getRange(start, 1, rows.length, 2).setNumberFormat('@');
+  sheet.getRange(start, 5, rows.length, 3).setNumberFormat('@');
+  sheet.getRange(start, 13, rows.length, 1).setNumberFormat('@');
+  sheet.getRange(start, 1, rows.length, BEAN_HEADERS.length).setValues(rows.map(safeRow_));
+}
+
+function beanRow_(o) {
+  return [
+    o.id, o.at, o.kind, o.product, o.lotId || '', o.roastDate || '', o.inDate || '',
+    roundKg_(o.kg), o.client || '', o.storage || '', o.memo || '', o.device || '', o.link || ''
+  ];
+}
+
+/* 장부 → 묶음별 남은 양, 제품별 부족분 */
+function buildBeanLots_(ledger) {
+  const lots = {};
+  const shortByKey = {};
+  const shortNames = {};
+  ledger.forEach(r => {
+    if (r.kind === '입고' || r.kind === '기초재고') {
+      lots[r.id] = {
+        id: r.id, product: r.product, key: beanProductKey_(r.product), kind: r.kind,
+        roastDate: r.roastDate, inDate: r.inDate, client: r.client, storage: r.storage,
+        memo: r.memo, inKg: r.kg, leftKg: r.kg, at: r.at
+      };
+    }
+  });
+  ledger.forEach(r => {
+    if (r.kind === '입고' || r.kind === '기초재고') return;
+    if (r.lotId && lots[r.lotId]) lots[r.lotId].leftKg = roundKg_(lots[r.lotId].leftKg + r.kg);
+    else {
+      const k = beanProductKey_(r.product);
+      shortByKey[k] = roundKg_((shortByKey[k] || 0) + r.kg);
+      shortNames[k] = r.product;
+    }
+  });
+  return { lots: lots, shortByKey: shortByKey, shortNames: shortNames };
+}
+
+/* 사용 순서: 로스팅일 빠른 묶음 → 입고일 → 먼저 기록된 묶음 */
+function beanLotOrder_(a, b) {
+  const ra = a.roastDate || '9999-99-99', rb = b.roastDate || '9999-99-99';
+  if (ra !== rb) return ra < rb ? -1 : 1;
+  const ia = a.inDate || '9999-99-99', ib = b.inDate || '9999-99-99';
+  if (ia !== ib) return ia < ib ? -1 : 1;
+  return a.at < b.at ? -1 : (a.at > b.at ? 1 : 0);
+}
+
+/* 오늘부터 7일 동안 스케줄에 잡힌 원두량 (제품 키별 합계) */
+function beanPlannedByKey_(todayStr) {
+  const out = {};
+  const tz = getSheetTz_();
+  const endStr = shiftDateStr_(todayStr, BEAN_PLAN_DAYS - 1);
+  const months = {};
+  for (let i = 0; i < BEAN_PLAN_DAYS; i++) {
+    const ym = parseYearMonth_(shiftDateStr_(todayStr, i));
+    months[ym.year + '-' + ym.month] = ym;
+  }
+  Object.keys(months).forEach(k => {
+    const ym = months[k];
+    const sheet = findSheetForRead_(ym.year, ym.month);
+    if (!sheet || sheet.getLastRow() < 2) return;
+    const readCols = Math.min(sheet.getMaxColumns(), Math.max(sheet.getLastColumn(), SHEET_HEADERS.length));
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, readCols).getValues().forEach(row => {
+      const d = formatDateCell_(row[0], tz);
+      if (!d || d < todayStr || d > endStr) return;
+      const whDone = parseCsvList_(row[COL.WH_DONE - 1]);   // 이미 투입 완료한 원두는 재고에서 빠졌으므로 소요량에서 제외
+      EQUIPMENT_DEFS.forEach(def => {
+        if (whDone.indexOf('bean_' + def.short) >= 0) return;
+        const bean = parseSlotCell_(row[def.colIdx]).bean;
+        String(bean || '').split(/\r?\n/).forEach(line => {
+          const p = parseBeanLine_(line);
+          if (!p || !p.kg) return;
+          const key = beanProductKey_(p.name);
+          if (!out[key]) out[key] = { name: beanDisplayName_(p.name), kg: 0 };
+          out[key].kg = roundKg_(out[key].kg + p.kg);
+        });
+      });
+    });
+  });
+  return out;
+}
+
+function getBeanState_(forceRefresh) {
+  const cache = CacheService.getScriptCache();
+  if (!forceRefresh) {
+    try { const hit = cache.get(CACHE_KEY_BEAN); if (hit) return JSON.parse(hit); } catch (e) {}
+  }
+  const todayStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const ledger = readBeanLedger_(getOrCreateBeanSheet_());
+  const built = buildBeanLots_(ledger);
+  const planned = beanPlannedByKey_(todayStr);
+  const registered = registeredBeanProducts_();
+
+  const prodMap = {};
+  const ensure = (name) => {
+    const key = beanProductKey_(name);
+    if (!key) return null;
+    if (!prodMap[key]) prodMap[key] = { key: key, product: beanDisplayName_(name), registered: false, stockKg: 0, shortKg: 0, plannedKg: 0, lots: [], client: '', storage: '' };
+    return prodMap[key];
+  };
+  registered.forEach(n => { const p = ensure(n); if (p) { p.registered = true; p.product = n; } });
+  Object.keys(built.lots).map(id => built.lots[id]).sort(beanLotOrder_).forEach(l => {
+    const p = ensure(l.product);
+    if (!p) return;
+    if (l.leftKg > 0.0005) {
+      p.lots.push({ id: l.id, roastDate: l.roastDate, inDate: l.inDate, inKg: l.inKg, leftKg: l.leftKg, client: l.client, storage: l.storage, kind: l.kind });
+      p.stockKg = roundKg_(p.stockKg + l.leftKg);
+    }
+    if (l.client) p.client = l.client;
+    if (l.storage) p.storage = l.storage;
+  });
+  Object.keys(built.shortByKey).forEach(k => {
+    const v = built.shortByKey[k];
+    if (Math.abs(v) < 0.0005) return;
+    const p = prodMap[k] || ensure(built.shortNames[k] || k);
+    if (!p) return;
+    p.shortKg = roundKg_(p.shortKg + v);
+    p.stockKg = roundKg_(p.stockKg + v);
+  });
+  Object.keys(planned).forEach(k => {
+    const p = prodMap[k] || ensure(planned[k].name);
+    if (p) p.plannedKg = planned[k].kg;
+  });
+
+  const products = Object.keys(prodMap).map(k => prodMap[k])
+    .filter(p => p.registered || p.lots.length || p.shortKg || p.plannedKg)
+    .sort((a, b) => a.product.localeCompare(b.product, 'ko'));
+  const history = ledger.slice(-BEAN_HISTORY_MAX).reverse().map(r => {
+    const lot = r.lotId ? built.lots[r.lotId] : null;
+    return {
+      id: r.id, at: r.at, kind: r.kind, product: r.product, kg: r.kg,
+      roastDate: r.roastDate || (lot ? lot.roastDate : ''), memo: r.memo, device: r.device,
+      client: r.client, storage: r.storage, shortage: !r.lotId && (r.kind === '사용' || r.kind === '사용취소')
+    };
+  });
+  const state = {
+    ok: true,
+    started: ledger.length > 0,
+    opened: ledger.some(r => r.kind === '기초재고'),
+    planDays: BEAN_PLAN_DAYS,
+    today: todayStr,
+    registered: registered,
+    products: products,
+    history: history,
+    historyTotal: ledger.length,
+    updatedAt: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm:ss')
+  };
+  putCacheIfSmall_(cache, CACHE_KEY_BEAN, state, 300);
+  return state;
+}
+
+function deviceLabel_(auth) {
+  if (!auth) return '';
+  if (auth.deviceName) return cleanBeanText_(auth.deviceName, 40);
+  return auth.legacy ? '공용 토큰' : '';
+}
+
+function requireRegisteredProduct_(name) {
+  const disp = beanDisplayName_(cleanBeanText_(name, 120));
+  const key = beanProductKey_(disp);
+  if (!key) throw new Error('제품을 골라 주세요.');
+  const hit = registeredBeanProducts_().find(n => beanProductKey_(n) === key);
+  if (!hit) throw new Error('등록된 제품만 고를 수 있습니다: ' + disp + ' (냉장창고 > 커피 마스터에 먼저 등록)');
+  return hit;
+}
+
+function cleanOptDate_(v, label) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  assertValidDateStr_(s, label);
+  return s;
+}
+
+/* 원두 입고 (입고 1번 = 묶음 1개) */
+function saveBeanInbound_(payload, auth) {
+  const p = payload || {};
+  const product = requireRegisteredProduct_(p.product);
+  const kg = roundKg_(p.kg);
+  if (!(kg > 0) || kg > 100000) throw new Error('입고량(kg)을 올바르게 입력해 주세요.');
+  const inDate = cleanOptDate_(p.inDate, '입고일') || Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const roastDate = cleanOptDate_(p.roastDate, '로스팅일');
+  const id = genBeanId_('BIN');
+  const sheet = getOrCreateBeanSheet_();
+  appendBeanRows_(sheet, [beanRow_({
+    id: id, at: nowStr_(), kind: '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
+    client: cleanBeanText_(p.client, 60), storage: cleanBeanText_(p.storage, 60), memo: cleanBeanText_(p.memo, 200), device: deviceLabel_(auth)
+  })]);
+  invalidateBeanCache_();
+  return { id: id, product: product, kg: kg };
+}
+
+/* 실사 조정: 묶음별 실제 kg 를 받아 차이만큼 기록 (사유 필수) */
+function saveBeanAdjust_(payload, auth) {
+  const p = payload || {};
+  const reason = cleanBeanText_(p.reason, 200);
+  if (!reason) throw new Error('실사 조정 사유를 입력해 주세요.');
+  const counts = Array.isArray(p.lots) ? p.lots : [];
+  if (!counts.length) throw new Error('조정할 묶음이 없습니다.');
+  const sheet = getOrCreateBeanSheet_();
+  const built = buildBeanLots_(readBeanLedger_(sheet));
+  const at = nowStr_();
+  const dev = deviceLabel_(auth);
+  const rows = [];
+  counts.forEach(c => {
+    const lot = built.lots[String(c && c.lotId || '').trim()];
+    if (!lot) throw new Error('묶음을 찾을 수 없습니다. 새로고침 후 다시 시도해 주세요.');
+    const actual = roundKg_(c.actualKg);
+    if (!(actual >= 0) || actual > 100000) throw new Error('실제 kg 을 올바르게 입력해 주세요.');
+    const diff = roundKg_(actual - lot.leftKg);
+    if (Math.abs(diff) < 0.0005) return;
+    rows.push(beanRow_({
+      id: genBeanId_('BAD'), at: at, kind: '실사조정', product: lot.product, lotId: lot.id, roastDate: lot.roastDate, inDate: lot.inDate,
+      kg: diff, memo: `실사 ${lot.leftKg}kg → ${actual}kg · 사유: ${reason}`, device: dev
+    }));
+  });
+  appendBeanRows_(sheet, rows);
+  invalidateBeanCache_();
+  return { adjusted: rows.length };
+}
+
+/* 기존 '재고_기준' 원두 숫자를 기초 재고 묶음으로 한 번 옮김 */
+function importBeanLegacy_(payload, auth) {
+  const entries = (payload && Array.isArray(payload.entries)) ? payload.entries : [];
+  const sheet = getOrCreateBeanSheet_();
+  const ledger = readBeanLedger_(sheet);
+  if (ledger.some(r => r.kind === '기초재고')) throw new Error('기존 원두 재고는 이미 옮겼습니다.');
+  const at = nowStr_();
+  const dev = deviceLabel_(auth);
+  const rows = [];
+  entries.forEach(en => {
+    const kg = roundKg_(en && en.kg);
+    if (!(kg > 0)) return;
+    const product = requireRegisteredProduct_(en.product);
+    const id = genBeanId_('BOP');
+    rows.push(beanRow_({
+      id: id, at: at, kind: '기초재고', product: product, lotId: id,
+      roastDate: cleanOptDate_(en.roastDate, '로스팅일'), inDate: cleanOptDate_(en.inDate, '입고일'), kg: kg,
+      client: cleanBeanText_(en.client, 60), storage: cleanBeanText_(en.storage, 60),
+      memo: '기존 재고에서 옮김' + (en.oldName ? ' (' + cleanBeanText_(en.oldName, 80) + ')' : ''), device: dev
+    }));
+  });
+  if (!rows.length) throw new Error('옮길 원두 재고가 없습니다.');
+  appendBeanRows_(sheet, rows);
+  invalidateBeanCache_();
+  return { imported: rows.length };
+}
+
+/* 일반창고 원두 투입 완료/취소 → 재고 차감/복구. itemKey = 'bean_<장비 short>' */
+function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
+  const key = String(itemKey || '');
+  if (key.indexOf('bean_') !== 0 || typeof done !== 'boolean') return null;
+  const short = key.slice(5);
+  const def = EQUIPMENT_DEFS.find(d => d.short === short);
+  if (!def) return null;
+  const link = 'WH|' + extractDate + '|' + key;
+  const sheet = getOrCreateBeanSheet_();
+  const ledger = readBeanLedger_(sheet);
+  const mine = ledger.filter(r => r.link === link);
+  const net = roundKg_(mine.reduce((s, r) => s + r.kg, 0));
+  const at = nowStr_();
+  const dev = deviceLabel_(auth);
+  const eqLabel = def.name;
+  const rows = [];
+  const changes = [];
+  const warnings = [];
+
+  if (done) {
+    if (net < -0.0005) return { already: true, changes: [], warnings: [] };   // 이미 차감됨 (같은 요청이 두 번 와도 한 번만)
+    const hit = findRowByDate_(extractDate);
+    const bean = hit.row ? parseSlotCell_(hit.row[def.colIdx]).bean : '';
+    const lines = String(bean || '').split(/\r?\n/).map(parseBeanLine_).filter(Boolean);
+    if (!lines.length) return { changes: [], warnings: [] };
+    const built = buildBeanLots_(ledger);
+    lines.forEach(ln => {
+      if (!ln.kg) { warnings.push(`${ln.name}: 스케줄에 원두량(kg)이 없어 재고에서 빼지 않았습니다.`); return; }
+      const pkey = beanProductKey_(ln.name);
+      const product = beanDisplayName_(ln.name);
+      const lots = Object.keys(built.lots).map(id => built.lots[id])
+        .filter(l => l.key === pkey && l.leftKg > 0.0005).sort(beanLotOrder_);
+      let need = ln.kg;
+      const used = [];
+      lots.forEach(l => {
+        if (need <= 0.0005) return;
+        const take = roundKg_(Math.min(need, l.leftKg));
+        l.leftKg = roundKg_(l.leftKg - take);
+        need = roundKg_(need - take);
+        used.push({ roastDate: l.roastDate, kg: take });
+        rows.push(beanRow_({ id: genBeanId_('BUS'), at: at, kind: '사용', product: l.product, lotId: l.id, roastDate: l.roastDate, inDate: l.inDate, kg: -take, memo: `일반창고 투입 완료 · ${eqLabel} · ${extractDate}`, device: dev, link: link }));
+      });
+      if (need > 0.0005) {
+        rows.push(beanRow_({ id: genBeanId_('BUS'), at: at, kind: '사용', product: product, lotId: '', kg: -need, memo: `일반창고 투입 완료 · ${eqLabel} · ${extractDate} · 재고 부족분`, device: dev, link: link }));
+        warnings.push(`${product}: 재고가 ${need}kg 모자랍니다. 입고 등록 또는 실사 조정이 필요합니다.`);
+      }
+      changes.push({ product: product, kg: -ln.kg, lots: used, shortKg: need > 0.0005 ? need : 0 });
+    });
+  } else {
+    if (!(net < -0.0005)) return { changes: [], warnings: [] };   // 되돌릴 것 없음
+    const byLot = {};
+    mine.forEach(r => {
+      const k = r.lotId + '||' + r.product;
+      if (!byLot[k]) byLot[k] = { lotId: r.lotId, product: r.product, roastDate: r.roastDate, inDate: r.inDate, kg: 0 };
+      byLot[k].kg = roundKg_(byLot[k].kg + r.kg);
+    });
+    const byProduct = {};
+    Object.keys(byLot).map(k => byLot[k]).filter(b => b.kg < -0.0005).forEach(b => {
+      rows.push(beanRow_({ id: genBeanId_('BUN'), at: at, kind: '사용취소', product: b.product, lotId: b.lotId, roastDate: b.roastDate, inDate: b.inDate, kg: -b.kg, memo: `투입 완료 취소 · ${eqLabel} · ${extractDate}`, device: dev, link: link }));
+      const pk = beanProductKey_(b.product);
+      if (!byProduct[pk]) byProduct[pk] = { product: b.product, kg: 0, lots: [] };
+      byProduct[pk].kg = roundKg_(byProduct[pk].kg - b.kg);
+      if (b.lotId) byProduct[pk].lots.push({ roastDate: b.roastDate, kg: -b.kg });
+    });
+    Object.keys(byProduct).forEach(k => changes.push(byProduct[k]));
+  }
+  appendBeanRows_(sheet, rows);
+  invalidateBeanCache_();
+  if (changes.length) {
+    const st = getBeanState_(true);
+    changes.forEach(c => {
+      const p = st.products.find(x => x.key === beanProductKey_(c.product));
+      c.leftKg = p ? p.stockKg : 0;
+      c.plannedKg = p ? p.plannedKg : 0;
+    });
+  }
+  return { changes: changes, warnings: warnings };
+}
+
+/* 일반창고 화면용: 그날 투입 키별 사용 내역 + 제품별 현재고 */
+function beanWarehouseInfo_(extractDate) {
+  try {
+    const st = getBeanState_(false);
+    const stock = {};
+    st.products.forEach(p => {
+      stock[p.key] = { product: p.product, stockKg: p.stockKg, plannedKg: p.plannedKg, nextRoast: p.lots.length ? p.lots[0].roastDate : '' };
+    });
+    const used = {};
+    const prefix = 'WH|' + extractDate + '|';
+    readBeanLedger_(getOrCreateBeanSheet_()).forEach(r => {
+      if (r.link.indexOf(prefix) !== 0) return;
+      const k = r.link.slice(prefix.length);
+      if (!used[k]) used[k] = {};
+      const lk = (r.lotId || '-') + '||' + r.product;
+      if (!used[k][lk]) used[k][lk] = { product: r.product, roastDate: r.roastDate, kg: 0 };
+      used[k][lk].kg = roundKg_(used[k][lk].kg + r.kg);
+    });
+    const usedList = {};
+    Object.keys(used).forEach(k => {
+      const arr = Object.keys(used[k]).map(x => used[k][x]).filter(x => x.kg < -0.0005);
+      if (arr.length) usedList[k] = arr;
+    });
+    return { started: st.started, stock: stock, used: usedList };
+  } catch (e) {
+    return null;
+  }
 }
