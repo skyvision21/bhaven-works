@@ -11387,6 +11387,10 @@ var qrcode = function() {
           bottleCatalogCache = res.etc;
           try { localStorage.setItem(BOTTLE_CATALOG_KEY, JSON.stringify(res.etc)); } catch (e) {}
           refreshEtcRowOptions();
+          refreshVolOptions();
+          const syncChk = document.getElementById('f_bottleAutoSync');
+          const modal = document.getElementById('calModalBackdrop');
+          if (syncChk && syncChk.checked && modal && modal.classList.contains('open')) autoSumBottles();
         }
       } catch (e) { /* 오프라인이면 마지막 목록 */ }
     }
@@ -13196,7 +13200,7 @@ var qrcode = function() {
       else if (volStr === '1l' || volStr === '1000ml' || volStr === '1000') qty = Math.round(liters / 1);
       else if (volStr === '2l' || volStr === '2000ml' || volStr === '2000') qty = Math.round(liters / 2);
       else {
-        const mlMatch = volStr.match(/^(\d+(?:\.\d+)?)ml$/);
+        const mlMatch = volStr.match(/^(\d+(?:\.\d+)?)ml/);   // '250ml 사각보틀'처럼 이름 앞의 용량도
         if (mlMatch) {
           const ml = parseFloat(mlMatch[1]);
           if (ml > 0) qty = Math.round((liters * 1000) / ml);
@@ -13929,6 +13933,7 @@ var qrcode = function() {
       document.getElementById('f_b1000').value = b.b1000 > 0 ? b.b1000 : '';
       document.getElementById('f_b2000').value = b.b2000 > 0 ? b.b2000 : '';
       setEtcBottleRows(b.etcList);
+      refreshVolOptions();
       loadBottleCatalog();
       document.getElementById('f_bottleMemo').value = b.cleanMemo || '';
       document.getElementById('f_notice').value = entry.notice || '';
@@ -13983,7 +13988,47 @@ var qrcode = function() {
       if (v === '500ml') sums.s500 += q;
       else if (v === '1l' || v === '1000ml') sums.s1000 += q;
       else if (v === '2l' || v === '2000ml') sums.s2000 += q;
-      else if (v && v !== '캔') sums.sEtc += q;
+      else if (v && v !== '캔') {
+        sums.sEtc += q;
+        /* v7.12.0 기타보틀은 용량 칸에 적은 이름(재고에서 만든 종류)별로 */
+        const nm = String(volRaw || '').trim();
+        if (!sums.etcBy) sums.etcBy = {};
+        sums.etcBy[nm] = (sums.etcBy[nm] || 0) + q;
+      }
+    }
+    /* 용량 칸 이름 → 기타보틀 종류 (공백 무시, 같은 이름) */
+    function findEtcBottleByName(name) {
+      const n = String(name || '').replace(/\s+/g, '').toLowerCase();
+      if (!n) return null;
+      return bottleCatalogEtc().find(c => c.name.replace(/\s+/g, '').toLowerCase() === n) || null;
+    }
+    /* 생산 칸 용량 → 기타보틀 줄 자동 채우기: 종류 이름이면 그 종류로, '기타보틀'처럼 종류가 없으면 고르는 줄로 */
+    function syncEtcRowsFromSums(etcBy) {
+      const cur = readEtcBottleRows();
+      const typed = {}, generic = [];
+      Object.keys(etcBy || {}).forEach(nm => {
+        const c = findEtcBottleByName(nm);
+        if (c) typed[c.key] = { key: c.key, name: c.name, qty: (typed[c.key] ? typed[c.key].qty : 0) + etcBy[nm] };
+        else generic.push({ name: nm, qty: etcBy[nm] });
+      });
+      const out = Object.values(typed);
+      if (generic.length) {
+        const qty = generic.reduce((s, g) => s + g.qty, 0);
+        /* 종류 없는 기타보틀: 이미 고른 줄(자동 칸 종류와 다른 것)이 있으면 그 종류를 그대로 씀 */
+        const keep = cur.find(r => r.key && !typed[r.key]);
+        out.push(keep ? { key: keep.key, name: keep.name, qty } : { key: '', name: '', qty });
+      }
+      setEtcBottleRows(out);
+    }
+    function refreshVolOptions() {
+      const dl = document.getElementById('volOptions');
+      if (!dl) return;
+      const base = ['500ml', '1L', '2L', '기타보틀', '캔'];
+      const names = bottleCatalogEtc().map(c => c.name).filter(n => !base.includes(n));
+      const sig = names.join('|');
+      if (dl.dataset.sig === sig) return;
+      dl.dataset.sig = sig;
+      dl.innerHTML = base.concat(names).map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
     }
 
     function onBottleAutoSyncToggle(checked) {
@@ -14023,9 +14068,7 @@ var qrcode = function() {
       document.getElementById('f_b500').value = sums.s500 > 0 ? sums.s500 : '';
       document.getElementById('f_b1000').value = sums.s1000 > 0 ? sums.s1000 : '';
       document.getElementById('f_b2000').value = sums.s2000 > 0 ? sums.s2000 : '';
-      const etcRows = document.querySelectorAll('#f_etcRows .etc-row');
-      if (etcRows.length === 1) etcRows[0].querySelector('.etc-qty').value = sums.sEtc > 0 ? sums.sEtc : '';
-      else if (!etcRows.length && sums.sEtc > 0) addEtcBottleRow({ key: '', name: '', qty: sums.sEtc });
+      if (sums.sEtc > 0) syncEtcRowsFromSums(sums.etcBy);
     }
 
     function clearCalForm() {

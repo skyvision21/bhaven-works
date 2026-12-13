@@ -296,3 +296,31 @@ test('기초 재고는 품목마다 한 번: 두 번째는 서버가 막고(옮�
   expect(item(app.gas, 'b1000').stock).toBe(207);
   expect(app.errors).toEqual([]);
 });
+
+test('생산스케줄: 생산 칸 용량에서 기타보틀 종류를 고르면 기타보틀 줄이 그 종류로 자동 합산되어 재고와 연결된다', async ({ page, app }) => {
+  const { bx } = seedEtc(app.gas);
+  const t = todayStr(2);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(d => openCalModal(d), t);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value))).toContain('250ml 사각보틀');
+  await page.fill('#vol_large1', '250ml 사각보틀');
+  await page.fill('#qty_large1', '300');
+  await page.fill('#vol_large2', '기타보틀');
+  await page.fill('#qty_large2', '40');
+  await page.evaluate(() => autoSumBottles(true));
+  const rows = page.locator('#f_etcRows .etc-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator('.etc-sel')).toHaveValue(bx);
+  await expect(rows.nth(0).locator('.etc-qty')).toHaveValue('300');
+  await expect(rows.nth(1).locator('.etc-sel')).toHaveValue('');          // 종류 없는 '기타보틀'은 직접 고르는 줄
+  await expect(rows.nth(1).locator('.etc-qty')).toHaveValue('40');
+  await page.click('#calSaveBtn');
+  await expect.poll(() => {
+    const m = app.gas.get({ action: 'month', year: Number(t.slice(0, 4)), month: Number(t.slice(5, 7)) })[t];
+    return m && m.bottles.memo;
+  }).toBe(`[기타보틀:250ml 사각보틀|300|${bx}] [기타보틀:40]`);
+  app.gas.clearCache();
+  expect(item(app.gas, bx).planned).toBe(300);
+  expect(app.errors).toEqual([]);
+});
