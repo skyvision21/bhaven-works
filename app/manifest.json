@@ -1,0 +1,89 @@
+{
+  "name": "B-Haven Works",
+  "short_name": "B-Haven Works",
+  "description": "B-Haven Works — 생산스케줄·추출·주입·일반창고·냉장창고 5대 공정 통합 운영 플랫폼",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "월간 생산스케줄",
+      "short_name": "생산스케줄",
+      "url": "./index.html?mode=calendar",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "추출 공정",
+      "short_name": "추출",
+      "url": "./index.html?mode=extract",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "주입 공정",
+      "short_name": "주입",
+      "url": "./index.html?mode=filling",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "일반창고 보틀 투입",
+      "short_name": "일반창고",
+      "url": "./index.html?mode=warehouse",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "냉장창고 입출고",
+      "short_name": "냉장창고",
+      "url": "./index.html?mode=cold",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "id": "./"
+}

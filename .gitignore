@@ -1,0 +1,19 @@
+# 의존성·테스트 결과
+node_modules/
+test-results/
+test-report/
+playwright-report/
+
+# 배포 묶음·임시
+*.zip
+dist/
+.DS_Store
+Thumbs.db
+
+# 비밀값 (절대 커밋 금지)
+.env
+.env.*
+.clasp.json
+.clasprc.json
+*.secret
+secrets/

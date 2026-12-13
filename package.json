@@ -1,0 +1,16 @@
+{
+  "name": "bhaven-works-autotest",
+  "version": "1.0.0",
+  "description": "B-Haven Works 자동 테스트 (가짜 Apps Script + Playwright)",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed --workers=1",
+    "report": "playwright show-report test-report",
+    "setup": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  },
+  "private": true
+}
