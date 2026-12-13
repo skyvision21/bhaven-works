@@ -6640,24 +6640,32 @@
     .bt-col h4 { margin: 0 0 8px; font-size: 14px; font-weight: 900; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .bt-col h4 small { font-weight: 700; color: #94a3b8; font-size: 11.5px; }
     .bt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: stretch; }
-    #btColCap .bt-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    #btColCap .bt-list { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; }
+    .bt-col h4 .bt-sec { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 900; }
+    #btColBottle h4 .bt-sec { background: rgba(20, 184, 166, .16); color: #5eead4; border: 1px solid rgba(20, 184, 166, .45); }
+    #btColCap h4 .bt-sec { background: rgba(56, 189, 248, .14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, .45); }
+    #btColCap { background: rgba(56, 189, 248, .05); border: 1px solid rgba(56, 189, 248, .22); border-radius: 12px; padding: 10px 10px 12px; }
+    #btColCap .inv-card.cap { background: rgba(15, 23, 42, .85); }
+    #btColCap .bt-add { min-height: 48px; font-size: 12.5px; }
     .bt-list .inv-card { gap: 4px; }
     .bt-grp { grid-column: 1 / -1; font-size: 12px; font-weight: 900; color: #94a3b8; margin: 4px 0 -4px; }
     .bt-empty { grid-column: 1 / -1; font-size: 12.5px; padding: 2px 2px; }
     .bt-capuse { font-size: 12px; font-weight: 800; color: #7dd3fc; }
     .bt-add { min-height: 64px; border: 1.5px dashed rgba(148, 163, 184, .5); background: transparent; color: #cbd5e1; border-radius: 12px; padding: 10px; font-weight: 900; font-size: 13.5px; cursor: pointer; font-family: inherit; }
     .bt-add:hover { border-color: #14b8a6; color: #5eead4; }
-    .bt-list .inv-card.cap { padding: 8px 10px; gap: 3px; }
-    .bt-list .inv-card.cap .inv-card-top b { font-size: 14px; }
-    .bt-list .inv-card.cap .inv-card-qty b { font-size: 21px; }
-    .bt-list .inv-card.cap .inv-card-ref, .bt-list .inv-card.cap .inv-card-extra, .bt-list .inv-card.cap .bt-bad, .bt-list .inv-card.cap .bt-capuse { font-size: 11.5px; }
-    .bt-list .inv-card.cap .inv-gauge { height: 7px; }
+    .bt-list .inv-card.cap { padding: 7px 9px; gap: 2px; border-radius: 10px; }
+    .bt-list .inv-card.cap .inv-card-top b { font-size: 13px; }
+    .bt-list .inv-card.cap .inv-status-badge { font-size: 10.5px; padding: 1px 6px; }
+    .bt-list .inv-card.cap .inv-card-qty b { font-size: 18px; }
+    .bt-list .inv-card.cap .inv-card-ref, .bt-list .inv-card.cap .inv-card-extra, .bt-list .inv-card.cap .bt-bad, .bt-list .inv-card.cap .bt-capuse { font-size: 11px; }
+    .bt-list .inv-card.cap .inv-gauge { height: 5px; }
     .bt-list .inv-card.cap .inv-card-qty em { font-size: 11px; }
     .bt-list .inv-card.sel { outline: 2px solid #14b8a6; outline-offset: 1px; }
     .bt-list .inv-card.bt-hidden { opacity: .55; }
     .bt-hidden-toggle { margin-top: 10px; text-align: right; }
-    body.theme-light .bt-col h4 { color: #0f172a; } body.theme-light .bt-capuse { color: #0369a1; } body.theme-light .bt-add { color: #334155; border-color: #94a3b8; }
-    @media (max-width: 680px) { .bt-list, #btColCap .bt-list { grid-template-columns: 1fr; } }
+    body.theme-light .bt-col h4 { color: #0f172a; } body.theme-light #btColCap { background: #f0f9ff; border-color: #bae6fd; } body.theme-light #btColCap .inv-card.cap { background: #fff; } body.theme-light #btColBottle h4 .bt-sec { color: #0f766e; } body.theme-light #btColCap h4 .bt-sec { color: #0369a1; } body.theme-light .bt-capuse { color: #0369a1; } body.theme-light .bt-add { color: #334155; border-color: #94a3b8; }
+    @media (max-width: 680px) { .bt-list { grid-template-columns: 1fr; } #btColCap .bt-list { grid-template-columns: 1fr 1fr; } }
+    .bt-list .inv-card.cap .inv-card-top b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
     .bt-bad { font-size: 12.5px; font-weight: 800; color: #fca5a5; } .bt-bad b { color: #f87171; }
     .bt-calc { font-size: 13px; font-weight: 800; color: #5eead4; min-height: 16px; }
     .bt-kind3 { grid-template-columns: 1fr 1fr 1fr !important; }
@@ -20801,12 +20809,12 @@ ${overLabels.join(', ')}
         const fixed = items.filter(it => it.type === 'bottle' && it.fixed), etc = items.filter(it => it.type === 'bottle' && !it.fixed), caps = items.filter(it => it.type === 'cap');
         const hiddenN = all.filter(it => it.hidden).length;
         box.innerHTML = `<div class="bt-cols">
-          <div class="bt-col" id="btColBottle"><h4>보틀 <small>카드를 누르면 설정 (박스 입수 · 안전재고 · 쓰는 캡)</small></h4><div class="bt-list">
+          <div class="bt-col" id="btColBottle"><h4><span class="bt-sec">🧴 보틀</span><small>카드를 누르면 설정 (박스 입수 · 안전재고 · 쓰는 캡)</small></h4><div class="bt-list">
             <div class="bt-grp">기본 보틀</div>${fixed.map(btCard).join('')}
             <div class="bt-grp">기타보틀 (종류별)</div>${etc.length ? etc.map(btCard).join('') : '<div class="bn-muted bt-empty">아직 만든 기타보틀 종류가 없습니다.</div>'}
             ${edit ? `<button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button>` : ''}
           </div></div>
-          <div class="bt-col" id="btColCap"><h4>캡 <small>여러 보틀이 같이 써도 됨</small></h4><div class="bt-list">
+          <div class="bt-col" id="btColCap"><h4><span class="bt-sec">⚪ 캡</span><small>여러 보틀이 같이 써도 됨</small></h4><div class="bt-list">
             ${caps.map(btCard).join('')}
             ${edit ? `<button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button>` : ''}
           </div></div></div>
