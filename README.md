@@ -1,6 +1,6 @@
 # B-Haven Works
 
-비해이븐 생산 운영 웹앱(PWA). 앱 v7.11.1 / 서버 Code.gs v4.12.1.
+비해이븐 생산 운영 웹앱(PWA). 앱 v7.12.0 / 서버 Code.gs v4.13.0.
 
 - 작업 규칙과 구조: [`CLAUDE.md`](CLAUDE.md)
 - 변경 내역: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)

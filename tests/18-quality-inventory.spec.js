@@ -50,27 +50,28 @@ test('품질 위생: 오늘 점검 카드 5개, 점검자 없으면 저장 안 �
 });
 
 test('재고: 오른쪽 입력, 게이지 카드, 발주 필요 요약·상태 거르기, 카드 눌러 수정, 카드/표 전환 기억', async ({ page, app }) => {
-  app.gas.post({ action: 'invReplaceTab', tab: 'bottle', items: [
-    { id: 'B1', category: '용기', name: '500ml 보틀', perBox: 126, stockQty: 2520, safetyQty: 1260 },
-    { id: 'B2', category: '용기', name: '1L 보틀', perBox: 115, stockQty: 920, safetyQty: 1150 },
-    { id: 'B3', category: '용기', name: '2L 보틀', perBox: 64, stockQty: 640, safetyQty: 320 }] });
+  // v7.12.0: 보틀은 장부 화면이라 기준 카드 화면은 장비·부품 탭으로 확인
+  app.gas.post({ action: 'invReplaceTab', tab: 'equip', items: [
+    { id: 'E1', category: '필터·소모품', name: '추출 필터 백', stockQty: 40, safetyQty: 20 },
+    { id: 'E2', category: '예비부품', name: '실리콘 가스켓', stockQty: 4, safetyQty: 6 },
+    { id: 'E3', category: '계측기', name: '굴절계', stockQty: 2, safetyQty: 1 }] });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await app.open({ mode: 'inventory' });
-  await page.evaluate(() => { localStorage.removeItem('bhaven_inv_view'); invView = 'cards'; switchMode('inventory'); setInvSubTab('bottle'); });
+  await page.evaluate(() => { localStorage.removeItem('bhaven_inv_view'); invView = 'cards'; switchMode('inventory'); setInvSubTab('equip'); });
   await page.waitForTimeout(800);
   const main = await box(page, '#view_inventory .qc-main'), side = await box(page, '#view_inventory .qc-side');
   expect(side.x).toBeGreaterThan(main.x + main.w - 2);
   await expect(page.locator('#invCards .inv-card')).toHaveCount(3);
-  await expect(page.locator('#invCards .inv-card').first()).toContainText('1L 보틀');      // 문제 품목이 앞
+  await expect(page.locator('#invCards .inv-card').first()).toContainText('실리콘 가스켓');      // 문제 품목이 앞
   await expect(page.locator('#invSummary .inv-sum-big')).toContainText('발주 필요');
   await expect(page.locator('#invSummary .inv-sum-big b')).toContainText('1');
   await page.locator('#invSummary button', { hasText: '발주필요' }).click();
   await expect(page.locator('#invCards .inv-card')).toHaveCount(1);
   await page.locator('#invSummary button', { hasText: '전체' }).click();
   await expect(page.locator('#invCards .inv-card')).toHaveCount(3);
-  await page.locator('#invCards .inv-card', { hasText: '2L 보틀' }).click();
+  await page.locator('#invCards .inv-card', { hasText: '굴절계' }).click();
   await expect(page.locator('#invEditBanner')).toHaveClass(/show/);
-  await expect(page.locator('#inv_f_name')).toHaveValue('2L 보틀');
+  await expect(page.locator('#inv_f_name')).toHaveValue('굴절계');
   await page.click('#invViewTable');
   await expect(page.locator('#invTableWrap')).toBeVisible();
   await expect(page.locator('#invCards')).toBeHidden();

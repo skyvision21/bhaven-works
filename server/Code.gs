@@ -1,11 +1,18 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.12.1)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.13.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.13.0 변경 사항
+   - 보틀·캡 재고 장부: '보틀_기준'(박스당 입수·안전재고·공급처) · '보틀_입출고' 시트 자동 생성
+   - 품목 8개: 500ml·1L·2L·기타 × 보틀·캡 (크기별 캡 따로)
+   - 입고·기초재고·불량(사유)·실사 조정, 예전 '재고_기준' 보틀 숫자 옮기기
+   - 일반창고 보틀 투입 완료 시 같은 크기 보틀 N개 + 캡 N개 차감, 취소 시 복구
+   - 일반창고 불량 등록(bottleDefect, 창고 완료 체크 권한)
 
    v4.12.1 변경 사항
    - 원두 입고에 '기초재고'(실사로 맞춘 처음 재고) 구분 추가
@@ -50,7 +57,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.12.1';
+const API_VERSION = 'v4.13.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -474,7 +481,9 @@ const ACTION_PERMS_ = {
   saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'],
   saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
   invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
-  beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit']
+  beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'],
+  bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
+  bottleDefect: ['warehouse', 'check']
 };
 const TAB_LABEL_ = { briefing: '브리핑', calendar: '생산스케줄', extract: '추출', filling: '주입', warehouse: '일반창고', cold: '냉장', quality: '품질', inventory: '재고' };
 
@@ -630,12 +639,16 @@ const WRITE_HANDLERS_ = {
     run: (b, auth) => {
       const list = setCsvFlag_(b.extractDate, COL.WH_DONE, b.itemKey, b.done);
       const bean = applyBeanWarehouseUsage_(b.extractDate, b.itemKey, b.done, auth);
-      return bean ? { ok: true, doneList: list, bean: bean } : { ok: true, doneList: list };
+      const bottle = applyBottleWarehouseUsage_(b.extractDate, b.itemKey, b.done, auth);
+      const out = { ok: true, doneList: list };
+      if (bean) out.bean = bean;
+      if (bottle) out.bottle = bottle;
+      return out;
     }
   },
   saveDaySchedule: {
     run: b => saveDaySchedule(b.payload),
-    after: () => { invalidateColdCache_(); invalidateQualityCache_(); invalidateBeanCache_(); }
+    after: () => { invalidateColdCache_(); invalidateQualityCache_(); invalidateBeanCache_(); invalidateBottleCache_(); }
   },
 
   coldInboundBatch:   { run: b => saveColdInboundBatch_(b.payload),       kind: 'cold' },
@@ -661,7 +674,18 @@ const WRITE_HANDLERS_ = {
 
   beanInbound:        { run: (b, auth) => saveBeanInbound_(b.payload, auth),  kind: 'inventory' },
   beanAdjust:         { run: (b, auth) => saveBeanAdjust_(b.payload, auth),   kind: 'inventory' },
-  beanImportLegacy:   { run: (b, auth) => importBeanLegacy_(b.payload, auth), kind: 'inventory' }
+  beanImportLegacy:   { run: (b, auth) => importBeanLegacy_(b.payload, auth), kind: 'inventory' },
+
+  bottleInbound:      { run: (b, auth) => saveBottleEntry_(b.payload, auth),   kind: 'inventory' },
+  bottleAdjust:       { run: (b, auth) => saveBottleAdjust_(b.payload, auth),  kind: 'inventory' },
+  bottleSaveSetting:  { run: b => saveBottleSetting_(b.payload),            kind: 'inventory' },
+  bottleImportLegacy: { run: (b, auth) => importBottleLegacy_(b.payload, auth), kind: 'inventory' },
+  bottleDefect: {      // 일반창고에서 불량 등록 (창고 완료 체크 권한)
+    run: (b, auth) => {
+      const r = saveBottleEntry_(Object.assign({}, b.payload, { kind: '불량', where: '일반창고' }), auth);
+      return { ok: true, result: r, bottleInfo: bottleWarehouseInfo_(String((b.payload && b.payload.date) || '')) };
+    }
+  }
 };
 
 function doPost(e) {
@@ -1090,6 +1114,7 @@ function getWarehouseData(inputDateStr) {
     todayInput: buildEntry(targetInputDate),
     tomorrowPrep: buildEntry(shiftDateStr_(targetInputDate, 1)),
     beanInfo: beanWarehouseInfo_(targetInputDate),
+    bottleInfo: bottleWarehouseInfo_(targetInputDate),
     updatedAt: updatedAt
   };
 }
@@ -2378,6 +2403,7 @@ function getInventoryState_() {
     count: rows.length,
     items: items,
     bean: getBeanState_(false),
+    bottle: getBottleState_(false),
     updatedAt: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm:ss')
   };
 }
@@ -2939,6 +2965,367 @@ function beanWarehouseInfo_(extractDate) {
       if (arr.length) usedList[k] = arr;
     });
     return { started: st.started, stock: stock, used: usedList };
+  } catch (e) {
+    return null;
+  }
+}
+
+
+/* =====================================================================
+9. 보틀·캡 재고 장부 (v4.13.0) — 크기별 보틀·캡 따로, 입고·기초재고·사용·사용취소·불량·실사조정
+   시트 '보틀_기준': 품목 8개(500ml·1L·2L·기타 × 보틀·캡)의 박스당 입수·안전재고·공급처
+   시트 '보틀_입출고': 한 줄 = 한 번의 변동 (개 단위). 줄은 지우지 않고 반대 줄로 되돌림
+   - 일반창고 보틀 투입 완료(b500/b1000/b2000/bEtc) → 그 크기 보틀 N개 + 캡 N개 차감, 취소 시 복구
+   ===================================================================== */
+const BOTTLE_SET_SHEET = '보틀_기준';
+const BOTTLE_SET_HEADERS = ['품목키', '품목명', '박스당 입수', '안전재고', '공급처', '수정일시'];
+const BOTTLE_SHEET = '보틀_입출고';
+const BOTTLE_HEADERS = ['기록ID', '일시', '구분', '품목키', '품목명', '변동(개)', '박스', '낱개', '공급처', '사유', '내용', '기록기기', '연동키'];
+const BOTTLE_KINDS = ['입고', '기초재고', '사용', '사용취소', '불량', '실사조정'];
+const BOTTLE_SIZES = [
+  { size: 'b500',  label: '500ml', bottle: 'b500',  cap: 'c500' },
+  { size: 'b1000', label: '1L',    bottle: 'b1000', cap: 'c1000' },
+  { size: 'b2000', label: '2L',    bottle: 'b2000', cap: 'c2000' },
+  { size: 'bEtc',  label: '기타',  bottle: 'bEtc',  cap: 'cEtc' }
+];
+const BOTTLE_ITEMS = [
+  { key: 'b500',  size: 'b500',  type: 'bottle', name: '500ml 보틀',   perBox: 126 },
+  { key: 'c500',  size: 'b500',  type: 'cap',    name: '500ml 캡',     perBox: 1000 },
+  { key: 'b1000', size: 'b1000', type: 'bottle', name: '1L 보틀',      perBox: 115 },
+  { key: 'c1000', size: 'b1000', type: 'cap',    name: '1L 캡',        perBox: 1000 },
+  { key: 'b2000', size: 'b2000', type: 'bottle', name: '2L 보틀',      perBox: 64 },
+  { key: 'c2000', size: 'b2000', type: 'cap',    name: '2L 캡',        perBox: 1000 },
+  { key: 'bEtc',  size: 'bEtc',  type: 'bottle', name: '기타보틀',     perBox: 1 },
+  { key: 'cEtc',  size: 'bEtc',  type: 'cap',    name: '기타보틀 캡',  perBox: 1000 }
+];
+const BOTTLE_DEFECT_REASONS = ['찌그러짐·파손', '오염·이물', '기타'];
+const BOTTLE_PLAN_DAYS = 7;
+const BOTTLE_HISTORY_MAX = 300;
+const CACHE_KEY_BOTTLE = 'BHAVEN_BOTTLE_STATE_V1';
+
+function invalidateBottleCache_() {
+  try { CacheService.getScriptCache().remove(CACHE_KEY_BOTTLE); } catch (e) {}
+}
+function bottleItemOf_(key) {
+  const it = BOTTLE_ITEMS.find(x => x.key === String(key || '').trim());
+  if (!it) throw new Error('보틀 품목이 올바르지 않습니다: ' + key);
+  return it;
+}
+function makeSheet_(name, headers, widths, color) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name, ss.getSheets().length);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers])
+      .setBackground(color).setFontColor('#ffffff').setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle');
+    sheet.setRowHeight(1, 30);
+    sheet.setFrozenRows(1);
+    widths.forEach((w, i) => sheet.setColumnWidth(i + 1, w));
+  }
+  return sheet;
+}
+function getOrCreateBottleSetSheet_() { return makeSheet_(BOTTLE_SET_SHEET, BOTTLE_SET_HEADERS, [80, 130, 90, 90, 160, 145], '#0e7490'); }
+function getOrCreateBottleSheet_() { return makeSheet_(BOTTLE_SHEET, BOTTLE_HEADERS, [150, 140, 70, 70, 120, 80, 60, 60, 120, 110, 240, 110, 160], '#0e7490'); }
+
+/* 품목 설정 (시트에 없으면 기본값) */
+function readBottleSettings_() {
+  const sheet = getOrCreateBottleSetSheet_();
+  const out = {};
+  BOTTLE_ITEMS.forEach(it => { out[it.key] = { perBox: it.perBox, safety: 0, supplier: '', rowIndex: 0 }; });
+  const last = sheet.getLastRow();
+  if (last >= 2) {
+    sheet.getRange(2, 1, last - 1, BOTTLE_SET_HEADERS.length).getValues().forEach((r, i) => {
+      const k = String(r[0] || '').trim();
+      if (!out[k]) return;
+      out[k] = {
+        perBox: Math.max(1, Math.round(Number(r[2]) || 0) || out[k].perBox),
+        safety: Math.max(0, Math.round(Number(r[3]) || 0)),
+        supplier: String(r[4] || '').trim(),
+        rowIndex: i + 2
+      };
+    });
+  }
+  return out;
+}
+function writeBottleSetting_(key, patch) {
+  const it = bottleItemOf_(key);
+  const sheet = getOrCreateBottleSetSheet_();
+  const cur = readBottleSettings_()[key];
+  const next = {
+    perBox: patch.perBox !== undefined ? Math.round(Number(patch.perBox)) : cur.perBox,
+    safety: patch.safety !== undefined ? Math.round(Number(patch.safety)) : cur.safety,
+    supplier: patch.supplier !== undefined ? cleanBeanText_(patch.supplier, 60) : cur.supplier
+  };
+  if (!(next.perBox >= 1) || next.perBox > 100000) throw new Error('박스당 입수를 1 이상으로 입력해 주세요.');
+  if (!(next.safety >= 0) || next.safety > 10000000) throw new Error('안전재고를 0 이상으로 입력해 주세요.');
+  const rowIndex = cur.rowIndex || Math.max(sheet.getLastRow() + 1, 2);
+  ensureRows_(sheet, rowIndex);
+  sheet.getRange(rowIndex, 1, 1, 2).setNumberFormat('@');
+  sheet.getRange(rowIndex, 5, 1, 2).setNumberFormat('@');
+  sheet.getRange(rowIndex, 1, 1, BOTTLE_SET_HEADERS.length).setValues([safeRow_([it.key, it.name, next.perBox, next.safety, next.supplier, nowStr_()])]);
+  return next;
+}
+
+function readBottleLedger_(sheet) {
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const tz = getSheetTz_();
+  return sheet.getRange(2, 1, last - 1, BOTTLE_HEADERS.length).getValues()
+    .map(r => ({
+      id: String(r[0] || '').trim(),
+      at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
+      kind: String(r[2] || '').trim(),
+      key: String(r[3] || '').trim(),
+      name: String(r[4] || '').trim(),
+      qty: Math.round(Number(r[5]) || 0),
+      boxes: Number(r[6]) || 0,
+      loose: Number(r[7]) || 0,
+      supplier: String(r[8] || '').trim(),
+      reason: String(r[9] || '').trim(),
+      memo: String(r[10] || '').trim(),
+      device: String(r[11] || '').trim(),
+      link: String(r[12] || '').trim()
+    }))
+    .filter(r => r.id && BOTTLE_KINDS.indexOf(r.kind) >= 0 && BOTTLE_ITEMS.some(it => it.key === r.key));
+}
+function appendBottleRows_(sheet, rows) {
+  if (!rows.length) return;
+  const start = Math.max(sheet.getLastRow() + 1, 2);
+  ensureRows_(sheet, start + rows.length - 1);
+  sheet.getRange(start, 1, rows.length, 2).setNumberFormat('@');
+  sheet.getRange(start, 13, rows.length, 1).setNumberFormat('@');
+  sheet.getRange(start, 1, rows.length, BOTTLE_HEADERS.length).setValues(rows.map(safeRow_));
+}
+function bottleRow_(o) {
+  const it = bottleItemOf_(o.key);
+  return [o.id, o.at, o.kind, it.key, it.name, Math.round(o.qty), o.boxes || '', o.loose || '', o.supplier || '', o.reason || '', o.memo || '', o.device || '', o.link || ''];
+}
+function isLegacyBottleRow_(r) { return r.kind === '기초재고' && r.link === 'LEGACY'; }
+
+/* 그날 스케줄 줄의 보틀 지시 수량 { b500, b1000, b2000, bEtc } */
+function bottleQtyOfRow_(row) {
+  const memo = String((row && row[20]) || '');
+  const mNamed = memo.match(/\[기타보틀:([^\]|]+)\|(\d+)\]/);
+  const mPlain = memo.match(/\[기타보틀:(\d+)\]/);
+  return {
+    b500: Math.max(0, Math.round(Number(row && row[17]) || 0)),
+    b1000: Math.max(0, Math.round(Number(row && row[18]) || 0)),
+    b2000: Math.max(0, Math.round(Number(row && row[19]) || 0)),
+    bEtc: mNamed ? (Number(mNamed[2]) || 0) : (mPlain ? (Number(mPlain[1]) || 0) : 0)
+  };
+}
+
+/* 오늘부터 7일 스케줄의 보틀 지시 합계 (이미 투입 완료한 크기는 제외) */
+function bottlePlannedBySize_(todayStr) {
+  const out = { b500: 0, b1000: 0, b2000: 0, bEtc: 0 };
+  const tz = getSheetTz_();
+  const endStr = shiftDateStr_(todayStr, BOTTLE_PLAN_DAYS - 1);
+  const months = {};
+  for (let i = 0; i < BOTTLE_PLAN_DAYS; i++) {
+    const ym = parseYearMonth_(shiftDateStr_(todayStr, i));
+    months[ym.year + '-' + ym.month] = ym;
+  }
+  Object.keys(months).forEach(k => {
+    const ym = months[k];
+    const sheet = findSheetForRead_(ym.year, ym.month);
+    if (!sheet || sheet.getLastRow() < 2) return;
+    const readCols = Math.min(sheet.getMaxColumns(), Math.max(sheet.getLastColumn(), SHEET_HEADERS.length));
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, readCols).getValues().forEach(row => {
+      const d = formatDateCell_(row[0], tz);
+      if (!d || d < todayStr || d > endStr) return;
+      const done = parseCsvList_(row[COL.WH_DONE - 1]);
+      const q = bottleQtyOfRow_(row);
+      Object.keys(out).forEach(s => { if (done.indexOf(s) < 0) out[s] += q[s]; });
+    });
+  });
+  return out;
+}
+
+function getBottleState_(forceRefresh) {
+  const cache = CacheService.getScriptCache();
+  if (!forceRefresh) {
+    try { const hit = cache.get(CACHE_KEY_BOTTLE); if (hit) return JSON.parse(hit); } catch (e) {}
+  }
+  const todayStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const monthStr = todayStr.slice(0, 7);
+  const ledger = readBottleLedger_(getOrCreateBottleSheet_());
+  const settings = readBottleSettings_();
+  const planned = bottlePlannedBySize_(todayStr);
+  const stock = {}, badMonth = {}, usedMonth = {};
+  BOTTLE_ITEMS.forEach(it => { stock[it.key] = 0; badMonth[it.key] = 0; usedMonth[it.key] = 0; });
+  ledger.forEach(r => {
+    stock[r.key] += r.qty;
+    if (r.at.slice(0, 7) !== monthStr) return;
+    if (r.kind === '불량') badMonth[r.key] += -r.qty;
+    if (r.kind === '사용' || r.kind === '사용취소') usedMonth[r.key] += -r.qty;
+  });
+  const items = BOTTLE_ITEMS.map(it => ({
+    key: it.key, size: it.size, type: it.type, name: it.name,
+    perBox: settings[it.key].perBox, safety: settings[it.key].safety, supplier: settings[it.key].supplier,
+    stock: stock[it.key], planned: planned[it.size] || 0, badMonth: badMonth[it.key], usedMonth: Math.max(0, usedMonth[it.key])
+  }));
+  const badTotal = items.reduce((s, x) => s + x.badMonth, 0);
+  const usedTotal = items.reduce((s, x) => s + x.usedMonth, 0);
+  const state = {
+    ok: true,
+    started: ledger.length > 0,
+    opened: ledger.some(isLegacyBottleRow_),
+    planDays: BOTTLE_PLAN_DAYS,
+    month: monthStr,
+    sizes: BOTTLE_SIZES,
+    reasons: BOTTLE_DEFECT_REASONS,
+    items: items,
+    badMonth: badTotal,
+    badRate: (badTotal + usedTotal) > 0 ? Math.round(badTotal / (badTotal + usedTotal) * 1000) / 10 : 0,
+    history: ledger.slice(-BOTTLE_HISTORY_MAX).reverse().map(r => ({
+      id: r.id, at: r.at, kind: r.kind, key: r.key, name: r.name, qty: r.qty, boxes: r.boxes, loose: r.loose,
+      supplier: r.supplier, reason: r.reason, memo: r.memo, device: r.device
+    })),
+    historyTotal: ledger.length,
+    updatedAt: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm:ss')
+  };
+  putCacheIfSmall_(cache, CACHE_KEY_BOTTLE, state, 300);
+  return state;
+}
+
+function bottleCount_(it, settings, p) {
+  const boxes = Math.max(0, Math.round(Number(p.boxes) || 0));
+  const loose = Math.max(0, Math.round(Number(p.loose) || 0));
+  const qty = boxes * settings[it.key].perBox + loose;
+  if (!(qty > 0) || qty > 10000000) throw new Error('수량(박스 · 낱개)을 입력해 주세요.');
+  return { boxes: boxes, loose: loose, qty: qty };
+}
+
+/* 입고 · 기초재고 · 불량 (kind) */
+function saveBottleEntry_(payload, auth) {
+  const p = payload || {};
+  const kind = ['입고', '기초재고', '불량'].indexOf(p.kind) >= 0 ? p.kind : '입고';
+  const it = bottleItemOf_(p.key);
+  const settings = readBottleSettings_();
+  const c = bottleCount_(it, settings, p);
+  const reason = kind === '불량' ? cleanBeanText_(p.reason, 30) : '';
+  if (kind === '불량' && !reason) throw new Error('불량 사유를 골라 주세요.');
+  const date = cleanOptDate_(p.date, kind === '입고' ? '입고일' : '날짜');
+  const memoParts = [];
+  if (date && kind !== '불량') memoParts.push((kind === '입고' ? '입고일 ' : '실사일 ') + date);
+  if (c.boxes) memoParts.push(`${c.boxes}박스 × ${settings[it.key].perBox}개${c.loose ? ' + ' + c.loose + '개' : ''}`);
+  if (kind === '기초재고') memoParts.push('실사로 맞춘 기초 재고');
+  if (p.where) memoParts.push(cleanBeanText_(p.where, 40));
+  const memo = cleanBeanText_(p.memo, 200);
+  if (memo) memoParts.push(memo);
+  const sheet = getOrCreateBottleSheet_();
+  appendBottleRows_(sheet, [bottleRow_({
+    id: genBeanId_(kind === '불량' ? 'BTD' : (kind === '기초재고' ? 'BTO' : 'BTI')), at: nowStr_(), kind: kind, key: it.key,
+    qty: kind === '불량' ? -c.qty : c.qty, boxes: c.boxes, loose: c.loose,
+    supplier: kind === '입고' ? cleanBeanText_(p.supplier, 60) : '', reason: reason, memo: memoParts.join(' · '), device: deviceLabel_(auth)
+  })]);
+  if (kind === '입고' && p.supplier && !settings[it.key].supplier) writeBottleSetting_(it.key, { supplier: p.supplier });
+  invalidateBottleCache_();
+  return { key: it.key, name: it.name, kind: kind, qty: c.qty };
+}
+
+function saveBottleAdjust_(payload, auth) {
+  const p = payload || {};
+  const it = bottleItemOf_(p.key);
+  const reason = cleanBeanText_(p.reason, 200);
+  if (!reason) throw new Error('실사 조정 사유를 입력해 주세요.');
+  const actual = Math.round(Number(p.actual));
+  if (!(actual >= 0) || actual > 10000000) throw new Error('실제 개수를 0 이상으로 입력해 주세요.');
+  const sheet = getOrCreateBottleSheet_();
+  const cur = readBottleLedger_(sheet).filter(r => r.key === it.key).reduce((s, r) => s + r.qty, 0);
+  const diff = actual - cur;
+  if (diff === 0) return { adjusted: 0 };
+  appendBottleRows_(sheet, [bottleRow_({ id: genBeanId_('BTA'), at: nowStr_(), kind: '실사조정', key: it.key, qty: diff, memo: `실사 ${cur}개 → ${actual}개 · 사유: ${reason}`, device: deviceLabel_(auth) })]);
+  invalidateBottleCache_();
+  return { adjusted: 1, diff: diff };
+}
+
+function saveBottleSetting_(payload) {
+  const p = payload || {};
+  const next = writeBottleSetting_(p.key, { perBox: p.perBox, safety: p.safety, supplier: p.supplier });
+  invalidateBottleCache_();
+  return next;
+}
+
+/* 예전 '재고_기준' 보틀 숫자를 기초 재고로 한 번 옮김 (입수·안전재고도 함께) */
+function importBottleLegacy_(payload, auth) {
+  const entries = (payload && Array.isArray(payload.entries)) ? payload.entries : [];
+  const sheet = getOrCreateBottleSheet_();
+  if (readBottleLedger_(sheet).some(isLegacyBottleRow_)) throw new Error('기존 보틀 재고는 이미 옮겼습니다.');
+  const at = nowStr_(), dev = deviceLabel_(auth);
+  const rows = [];
+  entries.forEach(en => {
+    const it = bottleItemOf_(en && en.key);
+    const qty = Math.round(Number(en.qty) || 0);
+    const patch = {};
+    if (Number(en.perBox) >= 1) patch.perBox = en.perBox;
+    if (Number(en.safety) >= 0 && en.safety !== '' && en.safety !== undefined) patch.safety = en.safety;
+    if (en.supplier && en.supplier !== '-') patch.supplier = en.supplier;
+    if (Object.keys(patch).length) writeBottleSetting_(it.key, patch);
+    if (qty > 0) rows.push(bottleRow_({ id: genBeanId_('BTO'), at: at, kind: '기초재고', key: it.key, qty: qty, memo: '기존 재고에서 옮김' + (en.oldName ? ' (' + cleanBeanText_(en.oldName, 80) + ')' : ''), device: dev, link: 'LEGACY' }));
+  });
+  if (!rows.length) throw new Error('옮길 보틀 재고가 없습니다.');
+  appendBottleRows_(sheet, rows);
+  invalidateBottleCache_();
+  return { imported: rows.length };
+}
+
+/* 일반창고 보틀 투입 완료/취소 → 같은 크기 보틀 N개 + 캡 N개 차감/복구 */
+function applyBottleWarehouseUsage_(extractDate, itemKey, done, auth) {
+  const sz = BOTTLE_SIZES.find(s => s.size === String(itemKey || ''));
+  if (!sz || typeof done !== 'boolean') return null;
+  const link = 'WHB|' + extractDate + '|' + sz.size;
+  const sheet = getOrCreateBottleSheet_();
+  const mine = readBottleLedger_(sheet).filter(r => r.link === link);
+  const netBy = {};
+  mine.forEach(r => { netBy[r.key] = (netBy[r.key] || 0) + r.qty; });
+  const anyOut = Object.keys(netBy).some(k => netBy[k] < 0);
+  const at = nowStr_(), dev = deviceLabel_(auth);
+  const rows = [], changes = [];
+  if (done) {
+    if (anyOut) return { already: true, changes: [] };
+    const hit = findRowByDate_(extractDate);
+    const qty = hit.row ? bottleQtyOfRow_(hit.row)[sz.size] : 0;
+    if (!(qty > 0)) return { changes: [] };
+    [sz.bottle, sz.cap].forEach(k => {
+      rows.push(bottleRow_({ id: genBeanId_('BTU'), at: at, kind: '사용', key: k, qty: -qty, memo: `일반창고 투입 완료 · ${sz.label} · ${extractDate}`, device: dev, link: link }));
+      changes.push({ key: k, qty: -qty });
+    });
+  } else {
+    Object.keys(netBy).forEach(k => {
+      if (!(netBy[k] < 0)) return;
+      rows.push(bottleRow_({ id: genBeanId_('BTN'), at: at, kind: '사용취소', key: k, qty: -netBy[k], memo: `투입 완료 취소 · ${sz.label} · ${extractDate}`, device: dev, link: link }));
+      changes.push({ key: k, qty: -netBy[k] });
+    });
+  }
+  appendBottleRows_(sheet, rows);
+  invalidateBottleCache_();
+  if (changes.length) {
+    const st = getBottleState_(true);
+    changes.forEach(c => {
+      const it = st.items.find(x => x.key === c.key);
+      c.name = it.name; c.left = it.stock; c.safety = it.safety; c.type = it.type;
+    });
+  }
+  return { changes: changes };
+}
+
+/* 일반창고 화면용: 품목별 현재고 + 그날 크기별 사용 내역 */
+function bottleWarehouseInfo_(extractDate) {
+  try {
+    const st = getBottleState_(false);
+    const stock = {};
+    st.items.forEach(it => { stock[it.key] = { name: it.name, stock: it.stock, safety: it.safety }; });
+    const used = {};
+    const prefix = 'WHB|' + extractDate + '|';
+    readBottleLedger_(getOrCreateBottleSheet_()).forEach(r => {
+      if (r.link.indexOf(prefix) !== 0) return;
+      const s = r.link.slice(prefix.length);
+      if (!used[s]) used[s] = {};
+      used[s][r.key] = (used[s][r.key] || 0) + r.qty;
+    });
+    return { started: st.started, stock: stock, used: used, sizes: st.sizes, reasons: st.reasons };
   } catch (e) {
     return null;
   }
