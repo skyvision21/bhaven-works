@@ -66,7 +66,7 @@ test('서버: 원두 목록은 쓰는 원두 이름, 7일 소요량과 투입 �
   expect(gas.sheet('냉장_커피마스터').rows.find(r => r && r[0] === '[1L] 빈브 디카')[7]).toBe('디카 약배전');
 });
 
-test('일반창고는 원두별로 묶고, 제품 기준 관리에서 쓰는 원두를 넣고 고친다', async ({ page, app }) => {
+test('일반창고는 원두별로 묶고, 칸의 제품+용량에 맞는 원두에서 뺀다 (서버의 쓰는 원두 열)', async ({ page, app }) => {
   seed(app.gas);
   await page.setViewportSize({ width: 1366, height: 900 });
   await app.open({ mode: 'warehouse' });
@@ -79,30 +79,27 @@ test('일반창고는 원두별로 묶고, 제품 기준 관리에서 쓰는 원
   await rowB.click();
   await expect(page.locator('#beanToast')).toContainText('남은 18kg');
 
-  await page.evaluate(() => openColdMasterModal('coffee'));
-  await expect(page.locator('#coldCoffeeTbody')).toContainText('원두: 디카 강배전');
-  expect(await page.evaluate(() => [...document.querySelectorAll('#cmBeanList option')].map(o => o.value))).toEqual(['디카 강배전', '디카 약배전']);   // 제품 이름은 목록에 없음
-  await page.fill('#cm_name', '빈브 라떼');
-  await page.selectOption('#cm_containerType', '1L');
-  await page.fill('#cm_bean', '디카 약배전');
-  await page.click('#cm_saveCoffeeBtn');
-  await expect.poll(() => (app.gas.sheet('냉장_커피마스터').rows.find(r => r && r[0] === '[1L] 빈브 라떼') || [])[7]).toBe('디카 약배전');
-  await expect(page.locator('#coldCoffeeTbody tr', { hasText: '빈브 라떼' })).toContainText('원두: 디카 약배전');
   expect(app.errors).toEqual([]);
 });
 
-test('서버가 예전 버전이라 쓰는 원두가 저장되지 않으면 알려 준다', async ({ page, app }) => {
+test('v7.13.1 원두 이름 = 제품 이름: 빈브디카500 · 빈브디카1처럼 제품을 나눠 등록하면 입고 목록도 같고, 저장하면 예전 쓰는 원두 값은 지워진다', async ({ page, app }) => {
+  const g = app.gas;
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[500ml] 빈브디카500', '500ml', '') }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 빈브디카1', '1L', '') }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 빈브 라떼', '1L', '옛 원두 이름') }));   // v7.13.0 때 적어 둔 값
   await page.setViewportSize({ width: 1366, height: 900 });
   await app.open({ mode: 'cold' });
-  await page.evaluate(() => {
-    const orig = window.apiPost;   // 예전 서버 흉내: 응답의 제품 기준에 bean 값이 없음
-    window.apiPost = async (b) => { const r = await orig(b); (r && r.state && r.state.coffees || []).forEach(c => delete c.bean); return r; };
-    openColdMasterModal('coffee');
-  });
-  await page.fill('#cm_name', '빈브 디카');
-  await page.selectOption('#cm_containerType', '1L');
-  await page.fill('#cm_bean', '디카 약배전');
+  await page.evaluate(() => openColdMasterModal('coffee'));
+  await expect(page.locator('#cm_bean')).toHaveCount(0);                  // 쓰는 원두 칸 없음
+  await page.evaluate(() => editColdCoffee((coldData.coffees.find(c => c.name === '[1L] 빈브 라떼') || {}).rowIndex));
   await page.click('#cm_saveCoffeeBtn');
-  await expect.poll(() => app.dialogs.filter(d => /쓰는 원두'가 저장되지 않았습니다/.test(d.message)).length).toBe(1);
-  expect(app.dialogs.find(d => /v4\.14\.0/.test(d.message))).toBeTruthy();
+  await expect.poll(() => (g.sheet('냉장_커피마스터').rows.find(r => r && r[0] === '[1L] 빈브 라떼') || [])[7]).toBe('');
+  g.clearCache();
+  const reg = g.get({ action: 'inventory' }).bean.registered;
+  expect(reg).toEqual(expect.arrayContaining(['빈브디카500', '빈브디카1', '빈브 라떼']));
+  expect(reg).not.toContain('옛 원두 이름');
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#bn_product option')].map(o => o.value))).toEqual(expect.arrayContaining(['빈브디카500', '빈브디카1']));
+  expect(app.errors).toEqual([]);
 });
