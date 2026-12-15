@@ -6536,7 +6536,7 @@
     /* 번호 배지: 1 주입 · 2 추출 · 3 보틀 · 4 원두 · 5 냉장 */
     #view_briefing .bf-no { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 7px; font-size: 13px; font-weight: 900; color: #fff; background: #64748b; }
     #view_briefing .bf-no.n1 { background: #ea580c; } #view_briefing .bf-no.n2 { background: #2563eb; } #view_briefing .bf-no.n3 { background: #0891b2; }
-    #view_briefing .bf-no.n4 { background: #7c3aed; } #view_briefing .bf-no.n5 { background: #db2777; }
+    #view_briefing .bf-no.n4 { background: #7c3aed; }
     /* 요약 칸 5개 */
     #view_briefing .bf-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     #view_briefing .bf-kpi { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--bf-card); border: 1px solid var(--bf-line); border-radius: 14px; padding: 12px 16px 13px; box-shadow: var(--bf-shadow); position: relative; overflow: hidden; transition: transform .12s ease, border-color .12s ease; }
@@ -6574,10 +6574,8 @@
     #view_briefing .bf-legend-sum { color: var(--bf-ink); }
     #view_briefing .bf-empty { color: var(--bf-faint); }
     /* 오늘 배치: 1 주입 · 2 추출 / 3 보틀 · 4 원두 / 5 냉장 */
-    #view_briefing .bf-grid5 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "vol" "equip" "bottle" "cold" "trend" !important; align-items: stretch; }
-    #view_briefing .bf-a-trend { grid-area: trend; }
-    @media (min-width: 1100px) { #view_briefing .bf-grid5 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "vol equip" "bottle cold" "trend trend" !important; } }
-    @media (min-width: 1600px) { #view_briefing .bf-grid5 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) !important; grid-template-areas: "vol equip bottle" "trend trend cold" !important; } }
+    #view_briefing .bf-grid5 { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "vol" "equip" "bottle" "cold" !important; align-items: stretch; }
+    @media (min-width: 1100px) { #view_briefing .bf-grid5 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-areas: "vol equip" "bottle cold" !important; } }
     /* 보틀 게이지 */
     #view_briefing .bf-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     #view_briefing .bf-gauge { display: flex; flex-direction: column; align-items: center; gap: 3px; background: var(--bf-soft); border: 1px solid var(--bf-line); border-radius: 12px; padding: 8px 8px 10px; min-width: 0; }
@@ -6587,10 +6585,6 @@
     /* 도넛 범례 상태 · 추이 범례 */
     #view_briefing .bf-pie-n span.bad { color: var(--bf-bad-tx); font-weight: 900; }
     #view_briefing .bf-a-vol .bf-pie { width: 44%; max-width: 250px; }
-    #view_briefing .bf-trend-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px; }
-    #view_briefing .bf-tr-item { display: inline-flex; align-items: baseline; gap: 7px; font-size: 14.5px; color: var(--bf-ink); }
-    #view_briefing .bf-tr-item i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; align-self: center; }
-    #view_briefing .bf-tr-item b { font-weight: 900; } #view_briefing .bf-tr-item em { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--bf-muted); }
     @media (max-width: 1100px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } #view_briefing .bf-card { padding: 12px 14px 14px; } #view_briefing .bf-ct small { display: none; } }
     /* 원형 그래프 · 범례 */
@@ -7302,7 +7296,6 @@
         <section class="bf-card bf-c bf-a-equip" id="bfCardExtract"><header class="bf-ch"><span class="bf-no n2">2</span><div class="bf-ct"><h3>오늘 추출 일정</h3><small>장비별 원두 투입량 (kg)</small></div><div class="bf-cm" id="bfMetaExtract"></div></header><div id="bfEquipChart"></div></section>
         <section class="bf-card bf-c bf-a-bottle" id="bfCardBottle"><header class="bf-ch"><span class="bf-no n3">3</span><div class="bf-ct"><h3>보틀 재고</h3><small>오늘 주입 후 남는 양 · 점선은 안전재고</small></div><div class="bf-cm" id="bfMetaBottle"></div></header><div id="bfBottleChart"></div></section>
         <section class="bf-card bf-c bf-a-cold" id="bfCardCold"><header class="bf-ch"><span class="bf-no n4">4</span><div class="bf-ct"><h3>냉장창고 재고</h3><small>제품 · 용량별 (개)</small></div><div class="bf-cm" id="bfMetaCold"></div></header><div id="bfColdChart"></div></section>
-        <section class="bf-card bf-c bf-a-trend" id="bfCardTrend"><header class="bf-ch"><span class="bf-no n5">5</span><div class="bf-ct"><h3>최근 많이 생산한 품목 TOP 3</h3><small>주별 원두 투입량 (kg) · 최근 8주</small></div><div class="bf-cm" id="bfMetaTrend"></div></header><div id="bfTrendChart"></div></section>
       </div>
       </div>
       <div class="bf-pane" id="bfPaneWeek" style="display:none;">
@@ -17776,7 +17769,7 @@ ${overLabels.join(', ')}
       const cached = loadCache(cacheKey);
       if (cached) renderBriefing(cached, true);
       setSyncStatus('loading', '브리핑 불러오는 중...');
-      const need = Array.from(new Set([0, 28, 56].map(n => addDaysStr(today, -n).slice(0, 7))));   // v7.14.0 최근 8주 TOP 3 그래프용
+      const need = [today.slice(0, 7)];
       const jobs = need.map(ym => apiGet({ action: 'month', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) }).then(r => ({ kind: 'month', ym, r })));
       jobs.push(apiGet({ action: 'filling', date: today }).then(r => ({ kind: 'filling', r })));
       jobs.push(apiGet({ action: 'cold', force: '0' }).then(r => ({ kind: 'cold', r })));
@@ -17891,7 +17884,7 @@ ${overLabels.join(', ')}
       return `<svg class="bf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="보틀 재고와 오늘 사용량">${out}</svg>`
         + `<div class="bf-legend"><span><i style="background:#475569"></i>${useLabel === '오늘 사용' ? '오늘 주입에 사용' : '일정에 사용 예정'}</span><span><i style="background:#475569;opacity:.3"></i>남는 재고</span><span><i class="dash vert"></i>안전재고</span></div>`;
     }
-    /* ===== v7.14.0 브리핑 그래프: 주입 도넛 · 보틀 게이지 · 냉장 누적 막대 · TOP 3 추이 ===== */
+    /* ===== v7.14.0 브리핑 그래프: 주입 도넛 · 보틀 게이지 · 냉장 누적 막대 ===== */
     function bfKg(v) { const r = Math.round((Number(v) || 0) * 10) / 10; return r.toLocaleString(undefined, { maximumFractionDigits: 1 }); }
     function bfDonutArcs(parts, R, r0, cx, cy) {
       const sum = parts.reduce((a, p) => a + p.v, 0) || 1;
@@ -17963,52 +17956,6 @@ ${overLabels.join(', ')}
       const used = order.filter(k => all.some(r => r.v[k]));
       return `<svg class="bf-svg" viewBox="0 0 ${W} ${all.length * rowH + 8}" role="img" aria-label="냉장창고 제품별 재고">${out}</svg>`
         + `<div class="bf-legend">${used.map(k => `<span><i style="background:${BF_VOL_COLOR[k]}"></i>${k}</span>`).join('')}${more ? `<span class="bf-legend-sum">외 ${more}개 제품</span>` : ''}</div>`;
-    }
-    /* 5 최근 8주 주별 원두 투입량 상위 3개 제품 */
-    function bfTrendTop3(days, today) {
-      const monOf = ds => { const d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-      const thisMon = monOf(today);
-      const weeks = []; for (let i = 7; i >= 0; i--) weeks.push(addDaysStr(thisMon, -7 * i));
-      const first = weeks[0];
-      const per = {};
-      Object.keys(days).forEach(ds => {
-        if (ds < first || ds > today) return;
-        const wi = weeks.indexOf(monOf(ds));
-        if (wi < 0) return;
-        bfEntryLines(days[ds]).forEach(l => {
-          if (!(l.kg > 0)) return;
-          const nm = stripVolSuffixFromProduct(l.name) || l.name;
-          const p = per[nm] = per[nm] || { name: nm, total: 0, w: weeks.map(() => 0) };
-          p.total += l.kg; p.w[wi] += l.kg;
-        });
-      });
-      const top = Object.values(per).sort((a, b) => b.total - a.total).slice(0, 3);
-      return { weeks, top };
-    }
-    const BF_TREND_COLORS = ['#2563eb', '#ea580c', '#059669'];
-    function bfSvgTrend(t, boxW) {
-      if (!t.top.length) return '<div class="bf-empty">최근 8주 동안 원두량(kg)이 적힌 추출 일정이 없습니다.</div>';
-      /* 카드 실제 폭으로 그려 넓은 화면에서도 글자가 커지지 않게 (높이 고정) */
-      const W = Math.max(340, Math.min(1400, Math.round(boxW || 640))), H = W < 520 ? 220 : 260, L = 42, Rm = 34, T = 14, B = 32, pw = W - L - Rm, ph = H - T - B;
-      const max = Math.max(...t.top.flatMap(p => p.w), 1);
-      const step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
-      const sx = i => L + (pw * i) / (t.weeks.length - 1), sy = v => T + ph - (v / nice) * ph;
-      let grid = '';
-      for (let g = 0; g <= 4; g++) { const v = nice * g / 4, y = sy(v); grid += `<line x1="${L}" x2="${W - Rm}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8f0"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="#94a3b8">${bfKg(v)}</text>`; }
-      const xl = t.weeks.map((w, i) => `<text x="${sx(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#64748b">${i === t.weeks.length - 1 ? '이번 주' : (W < 520 && (t.weeks.length - 1 - i) % 2) ? '' : `${Number(w.slice(5, 7))}/${Number(w.slice(8))}`}</text>`).join('');
-      const lines = t.top.map((p, k) => {
-        const c = BF_TREND_COLORS[k], pts = p.w.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`);
-        const area = `<path d="M${sx(0).toFixed(1)},${sy(0).toFixed(1)} L${pts.join(' L')} L${sx(p.w.length - 1).toFixed(1)},${sy(0).toFixed(1)} Z" fill="${c}" fill-opacity="${k === 0 ? 0.1 : 0.05}"/>`;
-        const dots = p.w.map((v, i) => `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v).toFixed(1)}" r="${i === p.w.length - 1 ? 5 : 3.5}" fill="${c}" stroke="#fff" stroke-width="1.5"><title>${escapeHtml(p.name)} ${bfKg(v)}kg</title></circle>`).join('');
-        /* 이번 주는 아직 진행 중이라 마지막 구간은 점선 */
-        return area + `<polyline points="${pts.slice(0, -1).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts.slice(-2).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>` + dots;
-      }).join('');
-      const legend = t.top.map((p, k) => {
-        const last = p.w[p.w.length - 1], prev = p.w[p.w.length - 2];
-        const diff = prev > 0 ? Math.round((last - prev) / prev * 100) : null;
-        return `<span class="bf-tr-item"><i style="background:${BF_TREND_COLORS[k]}"></i><b>${k + 1}. ${escapeHtml(p.name)}</b><em>8주 ${bfKg(p.total)}kg${diff !== null ? ` · 지난주 대비 ${diff >= 0 ? '▲' : '▼'}${Math.abs(diff)}%` : ''}</em></span>`;
-      }).join('');
-      return `<svg class="bf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 8주 많이 생산한 품목 3가지 추이">${grid}${xl}${lines}</svg><div class="bf-trend-legend">${legend}</div>`;
     }
     const BF_PIE_COLORS = ['#2563eb', '#ea580c', '#059669', '#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#4f46e5', '#65a30d', '#94a3b8'];
     function bfSvgCold(lots) {
@@ -18123,10 +18070,6 @@ ${overLabels.join(', ')}
       document.getElementById('bfVolChart').innerHTML = bfSvgVolDonut(totals, bottles);
       document.getElementById('bfBottleChart').innerHTML = bfSvgBottleGauge(bRows);
       document.getElementById('bfColdChart').innerHTML = bfSvgColdStack(lots);
-      const trend = bfTrendTop3(d.days || {}, today);
-      const trEl = document.getElementById('bfTrendChart');
-      trEl.innerHTML = bfSvgTrend(trend, trEl.clientWidth);
-      meta('bfMetaTrend', trend.top.length ? `${escapeHtml(trend.top[0].name)} <b>${bfKg(trend.top[0].total)}</b>kg` : '');
       if (!isCached) setSyncStatus('ok', `브리핑 갱신 ${formatTime12(new Date())}`);
     }
     document.getElementById('calModalBackdrop').addEventListener('input', e => { if (e.target && e.target.classList) e.target.classList.remove('cal-missing'); });

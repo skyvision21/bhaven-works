@@ -34,8 +34,6 @@ test('오늘 브리핑: 제목·특이사항·추출 원두 합계·주입 합�
   await expect(page.locator('#bfVolChart svg.bf-pie')).toHaveCount(1);       // 주입 도넛
   await expect(page.locator('#bfVolChart .bf-pie-legend')).toContainText('부족 −30');   // 500ml 주입 480 > 지시 450
   await expect(page.locator('#bfBottleChart .bf-gauge')).toHaveCount(2);     // 보틀 게이지
-  await expect(page.locator('#bfTrendChart polyline')).toHaveCount(6);       // TOP 3 추이 선 (실선 + 이번 주 점선)
-  await expect(page.locator('#bfTrendChart .bf-trend-legend')).toContainText('1. 빈브 블랙');
   await expect(page.locator('#bfAlerts')).toContainText('500ml 보틀 재고 부족 −180');
   await expect(page.locator('#bfColdChart svg')).toContainText('하우스 블렌드');   // 냉장 누적 막대
   await expect(page.locator('#bfColdChart svg')).toContainText('디카페인');
@@ -73,22 +71,4 @@ test('오늘/주간 전환은 기억되고, 브리핑도 다크 설정을 따른
   await expect(page.locator('body')).not.toHaveClass(/theme-light/);
   await page.evaluate(() => switchMode('calendar'));
   await expect(page.locator('body')).toHaveClass(/theme-light/);
-});
-
-test('오늘 브리핑 TOP 3 추이: 최근 8주 주별 원두량으로 상위 3개 제품, 지난주 대비, 다크에서도 보인다', async ({ page, app }) => {
-  seed(app.gas);
-  await open(page, app, 'today');
-  await page.evaluate(() => { cfg.theme = 'dark'; applyTheme('dark'); });
-  const lg = page.locator('#bfTrendChart .bf-trend-legend .bf-tr-item');
-  await expect(lg).toHaveCount(3);
-  await expect(lg.nth(0)).toContainText('빈브 블랙');          // 매일 60kg
-  await expect(lg.nth(1)).toContainText('하우스 블렌드');      // 매일 24kg
-  await expect(lg.nth(2)).toContainText('디카페인');           // 매일 10kg
-  await expect(page.locator('#bfMetaTrend')).toContainText('빈브 블랙');
-  await expect(page.locator('#bfTrendChart svg')).toContainText('이번 주');
-  await expect(page.locator('body')).not.toHaveClass(/theme-light/);
-  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('bfCardTrend')).backgroundColor);
-  expect(bg).toBe('rgb(19, 28, 46)');
-  await page.locator('#bfKpis .bf-kpi').nth(3).click();
-  expect(app.errors).toEqual([]);
 });
