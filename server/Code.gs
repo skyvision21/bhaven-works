@@ -108,7 +108,7 @@ const COLD_LEDGER_HEADERS = [
 ];
 
 const COLD_COFFEE_HEADERS = [
-  '커피종류', '500ml입수', '1L입수', '2L입수', '소비기한(일)', '기본구역', '비고'
+  '커피종류', '500ml입수', '1L입수', '2L입수', '소비기한(일)', '기본구역', '비고', '쓰는 원두'
 ];
 
 const COLD_CUSTOMER_HEADERS = [
@@ -1249,12 +1249,18 @@ function getOrCreateColdCoffeeSheet_() {
       .setHorizontalAlignment('center').setVerticalAlignment('middle');
     sheet.setRowHeight(1, 30);
     sheet.setFrozenRows(1);
-    const widths = [180, 82, 82, 82, 92, 90, 200];
+    const widths = [180, 82, 82, 82, 92, 90, 200, 140];
     widths.forEach((w, idx) => sheet.setColumnWidth(idx + 1, w));
     sheet.getRange(2, 1, 1, COLD_COFFEE_HEADERS.length).setValues([
-      ['*기본*', 20, 12, 6, 90, 'A-1', '모든 커피 공통 기본 입수량·소비기한']
+      ['*기본*', 20, 12, 6, 90, 'A-1', '모든 커피 공통 기본 입수량·소비기한', '']
     ]);
     if (sheet.getMaxRows() > 100) sheet.deleteRows(101, sheet.getMaxRows() - 100);
+  }
+  /* v4.14.0 '쓰는 원두' 열이 없던 시트에는 제목만 채움 */
+  const lastCol = COLD_COFFEE_HEADERS.length;
+  if (String(sheet.getRange(1, lastCol).getValue() || '') !== COLD_COFFEE_HEADERS[lastCol - 1]) {
+    sheet.getRange(1, lastCol).setValue(COLD_COFFEE_HEADERS[lastCol - 1])
+      .setBackground('#155e75').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
   }
   return sheet;
 }
@@ -1329,7 +1335,8 @@ function getColdState_(forceRefresh) {
       box2000: Math.max(1, Number(r[3]) || 6),
       shelfDays: Math.max(1, Number(r[4]) || DEFAULT_SHELF_DAYS),
       defaultLocation: String(r[5] || '').trim() || 'A-1',
-      memo: String(r[6] || '').trim()
+      memo: String(r[6] || '').trim(),
+      bean: String(r[7] || '').trim()
     };
     coffees.push(item);
     if (name !== '*기본*') coffeeNameSet.add(name);
@@ -1585,7 +1592,7 @@ function ensureColdCoffeeRegistered_(product, shelfDays, defaultLoc) {
   const nextRow = Math.max(lastRow + 1, 2);
   ensureRows_(sheet, nextRow);
   sheet.getRange(nextRow, 1, 1, COLD_COFFEE_HEADERS.length).setValues([safeRow_([
-    product, 20, 12, 6, Math.max(1, Number(shelfDays) || DEFAULT_SHELF_DAYS), defaultLoc || 'A-1', '자동등록'
+    product, 20, 12, 6, Math.max(1, Number(shelfDays) || DEFAULT_SHELF_DAYS), defaultLoc || 'A-1', '자동등록', ''
   ])]);
 }
 
@@ -1834,7 +1841,7 @@ function saveColdCoffeeMaster_(payload) {
       Math.max(1, Number(payload.shelfDays) || DEFAULT_SHELF_DAYS),
       String(payload.defaultLocation || '').trim() || 'A-1',
       String(payload.memo || '').trim()
-    ]);
+    ].concat(payload.bean === undefined ? [] : [cleanBeanText_(payload.bean, 60)]));   // 예전 앱은 '쓰는 원두' 열을 건드리지 않음
     const sheet = getOrCreateColdCoffeeSheet_();
     const lastRow = sheet.getLastRow();
     if (lastRow >= 2) {
@@ -2565,23 +2572,67 @@ function genBeanId_(prefix) {
   return (prefix || 'BN') + '-' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMddHHmmss') + '-' + Utilities.getUuid().slice(0, 6);
 }
 
-/* 등록 제품(냉장_커피마스터) 이름 목록: 표시용 이름, 겹치면 하나만 */
-function registeredBeanProducts_() {
+/* v4.14.0 제품 → 쓰는 원두 연결 (냉장_커피마스터 '쓰는 원두' 열)
+   같은 제품이라도 주입용기(500ml·1L…)마다 다른 원두를 쓸 수 있음. 비우면 제품 이름 = 원두 이름 */
+const BEAN_CT_LIST_ = ['500ml', '1L', '2L', '캔', '기타보틀', '공통'];
+function beanCtOf_(raw, memo) {
+  const m = String(raw || '').match(/^\[(500ml|1L|2L|캔|기타보틀|공통)\]/i);
+  if (m) return BEAN_CT_LIST_.find(x => x.toLowerCase() === m[1].toLowerCase());
+  const mm = String(memo || '').match(/\[용기:([^\]]+)\]/);
+  if (mm && BEAN_CT_LIST_.indexOf(mm[1].trim()) >= 0) return mm[1].trim();
+  const t = String(raw || '').match(/\s(500ml|1000ml|2000ml|1l|2l|캔)$/i);
+  if (t) return beanVolKey_(t[1]);
+  return '공통';
+}
+/* 스케줄 용량 칸 → 주입용기 (만든 기타보틀 종류 이름 등 나머지는 기타보틀) */
+function beanVolKey_(vol) {
+  const v = String(vol || '').toLowerCase().replace(/\s+/g, '');
+  if (!v) return '';
+  if (v === '500ml' || v === '500') return '500ml';
+  if (v === '1l' || v === '1000ml' || v === '1000') return '1L';
+  if (v === '2l' || v === '2000ml' || v === '2000') return '2L';
+  if (v.indexOf('캔') >= 0 || v === 'can') return '캔';
+  return '기타보틀';
+}
+function readBeanLinks_() {
   const sheet = getOrCreateColdCoffeeSheet_();
   const last = sheet.getLastRow();
-  if (last < 2) return [];
+  const byPkey = {};   // 제품키 → { 용기: 원두 이름 }
+  const beans = [];
   const seen = {};
-  const out = [];
-  sheet.getRange(2, 1, last - 1, 1).getValues().forEach(r => {
-    const raw = String(r[0] || '').trim();
-    if (!raw || raw === '*기본*') return;
-    const disp = beanDisplayName_(raw);
-    const k = beanProductKey_(disp);
-    if (!k || seen[k]) return;
-    seen[k] = true;
-    out.push(disp);
-  });
-  return out.sort((a, b) => a.localeCompare(b, 'ko'));
+  if (last >= 2) {
+    sheet.getRange(2, 1, last - 1, COLD_COFFEE_HEADERS.length).getValues().forEach(r => {
+      const raw = String(r[0] || '').trim();
+      if (!raw || raw === '*기본*') return;
+      const pkey = beanProductKey_(raw);
+      if (!pkey) return;
+      const bean = cleanBeanText_(r[7], 60) || beanDisplayName_(raw);
+      const ct = beanCtOf_(raw, r[6]);
+      if (!byPkey[pkey]) byPkey[pkey] = {};
+      if (!byPkey[pkey][ct]) byPkey[pkey][ct] = bean;
+      const bk = beanProductKey_(bean);
+      if (bk && !seen[bk]) { seen[bk] = true; beans.push(bean); }
+    });
+  }
+  return { byPkey: byPkey, beans: beans.sort((a, b) => a.localeCompare(b, 'ko')) };
+}
+/* 스케줄 원두 줄 이름 + 그 칸 용량 → 쓰는 원두 이름 */
+function resolveBeanName_(lineName, vol, links) {
+  const pkey = beanProductKey_(lineName);
+  const m = links && links.byPkey[pkey];
+  if (!m) return beanDisplayName_(lineName);
+  const pre = String(lineName || '').match(/^\[(500ml|1L|2L|캔|기타보틀|공통)\]/i);
+  const ct = beanVolKey_(vol) || (pre ? beanCtOf_(lineName, '') : '');
+  if (ct && m[ct]) return m[ct];
+  if (m['공통']) return m['공통'];
+  const all = Object.keys(m).map(k => m[k]);
+  const uniq = all.filter((b, i) => all.findIndex(x => beanProductKey_(x) === beanProductKey_(b)) === i);
+  return uniq.length === 1 ? uniq[0] : beanDisplayName_(lineName);
+}
+
+/* 원두 목록 (입고 등록에서 고르는 이름): 제품마다 연결한 원두, 겹치면 하나만 */
+function registeredBeanProducts_() {
+  return readBeanLinks_().beans;
 }
 
 function readBeanLedger_(sheet) {
@@ -2660,8 +2711,9 @@ function beanLotOrder_(a, b) {
 }
 
 /* 오늘부터 7일 동안 스케줄에 잡힌 원두량 (제품 키별 합계) */
-function beanPlannedByKey_(todayStr) {
+function beanPlannedByKey_(todayStr, links) {
   const out = {};
+  links = links || readBeanLinks_();
   const tz = getSheetTz_();
   const endStr = shiftDateStr_(todayStr, BEAN_PLAN_DAYS - 1);
   const months = {};
@@ -2680,12 +2732,13 @@ function beanPlannedByKey_(todayStr) {
       const whDone = parseCsvList_(row[COL.WH_DONE - 1]);   // 이미 투입 완료한 원두는 재고에서 빠졌으므로 소요량에서 제외
       EQUIPMENT_DEFS.forEach(def => {
         if (whDone.indexOf('bean_' + def.short) >= 0) return;
-        const bean = parseSlotCell_(row[def.colIdx]).bean;
-        String(bean || '').split(/\r?\n/).forEach(line => {
+        const slot = parseSlotCell_(row[def.colIdx]);
+        String(slot.bean || '').split(/\r?\n/).forEach(line => {
           const p = parseBeanLine_(line);
           if (!p || !p.kg) return;
-          const key = beanProductKey_(p.name);
-          if (!out[key]) out[key] = { name: beanDisplayName_(p.name), kg: 0 };
+          const bn = resolveBeanName_(p.name, slot.vol, links);
+          const key = beanProductKey_(bn);
+          if (!out[key]) out[key] = { name: bn, kg: 0 };
           out[key].kg = roundKg_(out[key].kg + p.kg);
         });
       });
@@ -2702,8 +2755,9 @@ function getBeanState_(forceRefresh) {
   const todayStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
   const ledger = readBeanLedger_(getOrCreateBeanSheet_());
   const built = buildBeanLots_(ledger);
-  const planned = beanPlannedByKey_(todayStr);
-  const registered = registeredBeanProducts_();
+  const links = readBeanLinks_();
+  const planned = beanPlannedByKey_(todayStr, links);
+  const registered = links.beans;
 
   const prodMap = {};
   const ensure = (name) => {
@@ -2774,7 +2828,7 @@ function requireRegisteredProduct_(name) {
   const key = beanProductKey_(disp);
   if (!key) throw new Error('제품을 골라 주세요.');
   const hit = registeredBeanProducts_().find(n => beanProductKey_(n) === key);
-  if (!hit) throw new Error('등록된 제품만 고를 수 있습니다: ' + disp + ' (냉장창고 > 커피 마스터에 먼저 등록)');
+  if (!hit) throw new Error('등록된 원두만 고를 수 있습니다: ' + disp + ' (제품 · 거래처 기준 관리에 먼저 등록)');
   return hit;
 }
 
@@ -2891,14 +2945,15 @@ function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
   if (done) {
     if (net < -0.0005) return { already: true, changes: [], warnings: [] };   // 이미 차감됨 (같은 요청이 두 번 와도 한 번만)
     const hit = findRowByDate_(extractDate);
-    const bean = hit.row ? parseSlotCell_(hit.row[def.colIdx]).bean : '';
-    const lines = String(bean || '').split(/\r?\n/).map(parseBeanLine_).filter(Boolean);
+    const slot = hit.row ? parseSlotCell_(hit.row[def.colIdx]) : { bean: '', vol: '' };
+    const lines = String(slot.bean || '').split(/\r?\n/).map(parseBeanLine_).filter(Boolean);
     if (!lines.length) return { changes: [], warnings: [] };
     const built = buildBeanLots_(ledger);
+    const links = readBeanLinks_();
     lines.forEach(ln => {
       if (!ln.kg) { warnings.push(`${ln.name}: 스케줄에 원두량(kg)이 없어 재고에서 빼지 않았습니다.`); return; }
-      const pkey = beanProductKey_(ln.name);
-      const product = beanDisplayName_(ln.name);
+      const product = resolveBeanName_(ln.name, slot.vol, links);   // 제품+용량 → 쓰는 원두
+      const pkey = beanProductKey_(product);
       const lots = Object.keys(built.lots).map(id => built.lots[id])
         .filter(l => l.key === pkey && l.leftKg > 0.0005).sort(beanLotOrder_);
       let need = ln.kg;
@@ -2971,7 +3026,23 @@ function beanWarehouseInfo_(extractDate) {
       const arr = Object.keys(used[k]).map(x => used[k][x]).filter(x => x.kg < -0.0005);
       if (arr.length) usedList[k] = arr;
     });
-    return { started: st.started, stock: stock, used: usedList };
+    /* 그날 칸별 원두 줄 → 쓰는 원두 (일반창고 카드를 원두별로 묶을 때 씀) */
+    const slotBean = {};
+    const hit = findRowByDate_(extractDate);
+    if (hit.row) {
+      const links = readBeanLinks_();
+      EQUIPMENT_DEFS.forEach(def => {
+        const slot = parseSlotCell_(hit.row[def.colIdx]);
+        String(slot.bean || '').split(/\r?\n/).forEach(line => {
+          const p = parseBeanLine_(line);
+          if (!p || !p.name) return;
+          const k = 'bean_' + def.short;
+          if (!slotBean[k]) slotBean[k] = {};
+          slotBean[k][p.name.replace(/\s+/g, '').toLowerCase()] = resolveBeanName_(p.name, slot.vol, links);
+        });
+      });
+    }
+    return { started: st.started, stock: stock, used: usedList, slotBean: slotBean };
   } catch (e) {
     return null;
   }

@@ -3547,6 +3547,7 @@
     .cm-vol-2L      { background: #f3e8ff; color: #6d28d9; border: 1px solid #d8b4fe; }
     .cm-vol-캔      { background: #d1fae5; color: #047857; border: 1px solid #6ee7b7; }
     .cm-vol-기타보틀 { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .cm-bean-sub { font-size: 12px; color: #92400e; margin-top: 2px; }
     .cm-vol-공통    { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; }
 
 
@@ -7862,7 +7863,7 @@
                 <div class="qc-head-right"><span class="bn-muted">입고 1번 = 묶음 1개</span></div>
               </div>
               <div class="inv-form-grid bn-form">
-                <div class="qc-field bn-wide"><label>제품 (등록 제품만 선택)</label><select id="bn_product" class="qc-select" onchange="onBeanProductPick()"></select></div>
+                <div class="qc-field bn-wide"><label>원두 (제품 기준의 쓰는 원두에서 선택)</label><select id="bn_product" class="qc-select" onchange="onBeanProductPick()"></select></div>
                 <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw" role="group" aria-label="입고 구분"><button type="button" class="on" data-bn-kind="입고" onclick="setBeanInboundKind('입고')">📦 택배 입고</button><button type="button" data-bn-kind="기초재고" onclick="setBeanInboundKind('기초재고')">⚖ 기초 재고 (실사)</button></div><div class="bn-muted" id="bnKindHint">의뢰처에서 택배로 받은 원두</div></div>
                 <div class="qc-field"><label id="bnInDateLbl">입고일</label><input type="date" id="bn_inDate" class="qc-input"></div>
                 <div class="qc-field"><label>로스팅일 (묶음 구분)</label><input type="date" id="bn_roastDate" class="qc-input"></div>
@@ -8578,6 +8579,7 @@
                 </select>
               </div>
               <div class="field-row"><label>제품명</label><input type="text" id="cm_name" placeholder="순수 제품명"></div>
+              <div class="field-row"><label>쓰는 원두 <small style="font-weight:700;color:#64748b;">(비우면 제품명)</small></label><input type="text" id="cm_bean" list="cmBeanList" maxlength="60" placeholder="예: 디카 A"><datalist id="cmBeanList"></datalist></div>
               <div class="field-row"><label>입수량 (개/박스)</label><input type="number" id="cm_perBox" min="1" value="24"></div>
               <div class="field-row"><label>소비기한 (일)</label><input type="number" id="cm_shelfDays" min="1" value="90"></div>
             </div>
@@ -8607,7 +8609,7 @@
           <div class="cm-filter-pills" id="cm_containerFilterPills"></div>
           <div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px;">
             <table class="cold-master-table">
-              <thead><tr><th>주입용기</th><th>제품명</th><th>입수량</th><th>소비기한</th><th>관리</th></tr></thead>
+              <thead><tr><th>주입용기</th><th>제품명 · 쓰는 원두</th><th>입수량</th><th>소비기한</th><th>관리</th></tr></thead>
               <tbody id="coldCoffeeTbody"></tbody>
             </table>
           </div>
@@ -12632,11 +12634,21 @@ var qrcode = function() {
             name = line.replace(wm[0], ' ').replace(/\s+/g, ' ').replace(/^[-/:\s]+|[-/:\s]+$/g, '').trim();
           }
           if (!name) name = line;
+          /* v7.13.0 제품 기준의 '쓰는 원두'로 묶음 (같은 제품이라도 용기마다 다른 원두일 수 있음) */
+          const sb = data.beanInfo && data.beanInfo.slotBean && data.beanInfo.slotBean[bKey];
+          const mapped = sb && sb[name.replace(/\s+/g, '').toLowerCase()];
+          const prodName = name;
+          if (mapped) name = mapped;
           const normKey = name.replace(/\s+/g, '').toLowerCase();
           if (!beanSumMap[normKey]) {
-            beanSumMap[normKey] = { name, kg: 0, count: 0, doneCount: 0, hasKg: false, jobKeys: [], eqLabels: [] };
+            beanSumMap[normKey] = { name, kg: 0, count: 0, doneCount: 0, hasKg: false, jobKeys: [], eqLabels: [], prods: [] };
           }
           const rec = beanSumMap[normKey];
+          if (mapped && prodName.replace(/\s+/g, '') !== name.replace(/\s+/g, '')) {
+            const vol = (String(j.text || '').match(/\(([^()]*)\)\s*$/) || [])[1];
+            const pl = prodName + (vol ? ' ' + vol.split(' ')[0] : '');
+            if (!rec.prods.includes(pl)) rec.prods.push(pl);
+          }
           rec.count += 1;
           if (isDone) rec.doneCount += 1;
           if (!rec.jobKeys.includes(bKey)) rec.jobKeys.push(bKey);
@@ -12662,7 +12674,7 @@ var qrcode = function() {
           if (allDone) doneTypeCnt++;
           const qtyDisp = item.hasKg ? fmtKg(item.kg) : `${item.count}건`;
           const eqInfo = item.eqLabels.join(' · ');
-          const metaDisp = `${eqInfo} (${item.count}배치)`;
+          const metaDisp = (item.prods && item.prods.length ? item.prods.join(' · ') + ' — ' : '') + `${eqInfo} (${item.count}배치)`;
           return `<button type="button" class="bean-sum-row ${allDone ? 'all-done' : ''}" data-wh-keys="${escapeHtml(JSON.stringify(item.jobKeys))}" title="터치 시 해당 원두 투입 완료 체크">
             <div class="bean-sum-left">
               <div class="bean-sum-name">${escapeHtml(item.name)}</div>
@@ -16438,6 +16450,12 @@ ${overLabels.join(', ')}
         ? enriched.filter(c => c._meta.containerType === coldMasterContainerFilter)
         : enriched;
 
+      const beanDl = document.getElementById('cmBeanList');
+      if (beanDl) {
+        const bn = Array.from(new Set((coldData && coldData.coffees || []).filter(c => c.name !== '*기본*')
+          .map(c => c.bean || stripCoffeeMasterName(c.name)).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
+        beanDl.innerHTML = bn.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      }
       const tbody = document.getElementById('coldCoffeeTbody');
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:16px;">해당 주입용기에 등록된 제품 기준이 없습니다.</td></tr>';
@@ -16445,9 +16463,10 @@ ${overLabels.join(', ')}
         const rowHtml = (c) => {
           const m = c._meta;
           const memoSub = m.cleanMemo ? `<div style="font-size:11.5px;color:#64748b;margin-top:2px;">${escapeHtml(m.cleanMemo)}</div>` : '';
+          const beanSub = c.bean ? `<div class="cm-bean-sub">☕ 원두: <b>${escapeHtml(c.bean)}</b></div>` : '';
           return `<tr>
             <td><span class="cm-vol-tag cm-vol-${escapeHtml(m.containerType)}">${escapeHtml(m.containerType)}</span></td>
-            <td><b>${escapeHtml(m.displayName)}</b>${memoSub}</td>
+            <td><b>${escapeHtml(m.displayName)}</b>${beanSub}${memoSub}</td>
             <td style="white-space:nowrap;"><b>${m.perBox}입</b></td>
             <td>${m.shelfDays}일</td>
             <td style="white-space:nowrap;">
@@ -16526,6 +16545,8 @@ ${overLabels.join(', ')}
       if (hint) hint.textContent = '';
       if (cancelBtn) cancelBtn.style.display = 'none';
       if (saveBtn) saveBtn.textContent = '제품 기준 저장';
+      const beanEl = document.getElementById('cm_bean');
+      if (beanEl) beanEl.value = '';
     }
 
     function editColdCoffee(rowIndex) {
@@ -16539,6 +16560,7 @@ ${overLabels.join(', ')}
       document.getElementById('cm_perBox').value = m.perBox;
       document.getElementById('cm_shelfDays').value = m.shelfDays;
       document.getElementById('cm_memo').value = m.cleanMemo;
+      document.getElementById('cm_bean').value = c.bean || '';
       const hint = document.getElementById('cm_editModeHint');
       const cancelBtn = document.getElementById('cm_cancelEditBtn');
       const saveBtn = document.getElementById('cm_saveCoffeeBtn');
@@ -16562,7 +16584,8 @@ ${overLabels.join(', ')}
         boxCan: perBox,
         shelfDays: Math.max(1, Number(document.getElementById('cm_shelfDays').value) || 90),
         defaultLocation: '가용',
-        memo: buildCoffeeMasterMemo(cleanMemo, containerType, perBox)
+        memo: buildCoffeeMasterMemo(cleanMemo, containerType, perBox),
+        bean: (document.getElementById('cm_bean').value || '').trim()
       };
       const prevRowIdx = editingCoffeeRowIndex;
       const prevOrigName = editingCoffeeOrigName;
@@ -20581,7 +20604,7 @@ ${overLabels.join(', ')}
       if (sel.dataset.key === key) return;
       const prev = sel.value;
       sel.dataset.key = key;
-      sel.innerHTML = '<option value="">제품 선택</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      sel.innerHTML = '<option value="">원두 선택</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
       if (names.includes(prev)) sel.value = prev;
       const hf = document.getElementById('beanHistFilter');
       if (hf) {
@@ -20640,7 +20663,7 @@ ${overLabels.join(', ')}
       const v = id => String((document.getElementById(id) || {}).value || '').trim();
       const product = v('bn_product');
       const kg = Number(v('bn_kg'));
-      if (!product) { showToast('제품을 골라 주세요.'); return; }
+      if (!product) { showToast('원두를 골라 주세요.'); return; }
       if (!(kg > 0)) { showToast('입고량(kg)을 입력해 주세요.'); return; }
       const btn = document.getElementById('bnSaveBtn');
       if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }

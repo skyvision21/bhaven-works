@@ -69,7 +69,7 @@ test('서버: 재고보다 많이 쓰면 부족분으로 남고(마이너스), �
 
   const bad = gas.post({ action: 'beanInbound', payload: { product: '없는 원두', kg: 5 } });
   expect(bad.ok).toBe(false);
-  expect(bad.error).toContain('등록된 제품만');
+  expect(bad.error).toContain('등록된 원두만');
 });
 
 test('재고 > 원두: 묶음 카드와 7일 소요량이 보이고, 입고 등록·실사 조정이 기록에 남는다', async ({ page, app }) => {
