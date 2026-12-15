@@ -63,3 +63,19 @@ test('입력: 용량 없으면 저장 안 함, 저장 시 용량·배수 전송,
   await page.locator('#qcHistoryTbody tr.qc-row').first().locator('td').nth(2).click();
   await expect(page.locator('#qc_vol')).not.toHaveValue('');
 });
+
+test('제품별 카드: 같은 날 여러 장비에서 잰 같은 제품·용량은 평균을 함께 보여 준다', async ({ page, app }) => {
+  const t = todayStr(0);
+  app.gas.post({ action: 'saveQuality', payload: { mfgDate: t, product: '하우스 블렌드', equip: '대형 1호기', vol: '1L', ratio: '3', brix: 4.0, tds: 3.6, ph: 5.0, temp: 20 } });
+  app.gas.post({ action: 'saveQuality', payload: { mfgDate: t, product: '하우스 블렌드', equip: '대형 2호기', vol: '1L', ratio: '3', brix: 4.4, tds: 3.8, ph: 5.2, temp: 20 } });
+  app.gas.post({ action: 'saveQuality', payload: { mfgDate: t, product: '하우스 블렌드', equip: 'GiGa 1호기', vol: '1L', ratio: '3', brix: 4.6, tds: 4.0, ph: 5.1, temp: 20 } });
+  app.gas.post({ action: 'saveQuality', payload: { mfgDate: t, product: '싱글 오리진', equip: '대형 3호기', vol: '500ml', ratio: '5', brix: 2.5, tds: 2.1, ph: 5.2, temp: 20 } });
+  await openQc(page, app);
+  const card = page.locator('#qcProdCards .qc-pc', { hasText: '하우스 블렌드' });
+  await expect(card.locator('.qc-pc-avg')).toContainText('같은 날 3대 평균');
+  await expect(card.locator('.qc-pc-avg')).toContainText('3.80%');     // TDS (3.6 + 3.8 + 4.0) / 3
+  await expect(card.locator('.qc-pc-avg')).toContainText('4.33%');     // Brix
+  await expect(card.locator('.qc-pc-avg')).toContainText('5.10');      // pH
+  await expect(page.locator('#qcProdCards .qc-pc', { hasText: '싱글 오리진' }).locator('.qc-pc-avg')).toHaveCount(0);   // 장비 1대면 없음
+  expect(app.errors).toEqual([]);
+});

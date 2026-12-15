@@ -25,17 +25,20 @@ test('오늘 브리핑: 제목·특이사항·추출 원두 합계·주입 합�
   expect(await page.evaluate(() => document.body.classList.contains('theme-light') === (cfg.theme === 'light'))).toBe(true);   // 앱 테마를 따름
   await expect(page.locator('#bfNotice')).toContainText('오후 2시 설비 점검');
   const k = page.locator('#bfKpis .bf-kpi');
-  await expect(k).toHaveCount(5);                        // 1 주입 · 2 추출 · 3 보틀 · 4 원두 · 5 냉장
+  await expect(k).toHaveCount(4);                        // 1 주입 · 2 추출 · 3 보틀 · 4 냉장
   await expect(k.nth(0)).toContainText('596');           // 주입 480 + 20 + 16 + 80
   await expect(k.nth(1)).toContainText('94');            // 추출 60 + 10 + 4 + 20 kg
   await expect(k.nth(2)).toContainText('부족');           // 500ml 보틀 300 < 사용 480
-  await expect(k.nth(3)).toContainText('원두 재고');
-  await expect(k.nth(4)).toContainText('냉장 재고');
-  await expect(page.locator('#bfBeanChart')).toBeVisible();
+  await expect(k.nth(3)).toContainText('냉장 재고');
+  await expect(page.locator('#bfBeanChart')).toHaveCount(0);   // 원두 재고 카드는 없음
+  await expect(page.locator('#bfVolChart svg.bf-pie')).toHaveCount(1);       // 주입 도넛
+  await expect(page.locator('#bfVolChart .bf-pie-legend')).toContainText('부족 −30');   // 500ml 주입 480 > 지시 450
+  await expect(page.locator('#bfBottleChart .bf-gauge')).toHaveCount(2);     // 보틀 게이지
+  await expect(page.locator('#bfTrendChart polyline')).toHaveCount(6);       // TOP 3 추이 선 (실선 + 이번 주 점선)
+  await expect(page.locator('#bfTrendChart .bf-trend-legend')).toContainText('1. 빈브 블랙');
   await expect(page.locator('#bfAlerts')).toContainText('500ml 보틀 재고 부족 −180');
-  await expect(page.locator('#bfColdChart svg.bf-pie')).toHaveCount(1);
-  expect(await page.locator('#bfColdChart .bf-pie-legend li').count()).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('#bfColdChart .bf-pie-legend')).toContainText('하우스 블렌드');
+  await expect(page.locator('#bfColdChart svg')).toContainText('하우스 블렌드');   // 냉장 누적 막대
+  await expect(page.locator('#bfColdChart svg')).toContainText('디카페인');
   await expect(page.locator('#bfEquipChart')).toContainText('하우스 블렌드');
   expect(await page.evaluate(() => document.querySelector('#view_briefing').scrollWidth <= document.querySelector('#view_briefing').clientWidth + 2)).toBe(true);
 });
@@ -72,24 +75,19 @@ test('오늘/주간 전환은 기억되고, 브리핑도 다크 설정을 따른
   await expect(page.locator('body')).toHaveClass(/theme-light/);
 });
 
-test('오늘 브리핑 원두 재고: 오늘 추출량보다 적으면 부족, 7일 소요량보다 적으면 입고 필요, 다크에서도 보인다', async ({ page, app }) => {
+test('오늘 브리핑 TOP 3 추이: 최근 8주 주별 원두량으로 상위 3개 제품, 지난주 대비, 다크에서도 보인다', async ({ page, app }) => {
   seed(app.gas);
-  app.gas.post({ action: 'coldSaveCoffee', payload: { name: '빈브 블랙', box500: 20, box1000: 12, box2000: 6, shelfDays: 90, defaultLocation: '가용', memo: '' } });
-  app.gas.post({ action: 'beanInbound', payload: { product: '빈브 블랙', kg: 50, roastDate: '2026-12-01', inDate: '2026-12-02' } });       // 오늘 60kg → 부족 10kg
-  app.gas.post({ action: 'beanInbound', payload: { product: '하우스 블렌드', kg: 30, roastDate: '2026-12-01', inDate: '2026-12-02' } });    // 오늘 24kg은 되지만 7일은 모자람
-  app.gas.clearCache();
   await open(page, app, 'today');
   await page.evaluate(() => { cfg.theme = 'dark'; applyTheme('dark'); });
-  const k = page.locator('#bfKpis .bf-kpi').nth(3);
-  await expect(k).toContainText('부족');
-  await expect(k).toContainText('빈브 블랙');
-  await expect(page.locator('#bfAlerts')).toContainText('원두 빈브 블랙 부족 −10kg');
-  await expect(page.locator('#bfAlerts')).toContainText('원두 하우스 블렌드 7일 소요량보다');
-  await expect(page.locator('#bfBeanChart svg')).toContainText('하우스 블렌드');
-  await expect(page.locator('#bfMetaBean')).toContainText('부족 2종');   // 빈브 블랙 · 디카페인(재고 없음)
+  const lg = page.locator('#bfTrendChart .bf-trend-legend .bf-tr-item');
+  await expect(lg).toHaveCount(3);
+  await expect(lg.nth(0)).toContainText('빈브 블랙');          // 매일 60kg
+  await expect(lg.nth(1)).toContainText('하우스 블렌드');      // 매일 24kg
+  await expect(lg.nth(2)).toContainText('디카페인');           // 매일 10kg
+  await expect(page.locator('#bfMetaTrend')).toContainText('빈브 블랙');
+  await expect(page.locator('#bfTrendChart svg')).toContainText('이번 주');
   await expect(page.locator('body')).not.toHaveClass(/theme-light/);
-  // 다크에서 카드 바탕이 어두운 색
-  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('bfCardBean')).backgroundColor);
+  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('bfCardTrend')).backgroundColor);
   expect(bg).toBe('rgb(19, 28, 46)');
   await page.locator('#bfKpis .bf-kpi').nth(3).click();
   expect(app.errors).toEqual([]);
