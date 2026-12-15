@@ -33,6 +33,11 @@ test('오늘 브리핑: 제목·특이사항·추출 원두 합계·주입 합�
   await expect(page.locator('#bfBeanChart')).toHaveCount(0);   // 원두 재고 카드는 없음
   await expect(page.locator('#bfVolChart svg.bf-pie')).toHaveCount(1);       // 주입 도넛
   await expect(page.locator('#bfVolChart .bf-pie-legend')).toContainText('부족 −30');   // 500ml 주입 480 > 지시 450
+  const fl = page.locator('#bfVolChart .bf-fill-list li');                  // 주입 제품명 목록
+  await expect(fl.first()).toContainText('빈브 블랙');
+  await expect(fl.first()).toContainText('480');
+  await expect(page.locator('#bfVolChart .bf-fill-list')).toContainText('하우스 블렌드');
+  await expect(page.locator('#bfVolChart .bf-fill-list')).toContainText('디카페인');
   await expect(page.locator('#bfBottleChart .bf-gauge')).toHaveCount(2);     // 보틀 게이지
   await expect(page.locator('#bfAlerts')).toContainText('500ml 보틀 재고 부족 −180');
   await expect(page.locator('#bfColdChart svg')).toContainText('하우스 블렌드');   // 냉장 누적 막대

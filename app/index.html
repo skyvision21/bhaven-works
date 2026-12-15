@@ -6592,6 +6592,20 @@
     #view_briefing .bf-a-vol .bf-pie-v b { font-size: 32px; line-height: 1.05; letter-spacing: -0.5px; }
     #view_briefing .bf-a-vol .bf-pie-v span { font-size: 13.5px; }
     #view_briefing .bf-a-vol .bf-pie-legend { max-width: 440px; }
+    /* 주입 제품별 목록 */
+    #view_briefing .bf-fill-list { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--bf-line); display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+    #view_briefing .bf-fill-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bf-soft); border: 1px solid var(--bf-line); min-width: 0; }
+    #view_briefing .bf-fill-list li.done { opacity: 0.6; }
+    #view_briefing .bf-fl-vol { flex: 0 0 auto; color: #fff; font-size: 12.5px; font-weight: 900; padding: 3px 7px; border-radius: 6px; }
+    #view_briefing .bf-fl-n { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+    #view_briefing .bf-fl-n b { font-size: 17px; font-weight: 900; color: var(--bf-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view_briefing .bf-fl-n span { font-size: 12px; font-weight: 700; color: var(--bf-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #view_briefing .bf-fl-q { flex: 0 0 auto; text-align: right; }
+    #view_briefing .bf-fl-q b { font-size: 24px; font-weight: 900; color: var(--bf-ink); font-variant-numeric: tabular-nums; }
+    #view_briefing .bf-fl-q small { font-size: 12.5px; font-weight: 700; color: var(--bf-muted); margin-left: 2px; }
+    #view_briefing .bf-fl-st { flex: 0 0 auto; font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 999px; background: var(--bf-line); color: var(--bf-muted); }
+    #view_briefing .bf-fl-st.ok { background: #dcfce7; color: #15803d; } #view_briefing .bf-fl-st.part { background: #fef3c7; color: #b45309; }
+    body:not(.theme-light) #view_briefing .bf-fl-st.ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; } body:not(.theme-light) #view_briefing .bf-fl-st.part { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
     @media (max-width: 640px) { #view_briefing .bf-a-vol .bf-piebox { flex-direction: column; align-items: stretch; } #view_briefing .bf-a-vol .bf-pie { width: 66%; align-self: center; } #view_briefing .bf-a-vol .bf-pie-legend { max-width: none; } #view_briefing .bf-a-vol .bf-pie-v b { font-size: 28px; } }
     @media (max-width: 1100px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } #view_briefing .bf-card { padding: 12px 14px 14px; } #view_briefing .bf-ct small { display: none; } }
@@ -17922,6 +17936,26 @@ ${overLabels.join(', ')}
       }).join('');
       return `<div class="bf-piebox">${svg}<ul class="bf-pie-legend">${legend}</ul></div>`;
     }
+    /* 1 주입: 제품별 목록 (제품명 · 용량 · 개수 · 장비 · 완료) */
+    function bfFillProducts(items, doneList) {
+      const order = { '500ml': 1, '1L': 2, '2L': 3, '캔': 4, '기타보틀': 5 };
+      const by = {};
+      items.forEach(it => {
+        const nm = (splitBeanAndKg(String(it.bean || '')).name || String(it.bean || '')).trim() || '(제품 미입력)';
+        const vk = getVolKey(it.vol) || '';
+        const k = nm + '|' + vk;
+        const r = by[k] = by[k] || { name: nm, vol: vk, qty: 0, eq: [], n: 0, done: 0 };
+        r.qty += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0;
+        if (it.name) r.eq.push(String(it.name));
+        r.n++; if (isExpandedItemDone(it, doneList)) r.done++;
+      });
+      const rows = Object.values(by).sort((a, b) => b.qty - a.qty || (order[a.vol] || 9) - (order[b.vol] || 9));
+      if (!rows.length) return '';
+      return `<ul class="bf-fill-list">` + rows.map(r => {
+        const all = r.done === r.n;
+        return `<li class="${all ? 'done' : ''}"><span class="bf-fl-vol" style="background:${BF_VOL_COLOR[r.vol] || '#64748b'}">${escapeHtml(r.vol || '용량?')}</span><div class="bf-fl-n"><b>${escapeHtml(r.name)}</b><span>${escapeHtml(r.eq.join(' · '))}</span></div><div class="bf-fl-q"><b>${r.qty ? r.qty.toLocaleString() : '-'}</b><small>개</small></div><span class="bf-fl-st ${all ? 'ok' : (r.done ? 'part' : '')}">${all ? '완료' : (r.done ? `${r.done}/${r.n}` : '대기')}</span></li>`;
+      }).join('') + `</ul>`;
+    }
     /* 3 보틀: 반원 게이지 (오늘 주입 후 남는 양, 점선 눈금 = 안전재고) */
     function bfSvgBottleGauge(rows) {
       if (!rows.length) return '<div class="bf-empty">재고관리 탭에 보틀이 등록되어 있지 않습니다.</div>';
@@ -18078,7 +18112,7 @@ ${overLabels.join(', ')}
 
       const eqEl = document.getElementById('bfEquipChart');
       eqEl.innerHTML = bfSvgEquip(lines, eqEl.clientWidth);
-      document.getElementById('bfVolChart').innerHTML = bfSvgVolDonut(totals, bottles);
+      document.getElementById('bfVolChart').innerHTML = bfSvgVolDonut(totals, bottles) + bfFillProducts(fActive, f.fillDoneList || []);
       document.getElementById('bfBottleChart').innerHTML = bfSvgBottleGauge(bRows);
       document.getElementById('bfColdChart').innerHTML = bfSvgColdStack(lots);
       if (!isCached) setSyncStatus('ok', `브리핑 갱신 ${formatTime12(new Date())}`);
