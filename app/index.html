@@ -16597,6 +16597,9 @@ ${overLabels.join(', ')}
           res = await apiPost({ action: 'coldDeleteCoffee', rowIndex: prevRowIdx, name: prevOrigName });
         }
         applyColdStateFromPost(res.state);
+        /* v7.13.0 서버가 예전 버전(v4.13.0 이하)이면 '쓰는 원두'를 저장하지 못함 → 알려 줌 */
+        const savedRow = (res.state && res.state.coffees || []).find(c => String(c.name || '').toLowerCase() === storageName.toLowerCase());
+        const oldServer = savedRow && !('bean' in savedRow);
         resetColdCoffeeEditMode();
         document.getElementById('cm_name').value = '';
         document.getElementById('cm_memo').value = '';
@@ -16613,6 +16616,7 @@ ${overLabels.join(', ')}
           closeColdMasterModal();
         }
         showToast(`[${containerType}] ${disp} (${perBox}입) 제품 기준이 저장되었습니다.`);
+        if (oldServer && payload.bean) alert("'쓰는 원두'가 저장되지 않았습니다.\n서버가 예전 버전입니다 (Code.gs v4.14.0 필요).\n\nApps Script에 새 Code.gs를 붙여넣고 저장한 뒤\n배포 관리 → 기존 배포 수정(연필) → 새 버전 → 배포를 눌러 주세요.");
       } catch (err) { alert('저장 실패: ' + err.message); }
     }
     async function removeColdCoffee(rowIndex) {

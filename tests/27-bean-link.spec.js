@@ -90,3 +90,19 @@ test('일반창고는 원두별로 묶고, 제품 기준 관리에서 쓰는 원
   await expect(page.locator('#coldCoffeeTbody tr', { hasText: '빈브 라떼' })).toContainText('원두: 디카 약배전');
   expect(app.errors).toEqual([]);
 });
+
+test('서버가 예전 버전이라 쓰는 원두가 저장되지 않으면 알려 준다', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'cold' });
+  await page.evaluate(() => {
+    const orig = window.apiPost;   // 예전 서버 흉내: 응답의 제품 기준에 bean 값이 없음
+    window.apiPost = async (b) => { const r = await orig(b); (r && r.state && r.state.coffees || []).forEach(c => delete c.bean); return r; };
+    openColdMasterModal('coffee');
+  });
+  await page.fill('#cm_name', '빈브 디카');
+  await page.selectOption('#cm_containerType', '1L');
+  await page.fill('#cm_bean', '디카 약배전');
+  await page.click('#cm_saveCoffeeBtn');
+  await expect.poll(() => app.dialogs.filter(d => /쓰는 원두'가 저장되지 않았습니다/.test(d.message)).length).toBe(1);
+  expect(app.dialogs.find(d => /v4\.14\.0/.test(d.message))).toBeTruthy();
+});
