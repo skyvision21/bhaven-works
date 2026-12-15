@@ -6585,6 +6585,14 @@
     /* 도넛 범례 상태 · 추이 범례 */
     #view_briefing .bf-pie-n span.bad { color: var(--bf-bad-tx); font-weight: 900; }
     #view_briefing .bf-a-vol .bf-pie { width: 44%; max-width: 250px; }
+    #view_briefing .bf-a-vol .bf-pie-legend { gap: 12px; }
+    #view_briefing .bf-a-vol .bf-pie-legend i { flex-basis: 16px; height: 16px; }
+    #view_briefing .bf-a-vol .bf-pie-n b { font-size: 20px; font-weight: 900; }
+    #view_briefing .bf-a-vol .bf-pie-n span { font-size: 13.5px; }
+    #view_briefing .bf-a-vol .bf-pie-v b { font-size: 32px; line-height: 1.05; letter-spacing: -0.5px; }
+    #view_briefing .bf-a-vol .bf-pie-v span { font-size: 13.5px; }
+    #view_briefing .bf-a-vol .bf-pie-legend { max-width: 440px; }
+    @media (max-width: 640px) { #view_briefing .bf-a-vol .bf-piebox { flex-direction: column; align-items: stretch; } #view_briefing .bf-a-vol .bf-pie { width: 66%; align-self: center; } #view_briefing .bf-a-vol .bf-pie-legend { max-width: none; } #view_briefing .bf-a-vol .bf-pie-v b { font-size: 28px; } }
     @media (max-width: 1100px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 640px) { #view_briefing .bf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } #view_briefing .bf-card { padding: 12px 14px 14px; } #view_briefing .bf-ct small { display: none; } }
     /* 원형 그래프 · 범례 */
@@ -17804,20 +17812,22 @@ ${overLabels.join(', ')}
       if (activeMode === 'briefing') renderBriefing(data, false);
     }
 
-    function bfSvgEquip(lines) {
+    function bfSvgEquip(lines, boxW) {
       if (!lines.length) return '<div class="bf-empty">오늘 등록된 추출 일정이 없습니다.</div>';
       const max = Math.max(...lines.map(l => l.kg), 1);
-      const rowH = 38, W = 640, labelW = 62, nameW = 206, barX = labelW + nameW + 8, barW = W - barX - 64;
+      /* v7.14.0 카드 실제 폭으로 그려 휴대폰에서도 kg 숫자가 작아지지 않게 */
+      const W = Math.max(340, Math.min(760, Math.round(boxW || 640))), narrow = W < 520;
+      const rowH = 48, labelW = narrow ? 52 : 62, nameW = narrow ? 100 : 206, barX = labelW + nameW + 8, barW = W - barX - (narrow ? 78 : 104);
       const H = lines.length * rowH + 8;
       const rows = lines.map((l, i) => {
         const y = 4 + i * rowH, w = l.kg > 0 ? Math.max(4, (l.kg / max) * barW) : 0;
         const c = BF_GRP_COLOR[l.def.group] || '#64748b';
-        const nm = l.name.length > 11 ? l.name.slice(0, 10) + '…' : l.name;
-        return `<g><rect x="0" y="${y + 5}" width="${labelW - 8}" height="${rowH - 10}" rx="5" fill="${c}" fill-opacity="0.13"/><text x="${(labelW - 8) / 2}" y="${y + rowH / 2 + 5}" text-anchor="middle" font-size="15" font-weight="800" fill="${c}">${escapeHtml(l.label)}</text>`
-          + `<text x="${labelW}" y="${y + rowH / 2 + 5}" font-size="17" font-weight="700" fill="#0f172a">${escapeHtml(nm)}</text>`
-          + `<rect x="${barX}" y="${y + 8}" width="${barW}" height="${rowH - 16}" rx="4" fill="#f1f5f9"/>`
-          + (w ? `<rect x="${barX}" y="${y + 8}" width="${w}" height="${rowH - 16}" rx="4" fill="${c}"/>` : '')
-          + `<text x="${barX + (w || 0) + 8}" y="${y + rowH / 2 + 5}" font-size="17" font-weight="900" fill="#0f172a">${l.kg > 0 ? (Math.round(l.kg * 10) / 10).toLocaleString() + 'kg' : '-'}</text></g>`;
+        const cut = narrow ? 6 : 11, nm = l.name.length > cut ? l.name.slice(0, cut - 1) + '…' : l.name;
+        return `<g><rect x="0" y="${y + 7}" width="${labelW - 8}" height="${rowH - 14}" rx="6" fill="${c}" fill-opacity="0.13"/><text x="${(labelW - 8) / 2}" y="${y + rowH / 2 + 5}" text-anchor="middle" font-size="15" font-weight="800" fill="${c}">${escapeHtml(l.label)}</text>`
+          + `<text x="${labelW}" y="${y + rowH / 2 + 6}" font-size="${narrow ? 15 : 18}" font-weight="700" fill="#0f172a">${escapeHtml(nm)}</text>`
+          + `<rect x="${barX}" y="${y + 11}" width="${barW}" height="${rowH - 22}" rx="5" fill="#f1f5f9"/>`
+          + (w ? `<rect x="${barX}" y="${y + 11}" width="${w}" height="${rowH - 22}" rx="5" fill="${c}"/>` : '')
+          + `<text x="${barX + (w || 0) + 8}" y="${y + rowH / 2 + 9}" font-size="${narrow ? 22 : 26}" font-weight="900" fill="#0f172a">${l.kg > 0 ? (Math.round(l.kg * 10) / 10).toLocaleString() : '-'}<tspan font-size="${narrow ? 13 : 15}" font-weight="700" fill="#64748b">${l.kg > 0 ? 'kg' : ''}</tspan></text></g>`;
       }).join('');
       return `<svg class="bf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="장비별 오늘 추출 원두량">${rows}</svg>`
         + `<div class="bf-legend"><span><i style="background:${BF_GRP_COLOR.largeA}"></i>대형</span><span><i style="background:${BF_GRP_COLOR.giga}"></i>GiGa</span><span><i style="background:${BF_GRP_COLOR.plineA}"></i>P라인</span></div>`;
@@ -17904,7 +17914,7 @@ ${overLabels.join(', ')}
       if (!keys.length) return '<div class="bf-empty">오늘 주입할 전일 추출분이 없습니다.</div>';
       const instr = { '500ml': bottles.b500 || 0, '1L': bottles.b1000 || 0, '2L': bottles.b2000 || 0 };
       const sum = keys.reduce((a, k) => a + totals[k], 0);
-      const svg = `<svg class="bf-pie" viewBox="0 0 260 260" role="img" aria-label="오늘 주입 용량별 비율">${bfDonutArcs(keys.map(k => ({ v: totals[k], c: BF_VOL_COLOR[k] })), 116, 74, 130, 130)}<text x="130" y="128" text-anchor="middle" font-size="32" font-weight="900" fill="#0f172a">${sum.toLocaleString()}</text><text x="130" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#64748b">개 · 오늘 주입</text></svg>`;
+      const svg = `<svg class="bf-pie" viewBox="0 0 260 260" role="img" aria-label="오늘 주입 용량별 비율">${bfDonutArcs(keys.map(k => ({ v: totals[k], c: BF_VOL_COLOR[k] })), 116, 74, 130, 130)}<text x="130" y="136" text-anchor="middle" font-size="44" font-weight="900" fill="#0f172a">${sum.toLocaleString()}</text><text x="130" y="162" text-anchor="middle" font-size="14" font-weight="700" fill="#64748b">개 · 오늘 주입</text></svg>`;
       const legend = keys.map(k => {
         const ins = instr[k] || 0, short = ins > 0 && ins < totals[k] ? totals[k] - ins : 0;
         const sub = ins > 0 ? (short ? `<span class="bad">보틀 지시 ${ins.toLocaleString()} · 부족 −${short.toLocaleString()}</span>` : `<span>보틀 지시 ${ins.toLocaleString()} ✓</span>`) : '<span>보틀 지시 없음</span>';
@@ -18066,7 +18076,8 @@ ${overLabels.join(', ')}
       ab.innerHTML = alerts.map(a => `<span class="bf-chip ${a.lv}">${escapeHtml(a.t)}</span>`).join('');
       ab.style.display = alerts.length ? '' : 'none';
 
-      document.getElementById('bfEquipChart').innerHTML = bfSvgEquip(lines);
+      const eqEl = document.getElementById('bfEquipChart');
+      eqEl.innerHTML = bfSvgEquip(lines, eqEl.clientWidth);
       document.getElementById('bfVolChart').innerHTML = bfSvgVolDonut(totals, bottles);
       document.getElementById('bfBottleChart').innerHTML = bfSvgBottleGauge(bRows);
       document.getElementById('bfColdChart').innerHTML = bfSvgColdStack(lots);
