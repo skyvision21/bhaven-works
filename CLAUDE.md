@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.13.1** / 서버 Code.gs **v4.14.0** (자동 테스트 124개 통과).
+- **현재 버전**: 앱 **v7.14.0** / 서버 Code.gs **v4.14.0** (자동 테스트 125개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -64,7 +64,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 품질 시트 `품질_농도기록`: L열 용량, M열 배수.
 
 **앱 (`app/index.html`)**
-- 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(스케줄·브리핑은 화이트 고정).
+- 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(스케줄만 화이트 고정, 브리핑은 v7.14.0부터 다크 설정을 따름).
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
 - 오프닝: 파일 끝의 `#bwOpening` 대화상자 + 영상. 새로 열 때만(sessionStorage `bw_open_seen`), '동작 줄이기'는 옵션(`bw_open_reduce`)일 때만 따름.
