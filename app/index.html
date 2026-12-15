@@ -16452,8 +16452,9 @@ ${overLabels.join(', ')}
 
       const beanDl = document.getElementById('cmBeanList');
       if (beanDl) {
+        /* 전에 '쓰는 원두'에 적은 원두 이름만 (제품 이름은 넣지 않음) */
         const bn = Array.from(new Set((coldData && coldData.coffees || []).filter(c => c.name !== '*기본*')
-          .map(c => c.bean || stripCoffeeMasterName(c.name)).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
+          .map(c => c.bean).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
         beanDl.innerHTML = bn.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
       }
       const tbody = document.getElementById('coldCoffeeTbody');

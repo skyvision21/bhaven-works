@@ -81,6 +81,7 @@ test('일반창고는 원두별로 묶고, 제품 기준 관리에서 쓰는 원
 
   await page.evaluate(() => openColdMasterModal('coffee'));
   await expect(page.locator('#coldCoffeeTbody')).toContainText('원두: 디카 강배전');
+  expect(await page.evaluate(() => [...document.querySelectorAll('#cmBeanList option')].map(o => o.value))).toEqual(['디카 강배전', '디카 약배전']);   // 제품 이름은 목록에 없음
   await page.fill('#cm_name', '빈브 라떼');
   await page.selectOption('#cm_containerType', '1L');
   await page.fill('#cm_bean', '디카 약배전');
