@@ -16,6 +16,7 @@ const box = (page, sel) => page.locator(sel).first().evaluate(e => { const r = e
 test('품질 농도: 입력은 오른쪽, 제품 카드(추세·평소 대비 표시), 카드로 이력 걸러보기, 줄 눌러 수정', async ({ page, app }) => {
   seedQc(app.gas);
   await openQc(page, app, 'conc');
+  await page.evaluate(() => { qcProdMoreOpen = true; renderQcProdCards(); });   // v7.14.5 오늘 스케줄에 없는 제품은 접혀 있음
   const main = await box(page, '#qcConcSection .qc-main'), side = await box(page, '#qcConcSection .qc-side');
   expect(side.x).toBeGreaterThan(main.x + main.w - 2);
   const card = page.locator('#qcProdCards .qc-pc', { hasText: '하우스 블렌드' });

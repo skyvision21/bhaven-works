@@ -6693,6 +6693,20 @@
     body.theme-light .qc-pc-avg-k { color: #4338ca; }
     .qc-pc { text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid #334155; background: #0f172a; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .qc-pc:hover { border-color: #6366f1; }
+    /* v7.14.5 스케줄 제품 먼저 · 나머지 접기 */
+    .qc-pc-sec { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; padding: 2px 2px 0; }
+    .qc-pc-sec b { font-size: 14px; font-weight: 900; }
+    .qc-pc-sec span { font-size: 12.5px; font-weight: 700; opacity: .75; }
+    .qc-pc-tags { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .qc-pc-today { font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .qc-pc-today.todo { background: rgba(245, 158, 11, .18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, .5); }
+    .qc-pc-today.done { background: rgba(16, 185, 129, .16); color: #10b981; border: 1px solid rgba(16, 185, 129, .45); }
+    .qc-pc.nodata { border-style: dashed; }
+    .qc-pc-empty { font-size: 12.5px; font-weight: 700; opacity: .7; padding: 8px 0; }
+    .qc-pc-more { grid-column: 1 / -1; margin-top: 4px; }
+    .qc-pc-more > summary { cursor: pointer; font-size: 13px; font-weight: 800; padding: 8px 10px; border: 1px dashed #475569; border-radius: 10px; list-style: none; text-align: center; opacity: .85; }
+    .qc-pc-more > summary::-webkit-details-marker { display: none; }
+    .qc-pc-more[open] > summary { margin-bottom: 10px; }
     .qc-pc.sel { border: 2px solid #6366f1; background: rgba(99, 102, 241, 0.12); }
     .qc-pc.warn { border-color: #f59e0b; }
     .qc-pc-top { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
@@ -19594,6 +19608,7 @@ ${overLabels.join(', ')}
       const last = pts[pts.length - 1].split(',');
       return `<svg class="qc-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.6" fill="currentColor"/></svg>`;
     }
+    let qcProdMoreOpen = false;
     function renderQcProdCards() {
       const box = document.getElementById('qcProdCards');
       if (!box) return;
@@ -19604,7 +19619,32 @@ ${overLabels.join(', ')}
       recs.forEach(r => { const vk = getVolKey(r.vol || '') || ''; const k = r.product + '|' + vk; (byP[k] = byP[k] || { name: r.product, vol: vk, arr: [] }).arr.push(r); });
       const cur = (document.getElementById('qc_filterProduct') || {}).value || '';
       const curVol = (document.getElementById('qc_filterVol') || {}).value || '';
+      /* v7.14.5 스케줄(위 '원터치 불러오기'에서 고른 날)에 있는 제품만 위에, 나머지는 접어 둠 */
+      const sd = qcSchedDateStr || getTodayStr();
+      const sched = (qualityData && Array.isArray(qualityData.todaySchedule)) ? qualityData.todaySchedule : [];
+      const todayMap = {};
+      sched.forEach(it => {
+        const c = stripVolSuffixFromProduct(splitBeanAndKg(it.rawProduct).name || it.rawProduct);
+        if (!c) return;
+        const nm = matchRegisteredCoffeeName(c) || c;
+        const vk = getVolKey(it.vol || '') || '';
+        const k = nm + '|' + vk;
+        (todayMap[k] = todayMap[k] || { eqs: [] }).eqs.push(it.equipShort);
+        if (!byP[k]) byP[k] = { name: nm, vol: vk, arr: [] };
+      });
       const cards = Object.values(byP).map(({ name, vol, arr }) => {
+        const tInfo = todayMap[name + '|' + vol];
+        const measured = !!tInfo && arr.some(r => r.mfgDate === sd);
+        const badge = tInfo ? `<span class="qc-pc-today ${measured ? 'done' : 'todo'}">${measured ? '측정 완료' : '측정 전'}</span>` : '';
+        const vo = ({ '500ml': 1, '1L': 2, '2L': 3, '캔': 4, '기타보틀': 5 })[vol] || 9;
+        const isSel0 = ((document.getElementById('qc_filterProduct') || {}).value || '') === name && (((document.getElementById('qc_filterVol') || {}).value || '') === (vol || '__none'));
+        const onc = `filterQcByProduct('${escapeHtml(name).replace(/'/g, '&#39;')}', '${vol || '__none'}')`;
+        if (!arr.length) return { name, vo, today: !!tInfo, measured: false, sel: isSel0, html: `<button type="button" class="qc-pc nodata${isSel0 ? ' sel' : ''}" onclick="${onc}">
+          <div class="qc-pc-top"><b>${escapeHtml(name)}</b><span class="qc-pc-tags">${badge}</span></div>
+          <div class="qc-pc-vol">${vol ? `<span class="qc-volchip">${escapeHtml(vol)}</span>` : '<span class="qc-novol">용량 미지정</span>'}</div>
+          <div class="qc-pc-empty">아직 측정 기록이 없는 제품입니다</div>
+          <div class="qc-pc-foot">스케줄 ${escapeHtml(tInfo.eqs.join(' · '))}</div>
+        </button>` };
         arr.sort((a, b) => key(a).localeCompare(key(b)));
         const last = arr[arr.length - 1];
         const tdsSeries = arr.map(r => r.tds).filter(v => v !== null && v !== undefined && Number.isFinite(v)).slice(-7);
@@ -19622,8 +19662,8 @@ ${overLabels.join(', ')}
         const eqs = Array.from(new Set(sameDay.map(r => String(r.equip || '').trim()).filter(Boolean)));
         const avgOf = k => { const v = sameDay.map(r => r[k]).filter(x => x !== null && x !== undefined && Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
         const avgRow = (sameDay.length >= 2 && eqs.length >= 2) ? `<div class="qc-pc-avg"><span class="qc-pc-avg-k">같은 날 ${eqs.length}대 평균</span><div><span>TDS</span><b class="t">${f(avgOf('tds'), 2, '%')}</b></div><div><span>Brix</span><b class="x">${f(avgOf('brix'), 2, '%')}</b></div><div><span>pH</span><b class="p">${f(avgOf('ph'), 2)}</b></div></div>` : '';
-        return { name, vo: ({ '500ml': 1, '1L': 2, '2L': 3, '캔': 4, '기타보틀': 5 })[vol] || 9, at: key(last), html: `<button type="button" class="qc-pc${isSel ? ' sel' : ''}${flag ? ' warn' : ''}${vol ? '' : ' novol'}" onclick="filterQcByProduct('${escapeHtml(name).replace(/'/g, '&#39;')}', '${vol || '__none'}')">
-          <div class="qc-pc-top"><b>${escapeHtml(name)}</b>${flag}</div>
+        return { name, vo, today: !!tInfo, measured, sel: isSel, at: key(last), html: `<button type="button" class="qc-pc${isSel ? ' sel' : ''}${flag ? ' warn' : ''}${vol ? '' : ' novol'}" onclick="filterQcByProduct('${escapeHtml(name).replace(/'/g, '&#39;')}', '${vol || '__none'}')">
+          <div class="qc-pc-top"><b>${escapeHtml(name)}</b><span class="qc-pc-tags">${flag}${badge}</span></div>
           <div class="qc-pc-vol">${vol ? `<span class="qc-volchip">${escapeHtml(vol)}</span>` : '<span class="qc-novol">용량 미지정</span>'}${ratio ? `<span class="qc-ratio">${escapeHtml(ratio)}배수</span>` : ''}</div>
           <div class="qc-pc-vals"><div><span>TDS</span><b class="t">${f(last.tds, 2, '%')}</b></div><div><span>Brix</span><b class="x">${f(last.brix, 2, '%')}</b></div><div><span>pH</span><b class="p">${f(last.ph, 2)}</b></div></div>
           ${avgRow}
@@ -19631,7 +19671,18 @@ ${overLabels.join(', ')}
           <div class="qc-pc-foot">최근 LOT ${escapeHtml(last.mfgDate || '-')} · ${escapeHtml(last.equip || '-')} · ${arr.length}회</div>
         </button>` };
       }).sort((a, b) => a.name.localeCompare(b.name, 'ko') || a.vo - b.vo);
-      box.innerHTML = cards.map(c => c.html).join('');
+      const tCards = cards.filter(c => c.today).sort((a, b) => (a.measured - b.measured) || a.name.localeCompare(b.name, 'ko') || a.vo - b.vo);
+      if (!tCards.length) { box.innerHTML = cards.map(c => c.html).join(''); return; }   // 스케줄 없는 날은 전체
+      const others = cards.filter(c => !c.today);
+      if (others.some(c => c.sel)) qcProdMoreOpen = true;   // 접힌 쪽 카드를 골라 걸러 보는 중이면 펼친 채로
+      const md = `${Number(sd.slice(5, 7))}/${Number(sd.slice(8))}`;
+      const head = sd === getTodayStr() ? '오늘 생산' : `${md} 생산`;
+      const done = tCards.filter(c => c.measured).length;
+      box.innerHTML = `<div class="qc-pc-sec"><b>${head}</b><span>${tCards.length}개 · 측정 ${done}/${tCards.length}</span></div>`
+        + tCards.map(c => c.html).join('')
+        + (others.length ? `<details class="qc-pc-more"${qcProdMoreOpen ? ' open' : ''} ontoggle="qcProdMoreOpen=this.open"><summary>다른 제품 ${others.length}개 ${qcProdMoreOpen ? '접기' : '보기'}</summary><div class="qc-prod-cards">${others.map(c => c.html).join('')}</div></details>` : '');
+      const det = box.querySelector('.qc-pc-more');
+      if (det) det.addEventListener('toggle', () => { const sm = det.querySelector('summary'); if (sm) sm.textContent = `다른 제품 ${others.length}개 ${det.open ? '접기' : '보기'}`; });
     }
     function filterQcByProduct(name, vol) {
       const sel = document.getElementById('qc_filterProduct');

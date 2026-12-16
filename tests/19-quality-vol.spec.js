@@ -30,6 +30,7 @@ test('서버: 용량·배수 저장/수정/읽기, 옛 기록은 빈 값', async
 test('제품 카드가 제품+용량으로 나뉘고, 배수 표시, 카드로 용량까지 걸러보기', async ({ page, app }) => {
   seedVol(app.gas);
   await openQc(page, app);
+  await page.evaluate(() => { qcProdMoreOpen = true; renderQcProdCards(); });   // v7.14.5 오늘 스케줄에 없는 제품은 접혀 있음
   const black = page.locator('#qcProdCards .qc-pc', { hasText: '빈브 블랙' });
   await expect(black).toHaveCount(3); // 500ml, 1L, 용량 미지정
   const c500 = black.filter({ hasText: '500ml' });
@@ -77,5 +78,44 @@ test('제품별 카드: 같은 날 여러 장비에서 잰 같은 제품·용량
   await expect(card.locator('.qc-pc-avg')).toContainText('4.33%');     // Brix
   await expect(card.locator('.qc-pc-avg')).toContainText('5.10');      // pH
   await expect(page.locator('#qcProdCards .qc-pc', { hasText: '싱글 오리진' }).locator('.qc-pc-avg')).toHaveCount(0);   // 장비 1대면 없음
+  expect(app.errors).toEqual([]);
+});
+
+test('v7.14.5 제품별 카드: 오늘 스케줄 제품만 위에(측정 전 먼저), 나머지는 \'다른 제품 N개 보기\'로 접는다', async ({ page, app }) => {
+  const t = todayStr(0), g = app.gas;
+  g.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '하우스 블렌드 20kg', vol: '1L', qty: '60' }, large2: { bean: '새 원두 10kg', vol: '500ml', qty: '50' }, large3: { bean: '' }, giga1: { bean: '' } } } });
+  g.post({ action: 'saveQuality', payload: { mfgDate: t, product: '하우스 블렌드', equip: '대형 1호기', vol: '1L', ratio: '3', brix: 4.0, tds: 3.6, ph: 5.0, temp: 20 } });
+  g.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-3), product: '싱글 오리진', equip: '대형 3호기', vol: '500ml', ratio: '5', brix: 2.5, tds: 2.1, ph: 5.2, temp: 20 } });
+  g.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-2), product: '디카페인', equip: '대형 2호기', vol: '1L', ratio: '3', brix: 3.5, tds: 3.0, ph: 5.1, temp: 20 } });
+  g.clearCache();
+  await openQc(page, app);
+  const box = page.locator('#qcProdCards');
+  await expect(box.locator('.qc-pc-sec')).toContainText('오늘 생산');
+  await expect(box.locator('.qc-pc-sec')).toContainText('측정 1/2');
+  const top = box.locator(':scope > .qc-pc');
+  await expect(top).toHaveCount(2);
+  await expect(top.nth(0)).toContainText('새 원두');                 // 측정 전이 먼저
+  await expect(top.nth(0)).toContainText('측정 전');
+  await expect(top.nth(0)).toContainText('아직 측정 기록이 없는 제품');
+  await expect(top.nth(1)).toContainText('하우스 블렌드');
+  await expect(top.nth(1)).toContainText('측정 완료');
+  const more = box.locator('.qc-pc-more');
+  const nOther = await more.locator('.qc-pc').count();
+  await expect(more.locator('summary')).toHaveText(`다른 제품 ${nOther}개 보기`);
+  await expect(more.locator('.qc-pc').first()).toBeHidden();
+  await more.locator('summary').click();
+  await expect(more.locator('.qc-pc', { hasText: '싱글 오리진' })).toBeVisible();
+  await expect(more.locator('.qc-pc', { hasText: '디카페인' })).toBeVisible();
+  await expect(more.locator('summary')).toHaveText(`다른 제품 ${nOther}개 접기`);
+  expect(app.errors).toEqual([]);
+});
+
+test('v7.14.5 제품별 카드: 스케줄이 없는 날은 지금처럼 전체를 보여 준다', async ({ page, app }) => {
+  app.gas.post({ action: 'saveDaySchedule', payload: { date: todayStr(0), slots: { large1: { bean: '' }, large2: { bean: '' }, large3: { bean: '' }, giga1: { bean: '' } } } });
+  app.gas.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-3), product: '싱글 오리진', equip: '대형 3호기', vol: '500ml', ratio: '5', brix: 2.5, tds: 2.1, ph: 5.2, temp: 20 } });
+  await openQc(page, app);
+  await expect(page.locator('#qcProdCards .qc-pc-sec')).toHaveCount(0);
+  await expect(page.locator('#qcProdCards > .qc-pc', { hasText: '싱글 오리진' })).toBeVisible();
+  await expect(page.locator('#qcProdCards .qc-pc-more')).toHaveCount(0);
   expect(app.errors).toEqual([]);
 });
