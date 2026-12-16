@@ -1411,6 +1411,7 @@
     .m-btn-green { background: #059669; color: #fff; }
     .m-btn-green:hover { background: #047857; }
     .m-btn-danger { background: #fee2e2; color: #b91c1c; }
+    .m-btn-move { background: #dbeafe; color: #1d4ed8; }
     .m-btn-danger:hover { background: #fecaca; }
 
     .setting-card {
@@ -8211,9 +8212,10 @@
       </div>
       <div class="modal-footer">
         <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
-          <span>다른 날로 복사:</span>
+          <span>다른 날로:</span>
           <input type="date" id="copyTargetDate" style="width:auto;">
-          <button type="button" class="m-btn" onclick="copyToDate()">복사 저장</button>
+          <button type="button" class="m-btn" onclick="copyToDate()" title="이 날 일정은 그대로 두고 고른 날에도 저장">복사 저장</button>
+          <button type="button" class="m-btn m-btn-move" id="calMoveBtn" onclick="moveToDate()" title="고른 날로 옮기고 이 날은 비움">옮기기</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button class="m-btn m-btn-danger" onclick="clearCalForm()">내용 비우기</button>
@@ -14505,6 +14507,41 @@ var qrcode = function() {
     }
 
 
+    /* v7.14.1 다른 날로 옮기기: 고른 날에 저장하고 이 날은 비움 (복사는 이 날이 그대로 남아 창고 목록에도 남음)
+       - 이 날 요약의 '캔 생산일'은 전날 캔 때문이므로 옮기지 않고 이 날에 남김
+       - 서버 v4.15.0이면 이 날 투입 완료한 원두 · 보틀 차감도 자동으로 되돌림 */
+    async function moveToDate() {
+      const src = editingDate;
+      const target = document.getElementById('copyTargetDate').value;
+      if (!src) return;
+      if (!target) { alert('옮길 날짜를 선택하세요.'); return; }
+      if (target === src) { alert('같은 날짜로는 옮길 수 없습니다.'); return; }
+      const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+      const hasTarget = buildDaySnapshotFromCalEntry(monthData && monthData[target]).found;
+      if (!confirm(`${md(src)} 일정을 ${md(target)}로 옮길까요?\n\n· ${md(target)}: ${hasTarget ? '이미 있는 일정이 이 내용으로 바뀝니다' : '이 내용이 저장됩니다'}\n· ${md(src)}: 비워집니다 (투입 완료했던 원두 · 보틀은 되돌림)`)) return;
+      const payload = collectCalPayload(target);
+      const srcSummary = payload.summary;
+      payload.summary = removeCanSummaryText(srcSummary);
+      payload.resetDone = true;
+      const empty = { date: src, summary: srcSummary.split(/\s*·\s*/).includes('캔 생산일') ? '캔 생산일' : '', slots: {}, notice: '', bottles: { b500: 0, b1000: 0, b2000: 0, memo: '' } };
+      const btn = document.getElementById('calMoveBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '옮기는 중...'; }
+      try {
+        markOwnSave(target); markOwnSave(src);
+        await apiPost({ action: 'saveDaySchedule', payload });
+        const canT = await syncNextDayCanSummaryIfNeeded(target, payload.slots);
+        const res = await apiPost({ action: 'saveDaySchedule', payload: empty });
+        const canS = await syncNextDayCanSummaryIfNeeded(src, {});
+        closeCalModal(true);
+        showToast(savedToastText(`${md(target)}로 옮김`, res, canS || canT));
+        await fetchCalendar();
+      } catch (err) {
+        alert('옮기기 오류: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '옮기기'; }
+      }
+    }
+
     /* ===== 5. 냉장창고 완제품 입출고 관리 (v4.0 분할입고·커피별요약·단일왕복 최적화) ===== */
     function formatBoxPcs(qty, perBox) {
       const q = Math.abs(Number(qty) || 0);
@@ -17095,7 +17132,7 @@ ${overLabels.join(', ')}
     };
     /* 화면에서 수정·완료를 시작하는 함수 → [화면, 필요한 단계] (누르면 안내만 띄움) */
     const PERM_GUARDS = {
-      saveCurrentDay: ['calendar', 'edit'], copyToDate: ['calendar', 'edit'], clearCalForm: ['calendar', 'edit'],
+      saveCurrentDay: ['calendar', 'edit'], copyToDate: ['calendar', 'edit'], moveToDate: ['calendar', 'edit'], clearCalForm: ['calendar', 'edit'],
       handleToggleExtract: ['extract', 'check'], handleToggleFilling: ['filling', 'check'], handleToggleWarehouse: ['warehouse', 'check'],
       openColdInModal: ['cold', 'edit'], openColdInFromPending: ['cold', 'edit'], openColdMultiOutModal: ['cold', 'edit'], openColdMasterModal: ['cold', 'edit'],
       openColdOutModal: ['cold', 'edit'], deleteColdTx: ['cold', 'edit'],

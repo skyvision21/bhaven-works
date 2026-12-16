@@ -83,3 +83,33 @@ test('달력에는 알림 줄 없이 날짜에 점만, 날짜를 열면 변경 �
   await expect(page.locator('#calModBannerText')).toContainText('→ 하우스 블렌드 12kg 1L 100개');
   expect(app.errors).toEqual([]);
 });
+
+test('달력 옮기기: 고른 날에 저장하고 이 날은 비워서, 창고 오늘 목록에서 빠지고 투입 완료 차감도 되돌린다', async ({ page, app }) => {
+  const t = todayStr(0), tm = todayStr(1);
+  const g = app.gas;
+  ok(g.post({ action: 'saveDaySchedule', payload: { date: t, summary: '대량 납품 · 캔 생산일', slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' } }, notice: '오후 점검', bottles: { b1000: 240 } } }));
+  ok(g.post({ action: 'beanInbound', payload: { product: '콜드브루 블렌드', kg: 40, roastDate: '2026-12-05', inDate: '2026-12-06' } }));
+  g.post({ action: 'toggleWarehouseDone', extractDate: t, itemKey: 'bean_대1', done: true });
+  g.clearCache();
+  const stock = () => g.get({ action: 'inventory' }).bean.products.find(x => x.product === '콜드브루 블렌드').stockKg;
+  expect(stock()).toBe(15);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(() => switchMode('calendar'));
+  await page.waitForTimeout(600);
+  await page.evaluate(d => openCalModal(d), t);
+  await page.fill('#copyTargetDate', tm);
+  await page.click('#calMoveBtn');
+  await expect(page.locator('#toast')).toContainText(`${Number(tm.slice(5, 7))}/${Number(tm.slice(8))}로 옮김`);
+  await expect(page.locator('#toast')).toContainText('투입 완료 1건 되돌림');
+  const m = g.get({ action: 'month', year: Number(t.slice(0, 4)), month: Number(t.slice(5, 7)) });
+  const n = tm.slice(0, 7) === t.slice(0, 7) ? m : g.get({ action: 'month', year: Number(tm.slice(0, 4)), month: Number(tm.slice(5, 7)) });
+  expect(n[tm].slots.large1.bean).toBe('콜드브루 블렌드 25kg');
+  expect(n[tm].summary).toBe('대량 납품');            // 전날 캔 때문인 '캔 생산일'은 옮기지 않음
+  expect(n[tm].notice).toBe('오후 점검');
+  expect(m[t].slots.large1.bean).toBe('');
+  expect(m[t].summary).toBe('캔 생산일');             // 이 날에 남김
+  expect(g.get({ action: 'warehouse', date: t }).todayInput.jobs).toEqual([]);
+  expect(stock()).toBe(40);
+  expect(app.errors).toEqual([]);
+});
