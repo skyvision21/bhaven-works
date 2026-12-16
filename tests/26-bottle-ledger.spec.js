@@ -370,3 +370,48 @@ test('원두 · 보틀 재고를 목록으로도 볼 수 있고, 줄을 누르�
   await expect(page.locator('#beanCards .inv-card').first()).toBeVisible();
   expect(app.errors).toEqual([]);
 });
+
+test('기타보틀 줄을 ✕로 빼면 다른 칸을 고쳐도 자동으로 다시 생기지 않고, 저장에도 안 들어간다 (창을 다시 열면 원래대로)', async ({ page, app }) => {
+  const { bx } = seedEtc(app.gas);
+  const t = todayStr(2);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(d => openCalModal(d), t);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value))).toContain('250ml 사각보틀');
+  await page.evaluate(() => ['large1', 'large2'].forEach(id => { const s = document.getElementById('bean_' + id); s.value = [...s.options].map(o => o.value).find(Boolean); }));
+  await page.fill('#vol_large1', '250ml 사각보틀');
+  await page.fill('#qty_large1', '300');
+  await page.fill('#vol_large2', '1L');
+  await page.fill('#qty_large2', '100');
+  await page.evaluate(() => autoSumBottles(true));
+  const rows = page.locator('#f_etcRows .etc-row');
+  await expect(rows).toHaveCount(1);
+  await rows.nth(0).locator('.etc-x').click();
+  await expect(rows).toHaveCount(0);
+  await page.fill('#qty_large2', '120');                // 다른 칸을 고쳐 자동 합산이 다시 돌아도
+  await page.fill('#qty_large1', '310');
+  await expect(rows).toHaveCount(0);                    // 뺀 줄은 다시 생기지 않음
+  await expect(page.locator('#f_b1000')).toHaveValue('120');
+  await page.click('#calSaveBtn');
+  await expect.poll(() => {
+    const m = app.gas.get({ action: 'month', year: Number(t.slice(0, 4)), month: Number(t.slice(5, 7)) })[t];
+    return m && m.bottles.b1000;
+  }).toBe(120);
+  const m = app.gas.get({ action: 'month', year: Number(t.slice(0, 4)), month: Number(t.slice(5, 7)) })[t];
+  expect(m.bottles.memo || '').not.toContain('기타보틀');
+  app.gas.clearCache();
+  expect(item(app.gas, bx).planned || 0).toBe(0);
+  expect(app.errors).toEqual([]);
+});
+
+test('용량 칸이 \'캔 250ml\'처럼 캔이면 기타보틀 줄로 들어가지 않는다', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(d => openCalModal(d), todayStr(3));
+  await page.evaluate(() => { const s = document.getElementById('bean_large1'); s.value = [...s.options].map(o => o.value).find(Boolean); });
+  await page.fill('#vol_large1', '캔 250ml');
+  await page.fill('#qty_large1', '500');
+  await page.evaluate(() => autoSumBottles(true));
+  await expect(page.locator('#f_etcRows .etc-row')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});

@@ -11355,7 +11355,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.14.1';
+    const APP_VERSION = 'v7.14.2';
 
     function loadConfig() {
       let saved = {};
@@ -11607,7 +11607,7 @@ var qrcode = function() {
       if (!box) return;
       const row = document.createElement('div');
       row.className = 'etc-row';
-      row.innerHTML = `<select class="modal-input etc-sel">${etcRowOptionsHtml(cur)}</select><input type="number" class="modal-input etc-qty" min="0" placeholder="개수" value="${cur && cur.qty > 0 ? cur.qty : ''}"><button type="button" class="etc-x" title="이 줄 빼기" onclick="this.parentElement.remove()">✕</button>`;
+      row.innerHTML = `<select class="modal-input etc-sel">${etcRowOptionsHtml(cur)}</select><input type="number" class="modal-input etc-qty" min="0" placeholder="개수" value="${cur && cur.qty > 0 ? cur.qty : ''}"><button type="button" class="etc-x" title="이 줄 빼기 (자동으로 다시 채우지 않음)" onclick="removeEtcRow(this)">✕</button>`;
       row.querySelector('.etc-sel').value = etcRowValue(cur);
       if (cur) row.dataset.name = cur.name || '';
       box.appendChild(row);
@@ -14111,6 +14111,7 @@ var qrcode = function() {
     }
 
     function openCalModal(dateStr) {
+      etcDismissed.clear();
       editingDate = dateStr;
       const nextStr = addDaysStr(dateStr, 1);
       document.getElementById('calModalTitle').textContent = `${formatDisplayDate(dateStr)} 생산스케줄`;
@@ -14240,13 +14241,13 @@ var qrcode = function() {
     }
 
     function accumulateBottleVol(volRaw, qtyRaw, sums) {
-      const v = String(volRaw || '').trim().toLowerCase().replace(/\s+/g, '');
+      const k = getVolKey(volRaw);   // v7.14.1 앱 전체와 같은 규칙 ('캔 250ml'처럼 캔이 들어가면 캔 → 보틀 합계에서 뺌)
       const q = Number(String(qtyRaw || '').replace(/[^0-9]/g, '')) || 0;
       if (q <= 0) return;
-      if (v === '500ml') sums.s500 += q;
-      else if (v === '1l' || v === '1000ml') sums.s1000 += q;
-      else if (v === '2l' || v === '2000ml') sums.s2000 += q;
-      else if (v && v !== '캔') {
+      if (k === '500ml') sums.s500 += q;
+      else if (k === '1L') sums.s1000 += q;
+      else if (k === '2L') sums.s2000 += q;
+      else if (k === '기타보틀') {
         sums.sEtc += q;
         /* v7.12.0 기타보틀은 용량 칸에 적은 이름(재고에서 만든 종류)별로 */
         const nm = String(volRaw || '').trim();
@@ -14261,11 +14262,25 @@ var qrcode = function() {
       return bottleCatalogEtc().find(c => c.name.replace(/\s+/g, '').toLowerCase() === n) || null;
     }
     /* 생산 칸 용량 → 기타보틀 줄 자동 채우기: 종류 이름이면 그 종류로, '기타보틀'처럼 종류가 없으면 고르는 줄로 */
+    /* v7.14.1 ✕로 뺀 기타보틀 줄은 이 입력창이 열려 있는 동안 자동으로 다시 채우지 않음 */
+    const etcDismissed = new Set();
+    function removeEtcRow(btn) {
+      const row = btn.closest('.etc-row');
+      if (!row) return;
+      const sel = row.querySelector('.etc-sel');
+      const key = sel ? sel.value : '';
+      etcDismissed.add(key ? 'k:' + key : 'generic');
+      if (key) { const c = bottleCatalogEtc().find(x => x.key === key); if (c) etcDismissed.add('n:' + c.name.replace(/\s+/g, '').toLowerCase()); }
+      row.remove();
+    }
     function syncEtcRowsFromSums(etcBy) {
       const cur = readEtcBottleRows();
       const typed = {}, generic = [];
       Object.keys(etcBy || {}).forEach(nm => {
+        if (etcDismissed.has('n:' + String(nm).replace(/\s+/g, '').toLowerCase())) return;
         const c = findEtcBottleByName(nm);
+        if (c && etcDismissed.has('k:' + c.key)) return;
+        if (!c && etcDismissed.has('generic')) return;
         if (c) typed[c.key] = { key: c.key, name: c.name, qty: (typed[c.key] ? typed[c.key].qty : 0) + etcBy[nm] };
         else generic.push({ name: nm, qty: etcBy[nm] });
       });
