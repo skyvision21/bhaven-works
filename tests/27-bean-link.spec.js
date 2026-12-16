@@ -129,3 +129,55 @@ test('v7.14.3 실사 조정 제품 목록 = 원두 입고 목록(제품 기준)�
   await expect(page.locator('#bnAdjBtn')).toBeDisabled();
   expect(app.errors).toEqual([]);
 });
+
+function seedExtra(g) {
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 빈브디카1', '1L', '') }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 옛 원두', '1L', '') }));
+  ok(g.post({ action: 'beanInbound', payload: { product: '빈브디카1', kg: 20, roastDate: '2026-12-01', inDate: '2026-12-02' } }));
+  ok(g.post({ action: 'beanInbound', payload: { product: '옛 원두', kg: 5, roastDate: '2026-11-01', inDate: '2026-11-02' } }));
+  const rows = g.sheet('냉장_커피마스터').rows; rows.splice(rows.findIndex(r => r && r[0] === '[1L] 옛 원두'), 1);
+  g.clearCache();
+}
+async function openExtra(page, app) {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
+  await expect.poll(() => page.evaluate(() => beanAdjustChoices().extra.map(p => p.product))).toEqual(['옛 원두']);
+  await page.evaluate(() => openBeanAdjust(beanKeyOf('옛 원두')));
+  await expect(page.locator('.bn-extra-box')).toContainText('제품 기준에 없는 이름');
+}
+
+test('v7.14.3 제품 기준에 없는 이름: 등록된 원두로 이름 바꾸면 남은 묶음이 그 원두 재고에 합쳐진다', async ({ page, app }) => {
+  const g = app.gas; seedExtra(g);
+  await openExtra(page, app);
+  await page.selectOption('#bn_ren_to', '빈브디카1');
+  await page.click('#bnRenBtn');
+  await expect(page.locator('#toast')).toContainText("'옛 원두' → '빈브디카1'");
+  expect(stockOf(g, '빈브디카1')).toBe(25);
+  expect(g.get({ action: 'inventory' }).bean.products.some(p => p.product === '옛 원두')).toBe(false);
+  await expect(page.locator('#bn_adj_product')).toHaveValue(await page.evaluate(() => beanKeyOf('빈브디카1')));
+  await expect(page.locator('.bn-extra-box')).toHaveCount(0);
+  await expect(page.locator('#bn_adj_product optgroup')).toHaveCount(0);
+  expect(app.errors).toEqual([]);
+});
+
+test('v7.14.3 제품 기준에 없는 이름: 삭제하면 남은 묶음을 0kg으로 정리하고 목록에서 사라진다 (기록은 남음)', async ({ page, app }) => {
+  const g = app.gas; seedExtra(g);
+  await openExtra(page, app);
+  await page.click('#bnDelBtn');
+  await expect(page.locator('#toast')).toContainText("'옛 원두' 삭제");
+  g.clearCache();
+  expect(g.get({ action: 'inventory' }).bean.products.some(p => p.product === '옛 원두' && p.lots.length)).toBe(false);
+  expect(g.sheet('원두_입출고').rows.some(r => r && r[2] === '실사조정' && r[3] === '옛 원두' && Number(r[7]) === -5)).toBe(true);
+  expect(stockOf(g, '빈브디카1')).toBe(20);
+  expect(app.errors).toEqual([]);
+});
+
+test('서버 v4.16.0: 등록된 이름끼리는 이름 바꾸기를 막는다', async ({ gas }) => {
+  seedExtra(gas);
+  ok(gas.post({ action: 'coldSaveCoffee', payload: coffee('[500ml] 빈브 블랙', '500ml', '') }));
+  const r = gas.post({ action: 'beanRename', payload: { from: '빈브디카1', to: '빈브 블랙' } });
+  expect(r.ok).toBe(false);
+  expect(r.error).toContain('제품 기준 관리에서');
+  expect(gas.post({ action: 'beanRename', payload: { from: '옛 원두', to: '없는 원두' } }).ok).toBe(false);
+});

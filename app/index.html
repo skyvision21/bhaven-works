@@ -1415,6 +1415,12 @@
     .m-btn-green:hover { background: #047857; }
     .m-btn-danger { background: #fee2e2; color: #b91c1c; }
     .m-btn-move { background: #dbeafe; color: #1d4ed8; }
+    .bn-extra-box { margin: 4px 0 10px; padding: 10px; border: 1px dashed #f59e0b; border-radius: 10px; background: rgba(245, 158, 11, .08); display: flex; flex-direction: column; gap: 8px; }
+    .bn-extra-title { font-weight: 800; font-size: 13px; color: #b45309; }
+    .bn-extra-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .bn-extra-row .qc-select { flex: 1; min-width: 0; }
+    .bn-extra-row .btn { white-space: nowrap; }
+    .bn-del-btn { background: #fee2e2 !important; color: #b91c1c !important; border-color: #fecaca !important; }
     .m-btn-danger:hover { background: #fecaca; }
 
     .setting-card {
@@ -17148,7 +17154,7 @@ ${overLabels.join(', ')}
       coldSaveCoffee: ['cold', 'edit'], coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
       saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'], saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
       invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
-      beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'],
+      beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
       bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
       bottleDefect: ['warehouse', 'check']
     };
@@ -21132,12 +21138,60 @@ ${overLabels.join(', ')}
       const opt = x => `<option value="${escapeHtml(x.key)}"${x.key === p.key ? ' selected' : ''}>${escapeHtml(x.product)}${(x.lots || []).length ? '' : ' (묶음 없음)'}</option>`;
       const opts = ch.reg.map(opt).join('') + (ch.extra.length ? `<optgroup label="제품 기준에 없는 이름 (남은 묶음 있음)">${ch.extra.map(opt).join('')}</optgroup>` : '');
       const rows = (p.lots || []).map(l => `<div class="bn-adj-row"><span>${l.roastDate ? '로스팅 <b>' + escapeHtml(l.roastDate) + '</b>' : '<b>로스팅일 없음</b>'} · 기록상 <b>${fmtBeanKg(l.leftKg)}kg</b><br><small class="bn-muted">입고 ${escapeHtml(l.inDate || '-')} · ${fmtBeanKg(l.inKg)}kg</small></span><input type="number" class="qc-input bn-adj-input" data-lot="${escapeHtml(l.id)}" step="0.1" min="0" inputmode="decimal" value="${fmtBeanKg(l.leftKg).replace(/,/g, '')}" aria-label="실제 kg"></div>`).join('');
+      /* v7.14.3 제품 기준에 없는 이름: 등록된 원두로 이름 바꾸기 · 삭제(남은 묶음 0kg) */
+      const isExtra = ch.extra.some(x => x.key === p.key);
+      const extraBox = isExtra ? `<div class="bn-extra-box">
+          <div class="bn-extra-title">제품 기준에 없는 이름입니다</div>
+          <div class="bn-extra-row"><select class="qc-select" id="bn_ren_to"><option value="">등록된 원두 고르기</option>${beanRegistered().map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}</select><button type="button" class="btn" id="bnRenBtn" onclick="renameBeanExtra()">이름 바꾸기</button></div>
+          <div class="bn-extra-row"><small class="bn-muted">잘못 들어간 이름이면 남은 묶음을 0kg으로 정리합니다.</small><button type="button" class="btn bn-del-btn" id="bnDelBtn" onclick="deleteBeanExtra()">삭제</button></div>
+        </div>` : '';
       panel.style.display = '';
       panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚖ 실사 조정</div><div class="qc-head-right"><span class="bn-muted">묶음별 실제 무게</span></div></div>
         <div class="qc-field"><label>제품</label><select class="qc-select" id="bn_adj_product" onchange="beanAdjustKey=this.value;renderBeanAdjust()">${opts}</select></div>
+        ${extraBox}
         ${rows || '<div class="bn-muted">남은 묶음이 없습니다. 입고를 먼저 등록하세요.</div>'}
         <div class="qc-field" style="margin-top:8px"><label>사유 (필수)</label><input type="text" class="qc-input" id="bn_adj_reason" placeholder="예: 계량 오차, 포장 파손 폐기" value="${escapeHtml(prevReason)}"></div>
         <div class="bn-actions"><button type="button" class="btn" onclick="closeBeanAdjust()">닫기</button><button type="button" class="btn btn-accent bn-primary" id="bnAdjBtn" onclick="saveBeanAdjust()"${rows ? '' : ' disabled'}>⚖ 조정 저장</button></div>`;
+    }
+    /* v7.14.3 제품 기준에 없는 이름 → 등록된 원두 이름으로 (남은 묶음 · 기록이 그 원두로 합쳐짐) */
+    async function renameBeanExtra() {
+      const p = beanAdjustChoices().extra.find(x => x.key === beanAdjustKey);
+      const to = String((document.getElementById('bn_ren_to') || {}).value || '');
+      if (!p) return;
+      if (!to) { showToast('바꿀 원두 이름을 골라 주세요.'); return; }
+      const left = (p.lots || []).reduce((s, l) => s + (Number(l.leftKg) || 0), 0);
+      if (!confirm(`'${p.product}' → '${to}'\n\n남은 ${fmtBeanKg(left)}kg과 입고 · 사용 기록이 '${to}'로 합쳐집니다. 바꿀까요?`)) return;
+      const btn = document.getElementById('bnRenBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '바꾸는 중...'; }
+      try {
+        const res = await apiPost({ action: 'beanRename', payload: { from: p.product, to } });
+        beanAdjustKey = beanKeyOf(to);
+        applyBeanResult(res);
+        showToast(`'${p.product}' → '${to}' 이름 바꿈 (${(res.result && res.result.renamed) || 0}줄)`);
+      } catch (err) {
+        alert('이름 바꾸기 실패: ' + err.message + (/Unknown action|알 수 없는/i.test(err.message) ? '\n(서버 Code.gs v4.16.0 이상 필요)' : ''));
+        if (btn) { btn.disabled = false; btn.textContent = '이름 바꾸기'; }
+      }
+    }
+    /* v7.14.3 제품 기준에 없는 이름 삭제 = 남은 묶음을 모두 0kg으로 실사 조정 (기록은 남음, 목록에서 사라짐) */
+    async function deleteBeanExtra() {
+      const p = beanAdjustChoices().extra.find(x => x.key === beanAdjustKey);
+      if (!p) return;
+      const lots = (p.lots || []).map(l => ({ lotId: l.id, actualKg: 0 }));
+      const left = (p.lots || []).reduce((s, l) => s + (Number(l.leftKg) || 0), 0);
+      if (!confirm(`'${p.product}'을(를) 목록에서 지울까요?\n\n남은 묶음 ${lots.length}개(${fmtBeanKg(left)}kg)를 0kg으로 정리합니다.\n실제로 원두가 있으면 '이름 바꾸기'를 쓰세요.`)) return;
+      const reason = String((document.getElementById('bn_adj_reason') || {}).value || '').trim();
+      const btn = document.getElementById('bnDelBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '지우는 중...'; }
+      try {
+        const res = await apiPost({ action: 'beanAdjust', payload: { lots, reason: '제품 기준에 없는 이름 삭제' + (reason ? ' · ' + reason : '') } });
+        closeBeanAdjust();
+        applyBeanResult(res);
+        showToast(`'${p.product}' 삭제 (남은 ${fmtBeanKg(left)}kg 정리)`);
+      } catch (err) {
+        alert('삭제 실패: ' + err.message);
+        if (btn) { btn.disabled = false; btn.textContent = '삭제'; }
+      }
     }
     async function saveBeanAdjust() {
       const reason = String((document.getElementById('bn_adj_reason') || {}).value || '').trim();

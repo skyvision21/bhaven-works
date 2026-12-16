@@ -1,11 +1,14 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.15.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.16.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.16.0 변경 사항
+   - 원두 이름 바꾸기(beanRename): 제품 기준에 없는 이름으로 남은 원두 기록을 등록된 원두 이름으로 옮김 (장부의 원두 이름 칸만 바꿈, 메모에 예전 이름)
 
    v4.15.0 변경 사항
    - 스케줄 저장 때 일반창고 '투입 완료' 칸이 바뀌었으면(내일로 옮김 · 다른 제품 · 원두량 · 용량 · 보틀 수량) 그 칸의 원두 · 보틀 차감을 자동으로 되돌리고 완료 표시를 지움
@@ -72,7 +75,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.15.0';
+const API_VERSION = 'v4.16.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -496,7 +499,7 @@ const ACTION_PERMS_ = {
   saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'],
   saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
   invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
-  beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'],
+  beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
   bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleCreateItem: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
   bottleDefect: ['warehouse', 'check']
 };
@@ -690,6 +693,7 @@ const WRITE_HANDLERS_ = {
 
   beanInbound:        { run: (b, auth) => saveBeanInbound_(b.payload, auth),  kind: 'inventory' },
   beanAdjust:         { run: (b, auth) => saveBeanAdjust_(b.payload, auth),   kind: 'inventory' },
+  beanRename:         { run: (b, auth) => renameBeanProduct_(b.payload, auth), kind: 'inventory' },
   beanImportLegacy:   { run: (b, auth) => importBeanLegacy_(b.payload, auth), kind: 'inventory' },
 
   bottleInbound:      { run: (b, auth) => saveBottleEntry_(b.payload, auth),   kind: 'inventory' },
@@ -2942,6 +2946,36 @@ function saveBeanAdjust_(payload, auth) {
   appendBeanRows_(sheet, rows);
   invalidateBeanCache_();
   return { adjusted: rows.length };
+}
+
+/* v4.16.0 제품 기준에 없는 원두 이름 → 등록된 원두 이름으로 (그 이름의 장부 줄 전부: 입고 · 사용 · 조정)
+   - 묶음 · 사용 기록은 그대로, 원두 이름 칸만 바꿈 → 남은 묶음이 새 이름 재고에 합쳐짐
+   - 등록된 이름에서 다른 이름으로는 바꾸지 않음 (제품 기준 관리에서 고침) */
+function renameBeanProduct_(payload, auth) {
+  const p = payload || {};
+  const fromKey = beanProductKey_(beanDisplayName_(cleanBeanText_(p.from, 120)));
+  if (!fromKey) throw new Error('바꿀 원두를 골라 주세요.');
+  const to = requireRegisteredProduct_(p.to);
+  if (beanProductKey_(to) === fromKey) throw new Error('같은 이름입니다.');
+  if (registeredBeanProducts_().some(n => beanProductKey_(n) === fromKey)) throw new Error('제품 기준에 등록된 이름은 여기서 바꾸지 않습니다. 제품 기준 관리에서 고쳐 주세요.');
+  const sheet = getOrCreateBeanSheet_();
+  const last = sheet.getLastRow();
+  if (last < 2) throw new Error('바꿀 기록이 없습니다.');
+  const vals = sheet.getRange(2, 1, last - 1, BEAN_HEADERS.length).getValues();
+  const dev = deviceLabel_(auth);
+  let n = 0, oldName = '';
+  vals.forEach((r, i) => {
+    const name = String(r[3] || '').trim();
+    if (!String(r[0] || '').trim() || beanProductKey_(name) !== fromKey) return;
+    oldName = oldName || name;
+    const memo = String(r[10] || '').trim();
+    sheet.getRange(i + 2, 4).setValue(to);
+    sheet.getRange(i + 2, 11).setValue(cleanBeanText_((memo ? memo + ' · ' : '') + `이름 변경: ${name} → ${to} (${dev})`, 300));
+    n++;
+  });
+  if (!n) throw new Error('바꿀 기록이 없습니다. 새로고침 후 다시 시도해 주세요.');
+  invalidateBeanCache_();
+  return { renamed: n, from: oldName, to: to };
 }
 
 /* 예전 재고 옮기기로 만든 줄 (입고 칸에서 직접 넣은 기초 재고와 구분) */
