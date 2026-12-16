@@ -77,3 +77,31 @@ test('오늘/주간 전환은 기억되고, 브리핑도 다크 설정을 따른
   await page.evaluate(() => switchMode('calendar'));
   await expect(page.locator('body')).toHaveClass(/theme-light/);
 });
+
+test('v7.15.0 회의 모드: 한 화면(스크롤 없음)에 주입 · 추출 · 보틀 · 냉장 + 챙길 것 · 내일, 길면 \'외 N개\', Esc로 닫힘', async ({ page, app }) => {
+  const g = app.gas, t = todayStr(0);
+  const IDS = ['large1', 'large2', 'large3', 'large4', 'large5_1', 'large5_2', 'large5_3', 'large6_1', 'large6_2', 'large6_3', 'giga1', 'giga2', 'giga3'];
+  g.post({ action: 'saveDaySchedule', payload: { date: t, summary: '대량 납품', slots: Object.fromEntries(IDS.map((id, i) => [id, { bean: `제품${i + 1} ${10 + i}kg`, vol: '1L', qty: '100' }])), notice: '오후 2시 설비 점검' } });
+  g.clearCache();
+  for (const [w, h] of [[1920, 1080], [1366, 768]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await app.open({ mode: 'briefing' });
+    await page.evaluate(() => switchMode('briefing'));
+    await page.click('#bfMeetBtn');
+    const m = page.locator('#bfMeet');
+    await expect(m).toBeVisible();
+    await expect(page.locator('#bfmNotice')).toContainText('오후 2시 설비 점검');
+    await expect(page.locator('#bfmExtract .bfm-big')).toContainText('208');           // 10+11+…+22
+    await expect(page.locator('#bfmExtract .bfm-more')).toContainText(/외 \d+개/);       // 13대는 한 칸에 다 안 들어감
+    await expect(page.locator('#bfmFill .bfm-row').first()).toBeVisible();
+    await expect(page.locator('#bfmFoot')).toContainText('챙길 것');
+    await expect(page.locator('#bfmFoot')).toContainText('내일');
+    const box = await page.evaluate(() => { const el = document.getElementById('bfMeet'); return { sh: el.scrollHeight, h: innerHeight, sw: el.scrollWidth, w: innerWidth, lists: [...el.querySelectorAll('.bfm-list')].every(u => u.scrollHeight <= u.clientHeight + 1) }; });
+    expect(box.sh).toBeLessThanOrEqual(box.h);
+    expect(box.sw).toBeLessThanOrEqual(box.w);
+    expect(box.lists).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(m).toBeHidden();
+  }
+  expect(app.errors).toEqual([]);
+});
