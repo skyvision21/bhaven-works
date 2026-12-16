@@ -342,3 +342,29 @@ test('기타보틀 종류의 용량(ml)으로 생산 칸 병 수를 계산한다
   await expect(page.locator('#f_etcRows .etc-row .etc-qty')).toHaveValue('200');
   expect(app.errors).toEqual([]);
 });
+
+test('원두 · 보틀 재고를 목록으로도 볼 수 있고, 줄을 누르면 카드처럼 설정 · 실사 조정이 열린다 (보기 방식은 기억)', async ({ page, app }) => {
+  seedBottles(app.gas);
+  ok(app.gas.post({ action: 'beanInbound', payload: { product: '콜드브루 블렌드', kg: 10, roastDate: '2026-12-01', inDate: '2026-12-02' } }));
+  app.gas.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bottle'); });
+  await expect(page.locator('#btSizes .inv-card').first()).toBeVisible();
+  await page.click('#btViewT');
+  await expect(page.locator('#btSizes .inv-card')).toHaveCount(0);
+  const row = page.locator('#btSizes tr.inv-row[data-bt-key="b500"]');
+  await expect(row).toContainText('2,520');
+  await expect(page.locator('#btSizes tr.inv-grp')).toHaveCount(2);            // 기본 보틀 · 캡 (기타보틀 없음)
+  await row.click();
+  await expect(page.locator('#btSizes tr.inv-row.sel')).toContainText('500ml 보틀');
+  await page.evaluate(() => setInvSubTab('bean'));
+  await expect(page.locator('#beanViewT')).toHaveClass(/active/);              // 보기 방식 공통 · 기억
+  const br = page.locator('#beanCards tr.inv-row', { hasText: '콜드브루 블렌드' });
+  await expect(br).toContainText('10');
+  await expect(br).toContainText('−15');                                       // 7일 소요 25kg보다 15kg 부족
+  await expect(br).toContainText('로스팅 12-01');
+  await page.click('#beanViewC');
+  await expect(page.locator('#beanCards .inv-card').first()).toBeVisible();
+  expect(app.errors).toEqual([]);
+});

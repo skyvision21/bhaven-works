@@ -6758,6 +6758,35 @@
     .inv-viewsw { display: inline-flex; background: rgba(148, 163, 184, 0.15); border-radius: 8px; padding: 2px; }
     .inv-viewsw button { border: 0; background: transparent; color: #94a3b8; font-weight: 800; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
     .inv-viewsw button.active { background: #14b8a6; color: #fff; }
+    /* v7.14.1 원두 · 보틀 목록 보기 */
+    .qc-head-right .inv-viewsw { margin-left: 8px; }
+    .inv-cards.as-list { display: block; }
+    .inv-list-wrap { margin-top: 4px; }
+    table.inv-list { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 0; }
+    table.inv-list th { position: sticky; top: 0; text-align: left; font-size: 12.5px; font-weight: 800; color: #94a3b8; padding: 8px 10px; white-space: nowrap; background: var(--surface); border-bottom: 1px solid var(--border); }
+    table.inv-list td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+    table.inv-list td small { display: block; font-size: 12px; font-weight: 600; color: #94a3b8; }
+    table.inv-list td.num small { display: inline; margin-left: 4px; }
+    table.inv-list .num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.inv-list td b { font-weight: 900; }
+    table.inv-list .neg { color: #f87171; font-weight: 800; }
+    table.inv-list tr.inv-row { cursor: pointer; }
+    table.inv-list tr.inv-row:hover td { background: rgba(148, 163, 184, 0.08); }
+    table.inv-list tr.inv-row.sel td { background: rgba(20, 184, 166, 0.12); }
+    table.inv-list tr.inv-row.bt-hidden { opacity: 0.55; }
+    table.inv-list tr.inv-row.st-low td:first-child, table.inv-list tr.inv-row.st-bad td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+    table.inv-list tr.inv-row.st-wait td:first-child, table.inv-list tr.inv-row.st-warn td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+    table.inv-list tr.inv-grp td { font-size: 12.5px; font-weight: 900; color: #94a3b8; background: rgba(148, 163, 184, 0.08); padding: 6px 10px; }
+    .inv-list-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .inv-list-add .bt-add { flex: 1 1 200px; min-height: 0; padding: 10px; }
+    @media (max-width: 640px) {
+      table.inv-list .opt { display: none; }
+      table.inv-list th, table.inv-list td { padding: 8px 7px; }
+      table.inv-list td { white-space: normal; }
+      table.inv-list td.num { white-space: nowrap; }
+    }
+    body.theme-light table.inv-list .neg { color: #dc2626; }
+    body.theme-light table.inv-list th, body.theme-light table.inv-list td small, body.theme-light table.inv-list tr.inv-grp td { color: #64748b; }
     .inv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
     .inv-card { text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid #334155; border-left: 5px solid #16a34a; background: #0f172a; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     .inv-card:hover { border-color: #14b8a6; }
@@ -7935,7 +7964,7 @@
             <div class="inv-panel" id="btListPanel">
               <div class="qc-panel-head">
                 <div class="qc-panel-title">📋 보틀·캡 재고 <span class="bn-tag">보틀마다 쓰는 캡 지정</span><span class="bn-tag">투입 완료 때 보틀 1 + 캡 1</span></div>
-                <div class="qc-head-right"><span class="bn-muted" id="btUpdated"></span></div>
+                <div class="qc-head-right"><span class="bn-muted" id="btUpdated"></span><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="btViewC" onclick="setInvView('cards')">카드</button><button type="button" id="btViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div class="bt-sizes" id="btSizes"></div>
             </div>
@@ -7988,7 +8017,7 @@
             <div class="inv-panel bean-accent" id="beanListPanel">
               <div class="qc-panel-head">
                 <div class="qc-panel-title">📋 원두 재고 <span class="bn-tag">입고 − 사용 자동 계산</span><span class="bn-tag">소요량 스케줄 연동</span></div>
-                <div class="qc-head-right"><span class="bn-muted" id="beanUpdated"></span></div>
+                <div class="qc-head-right"><span class="bn-muted" id="beanUpdated"></span><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="beanViewC" onclick="setInvView('cards')">카드</button><button type="button" id="beanViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div class="inv-cards" id="beanCards"></div>
               <div class="bn-idle" id="beanIdle"></div>
@@ -20714,6 +20743,13 @@ ${overLabels.join(', ')}
 
     /* ===== v7.9.5 재고 화면: 게이지 카드 · 요약 · 카드/표 전환 ===== */
     let invView = (() => { try { return localStorage.getItem('bhaven_inv_view') === 'table' ? 'table' : 'cards'; } catch (e) { return 'cards'; } })();
+    /* v7.14.1 원두 · 보틀도 카드 / 목록 (재고 탭 공통 설정) */
+    function syncInvViewSw(id) {
+      const c = document.getElementById(id + 'C'), t = document.getElementById(id + 'T');
+      if (c) c.classList.toggle('active', invView !== 'table');
+      if (t) t.classList.toggle('active', invView === 'table');
+      return invView === 'table';
+    }
     function setInvView(v) {
       invView = v === 'table' ? 'table' : 'cards';
       try { localStorage.setItem('bhaven_inv_view', invView); } catch (e) {}
@@ -20815,6 +20851,8 @@ ${overLabels.join(', ')}
       if (beanFilter && !cnt(beanFilter)) beanFilter = '';
       sum.innerHTML = `<div class="inv-sum-big ${need.length ? 'warn' : 'ok'}"><span>원두 부족 · 입고대기</span><b>${need.length}<small>건</small></b><em>${need.length ? escapeHtml(need.slice(0, 3).map(p => p.product).join(' · ')) + (need.length > 3 ? ` 외 ${need.length - 3}건` : '') : (shown.length ? '7일 소요량 모두 확보' : '아직 원두 기록이 없습니다')}</em></div>`
         + `<div class="inv-sum-chips"><button type="button" class="${!beanFilter ? 'on' : ''}" onclick="setBeanFilter('')">전체 <b>${shown.length}</b></button>${chips.filter(([l]) => cnt(l) > 0).map(([l, c]) => `<button type="button" class="c-${c}${beanFilter === l ? ' on' : ''}" onclick="setBeanFilter('${l}')">${l} <b>${cnt(l)}</b></button>`).join('')}</div>`;
+      const beanAsList = syncInvViewSw('beanView');
+      box.classList.toggle('as-list', beanAsList);
       const upd = document.getElementById('beanUpdated');
       if (upd) upd.textContent = beanState ? `소요량: 오늘부터 ${beanState.planDays || 7}일 스케줄` : '';
       const order = { 'st-low': 0, 'st-wait': 1, 'st-ok': 2, 'st-keep': 3 };
@@ -20822,6 +20860,19 @@ ${overLabels.join(', ')}
         .sort((a, b) => (order[a._st.cls] ?? 5) - (order[b._st.cls] ?? 5) || a.product.localeCompare(b.product, 'ko'));
       if (!beanState) box.innerHTML = '<div class="qc-sched-empty">원두 재고를 불러오는 중입니다… (서버 Code.gs v4.12.0 이상 필요)</div>';
       else if (!list.length) box.innerHTML = '<div class="qc-sched-empty">표시할 원두가 없습니다. 오른쪽에서 원두 입고를 등록하세요.</div>';
+      else if (beanAsList) box.innerHTML = `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>원두</th><th>상태</th><th class="num">현재고</th><th class="num opt">7일 소요</th><th class="num">차이</th><th class="opt">다음 사용 묶음</th><th class="num opt">묶음</th></tr></thead><tbody>` + list.map(p => {
+        const cur = Number(p.stockKg) || 0, ref = Number(p.plannedKg) || 0, diff = cur - ref;
+        const l0 = (p.lots || [])[0];
+        const sub = [p.client, p.storage].filter(Boolean).join(' · ') || (p.registered ? '' : '미등록 제품명');
+        return `<tr class="inv-row ${p._st.cls}" data-bean-key="${escapeHtml(p.key)}" onclick="openBeanAdjust(this.dataset.beanKey)" title="누르면 실사 조정">
+          <td><b>${escapeHtml(p.product)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</td>
+          <td><span class="inv-status-badge ${p._st.cls}">${p._st.label}</span></td>
+          <td class="num"><b>${fmtBeanKg(cur)}</b> kg</td>
+          <td class="num opt">${ref ? fmtBeanKg(ref) + ' kg' : '-'}</td>
+          <td class="num ${ref && diff < 0 ? 'neg' : ''}">${ref ? (diff < 0 ? '−' : '+') + fmtBeanKg(Math.abs(diff)) + ' kg' : '-'}</td>
+          <td class="opt">${l0 ? (l0.roastDate ? '로스팅 ' + escapeHtml(beanShortDate(l0.roastDate)) : '로스팅일 없음') + ' · ' + fmtBeanKg(l0.leftKg) + 'kg' : '<span class="neg">남은 묶음 없음</span>'}${p.shortKg < -0.0005 ? ` <span class="neg">(기록보다 ${fmtBeanKg(-p.shortKg)}kg 더 사용)</span>` : ''}</td>
+          <td class="num opt">${(p.lots || []).length}</td></tr>`;
+      }).join('') + '</tbody></table></div>';
       else box.innerHTML = list.map(p => {
         const cur = Number(p.stockKg) || 0, ref = Number(p.plannedKg) || 0;
         const max = Math.max(cur, ref * 1.6, 1);
@@ -21109,6 +21160,21 @@ ${overLabels.join(', ')}
         ${it.type === 'cap' && !it.badMonth ? '' : `<div class="bt-bad">이번 달 불량 <b>${btNum(it.badMonth)}개</b></div>`}
       </button>`;
     }
+    function btRow(it) {
+      const cur = Number(it.stock) || 0, ref = Math.max(Number(it.safety) || 0, 0);
+      const short = ref > 0 && cur < ref ? ref - cur : 0;
+      const link = it.type === 'cap' ? (it.usedBy && it.usedBy.length ? escapeHtml(it.usedBy.join(' · ')) : '<span class="bn-muted">없음</span>')
+        : (it.capName ? escapeHtml(it.capName) : '<span class="bn-muted">없음</span>');
+      return `<tr class="inv-row ${it._st.cls}${it.hidden ? ' bt-hidden' : ''}${bottleSelKey === it.key ? ' sel' : ''}" data-bt-key="${it.key}" onclick="openBottleSetting(this.dataset.btKey)" title="누르면 품목 설정·실사 조정">
+        <td><b>${escapeHtml(it.name)}</b>${it.type === 'bottle' && !it.fixed && it.ml ? `<small>${btNum(it.ml)}ml</small>` : ''}</td>
+        <td><span class="inv-status-badge ${it._st.cls}">${it.hidden ? '숨김' : it._st.label}</span></td>
+        <td class="num"><b>${btNum(cur)}</b>${short ? `<small class="neg">−${btNum(short)}</small>` : ''}</td>
+        <td class="opt">${cur >= 0 ? btBoxText(cur, it.perBox) : '<span class="neg">기록보다 ' + btNum(-cur) + '개 더 사용</span>'}</td>
+        <td class="num opt">${btNum(it.safety)}</td>
+        <td class="num">${btNum(it.planned)}</td>
+        <td class="opt">${link}</td>
+        <td class="num opt">${it.badMonth ? btNum(it.badMonth) : '-'}</td></tr>`;
+    }
     let bottleShowHidden = false;
     function toggleBottleHidden() { bottleShowHidden = !bottleShowHidden; renderBottleView(); }
     function renderBottleView() {
@@ -21122,7 +21188,20 @@ ${overLabels.join(', ')}
         + (bottleState ? `<div class="inv-sum-big bad"><span>이번 달 불량</span><b>${btNum(bottleState.badMonth)}<small>개</small></b><em>불량률 ${bottleState.badRate || 0}%</em></div>` : '');
       const upd = document.getElementById('btUpdated');
       if (upd) upd.textContent = bottleState ? `7일 예정: 오늘부터 ${bottleState.planDays || 7}일 스케줄` : '';
+      const btAsList = syncInvViewSw('btView');
       if (!bottleState) { box.innerHTML = '<div class="qc-sched-empty">보틀 재고를 불러오는 중입니다… (서버 Code.gs v4.13.0 이상 필요)</div>'; }
+      else if (btAsList) {
+        const edit = permAllows('inventory', 'edit');
+        const grp = (title, arr) => arr.length ? `<tr class="inv-grp"><td colspan="8">${title}</td></tr>` + arr.map(btRow).join('') : '';
+        const hiddenN = all.filter(it => it.hidden).length;
+        box.innerHTML = `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>품목</th><th>상태</th><th class="num">현재고</th><th class="opt">박스</th><th class="num opt">안전재고</th><th class="num">7일 예정</th><th class="opt">캡 / 쓰는 보틀</th><th class="num opt">이번 달 불량</th></tr></thead><tbody>`
+          + grp('🧴 기본 보틀', items.filter(it => it.type === 'bottle' && it.fixed))
+          + grp('🧴 기타보틀', items.filter(it => it.type === 'bottle' && !it.fixed))
+          + grp('⚪ 캡', items.filter(it => it.type === 'cap'))
+          + '</tbody></table></div>'
+          + (edit ? `<div class="inv-list-add"><button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button><button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button></div>` : '')
+          + (hiddenN ? `<div class="bt-hidden-toggle"><button type="button" class="cal-mini-btn" id="btHiddenToggle" onclick="toggleBottleHidden()">${bottleShowHidden ? '숨긴 품목 감추기' : `숨긴 품목 ${hiddenN}개 보기`}</button></div>` : '');
+      }
       else {
         const edit = permAllows('inventory', 'edit');
         const fixed = items.filter(it => it.type === 'bottle' && it.fixed), etc = items.filter(it => it.type === 'bottle' && !it.fixed), caps = items.filter(it => it.type === 'cap');
