@@ -21097,11 +21097,21 @@ ${overLabels.join(', ')}
       }
     }
 
+    /* v7.14.3 실사 조정 제품 목록 = 원두 입고와 같은 '제품 기준' 목록(같은 순서)
+       + 기준에 없는 이름인데 아직 묶음이 남은 원두는 맨 아래 '기준에 없는 이름'으로 (재고가 숨지 않게) */
+    function beanAdjustChoices() {
+      const ps = beanProducts();
+      const reg = beanRegistered().map(n => ps.find(p => p.registered && p.product === n) || ps.find(p => p.key === beanKeyOf(n)) || { key: beanKeyOf(n), product: n, registered: true, lots: [] });
+      const regKeys = new Set(reg.map(p => p.key));
+      const extra = ps.filter(p => !regKeys.has(p.key) && (p.lots || []).length).sort((a, b) => a.product.localeCompare(b.product, 'ko'));
+      return { reg, extra };
+    }
     function openBeanAdjust(key) {
       if (!permAllows('inventory', 'edit')) { showToast('이 기기는 재고를 조정할 수 없습니다.'); return; }
-      const ps = beanProducts().filter(p => (p.lots || []).length);
-      if (!key) key = ps.length ? ps[0].key : '';
-      if (!key) { showToast('조정할 원두 묶음이 없습니다. 먼저 입고를 등록하세요.'); return; }
+      const ch = beanAdjustChoices();
+      const all = ch.reg.concat(ch.extra);
+      if (!key) key = (all.find(p => (p.lots || []).length) || all[0] || {}).key || '';
+      if (!key) { showToast('제품 기준에 등록한 원두가 없습니다. 먼저 제품 기준 관리에서 등록하세요.'); return; }
       beanAdjustKey = key;
       renderBeanAdjust();
       const panel = document.getElementById('beanAdjustPanel');
@@ -21115,11 +21125,12 @@ ${overLabels.join(', ')}
     function renderBeanAdjust() {
       const panel = document.getElementById('beanAdjustPanel');
       if (!panel) return;
-      const p = beanProducts().find(x => x.key === beanAdjustKey);
+      const ch = beanAdjustChoices();
+      const p = ch.reg.concat(ch.extra).find(x => x.key === beanAdjustKey);
       if (!p) { closeBeanAdjust(); return; }
       const prevReason = (document.getElementById('bn_adj_reason') || {}).value || '';
-      const opts = beanProducts().filter(x => (x.lots || []).length || x.key === p.key)
-        .map(x => `<option value="${escapeHtml(x.key)}"${x.key === p.key ? ' selected' : ''}>${escapeHtml(x.product)}</option>`).join('');
+      const opt = x => `<option value="${escapeHtml(x.key)}"${x.key === p.key ? ' selected' : ''}>${escapeHtml(x.product)}${(x.lots || []).length ? '' : ' (묶음 없음)'}</option>`;
+      const opts = ch.reg.map(opt).join('') + (ch.extra.length ? `<optgroup label="제품 기준에 없는 이름 (남은 묶음 있음)">${ch.extra.map(opt).join('')}</optgroup>` : '');
       const rows = (p.lots || []).map(l => `<div class="bn-adj-row"><span>${l.roastDate ? '로스팅 <b>' + escapeHtml(l.roastDate) + '</b>' : '<b>로스팅일 없음</b>'} · 기록상 <b>${fmtBeanKg(l.leftKg)}kg</b><br><small class="bn-muted">입고 ${escapeHtml(l.inDate || '-')} · ${fmtBeanKg(l.inKg)}kg</small></span><input type="number" class="qc-input bn-adj-input" data-lot="${escapeHtml(l.id)}" step="0.1" min="0" inputmode="decimal" value="${fmtBeanKg(l.leftKg).replace(/,/g, '')}" aria-label="실제 kg"></div>`).join('');
       panel.style.display = '';
       panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚖ 실사 조정</div><div class="qc-head-right"><span class="bn-muted">묶음별 실제 무게</span></div></div>

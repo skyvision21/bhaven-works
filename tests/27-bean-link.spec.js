@@ -103,3 +103,29 @@ test('v7.13.1 원두 이름 = 제품 이름: 빈브디카500 · 빈브디카1처
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#bn_product option')].map(o => o.value))).toEqual(expect.arrayContaining(['빈브디카500', '빈브디카1']));
   expect(app.errors).toEqual([]);
 });
+
+test('v7.14.3 실사 조정 제품 목록 = 원두 입고 목록(제품 기준)과 같은 순서, 기준에 없는데 묶음이 남은 이름은 맨 아래 따로', async ({ page, app }) => {
+  const g = app.gas;
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[500ml] 빈브디카500', '500ml', '') }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 빈브디카1', '1L', '') }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 빈브 라떼', '1L', '') }));
+  ok(g.post({ action: 'beanInbound', payload: { product: '빈브디카1', kg: 20, roastDate: '2026-12-01', inDate: '2026-12-02' } }));
+  ok(g.post({ action: 'coldSaveCoffee', payload: coffee('[1L] 옛 원두', '1L', '') }));
+  ok(g.post({ action: 'beanInbound', payload: { product: '옛 원두', kg: 5, roastDate: '2026-11-01', inDate: '2026-11-02' } }));
+  { const rows = g.sheet('냉장_커피마스터').rows; rows.splice(rows.findIndex(r => r && r[0] === '[1L] 옛 원두'), 1); }   // 묶음은 남았는데 제품 기준에서 지운 경우
+  g.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
+  const inbound = () => page.evaluate(() => [...document.querySelectorAll('#bn_product option')].map(o => o.value).filter(Boolean));
+  await expect.poll(inbound).toEqual(expect.arrayContaining(['빈브디카500', '빈브디카1', '빈브 라떼']));
+  await page.evaluate(() => openBeanAdjust(''));
+  const adj = () => page.evaluate(() => [...document.querySelectorAll('#bn_adj_product > option')].map(o => o.textContent.replace(/ \(묶음 없음\)$/, '')));
+  expect(await adj()).toEqual(await inbound());                                // 같은 목록 · 같은 순서
+  await expect(page.locator('#bn_adj_product')).toHaveValue(await page.evaluate(() => beanKeyOf('빈브디카1')));   // 묶음 있는 첫 원두
+  await expect(page.locator('#bn_adj_product optgroup option')).toHaveText(['옛 원두']);
+  await page.selectOption('#bn_adj_product', { label: '빈브 라떼 (묶음 없음)' });
+  await expect(page.locator('#beanAdjustPanel')).toContainText('남은 묶음이 없습니다');
+  await expect(page.locator('#bnAdjBtn')).toBeDisabled();
+  expect(app.errors).toEqual([]);
+});
