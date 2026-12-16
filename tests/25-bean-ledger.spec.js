@@ -197,3 +197,34 @@ test('기초 재고는 제품마다 한 번: 두 번째는 서버가 막고, 앱
   expect(beanRows(app.gas).filter(r => r[2] === '기초재고').length).toBe(2);
   expect(app.errors).toEqual([]);
 });
+
+test('서버 v4.15.0: 투입 완료한 칸을 내일로 옮기거나 바꾸면 오늘 차감을 되돌리고, 그대로면 둔다 (보틀도)', async ({ gas }) => {
+  const t = todayStr(0), tm = todayStr(1);
+  const ok = r => { if (!r || r.ok === false) throw new Error(JSON.stringify(r)); return r; };
+  const slots = { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' }, large2: { bean: '콜드브루 블렌드 5kg', vol: '500ml', qty: '100' } };
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots, notice: '', bottles: { b500: 100, b1000: 240 } } }));
+  ok(gas.post({ action: 'beanInbound', payload: { product: '콜드브루 블렌드', kg: 40, roastDate: '2026-12-05', inDate: '2026-12-06' } }));
+  ok(gas.post({ action: 'bottleInbound', payload: { key: 'b1000', kind: '기초재고', boxes: 0, loose: 1000 } }));
+  gas.clearCache();
+  const bean = () => gas.get({ action: 'inventory' }).bean.products.find(x => x.product === '콜드브루 블렌드');
+  const b1000 = () => gas.get({ action: 'inventory' }).bottle.items.find(x => x.key === 'b1000').stock;
+  const doneOf = d => gas.get({ action: 'warehouse', date: d }).todayInput.doneList;
+
+  ['bean_대1', 'bean_대2', 'b1000'].forEach(k => gas.post({ action: 'toggleWarehouseDone', extractDate: t, itemKey: k, done: true }));
+  expect(bean().stockKg).toBe(10);
+  expect(b1000()).toBe(760);
+
+  // 특이사항만 고쳐 저장: 그대로 둠
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots, notice: '메모만 수정', bottles: { b500: 100, b1000: 240 } } }));
+  expect(bean().stockKg).toBe(10);
+  expect(doneOf(t).sort()).toEqual(['b1000', 'bean_대1', 'bean_대2']);
+
+  // 대형1 → 내일로 옮김, 1L 보틀 지시는 240 → 120
+  const r = ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large2: slots.large2 }, notice: '', bottles: { b500: 100, b1000: 120 } } }));
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: tm, slots: { large1: slots.large1 }, notice: '' } }));
+  expect(r.whReset.map(x => x.key).sort()).toEqual(['b1000', 'bean_대1']);
+  expect(bean().stockKg).toBe(35);          // 대1 25kg 되돌림, 대2 5kg는 그대로 차감
+  expect(bean().plannedKg).toBe(25);        // 내일 대1 25kg만 예정
+  expect(b1000()).toBe(1000);               // 보틀도 되돌림 (다시 투입 완료하면 120개만 빠짐)
+  expect(doneOf(t)).toEqual(['bean_대2']);
+});

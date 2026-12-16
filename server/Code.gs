@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.14.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.15.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.15.0 변경 사항
+   - 스케줄 저장 때 일반창고 '투입 완료' 칸이 바뀌었으면(내일로 옮김 · 다른 제품 · 원두량 · 용량 · 보틀 수량) 그 칸의 원두 · 보틀 차감을 자동으로 되돌리고 완료 표시를 지움
+   - 다른 날짜로 복사 저장(완료 초기화)할 때도 그날 차감을 되돌림
+   - 이미 칸이 비었는데 차감만 남은 날은 그날 스케줄을 한 번 저장하면 정리됨
 
    v4.14.0 변경 사항
    - 원두 재고: 제품마다 '쓰는 원두' 연결 ('냉장_커피마스터' 맨 끝 '쓰는 원두' 열 자동 추가)
@@ -66,7 +71,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.14.0';
+const API_VERSION = 'v4.15.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -657,7 +662,7 @@ const WRITE_HANDLERS_ = {
     }
   },
   saveDaySchedule: {
-    run: b => saveDaySchedule(b.payload),
+    run: (b, auth) => saveDaySchedule(b.payload, auth),
     after: () => { invalidateColdCache_(); invalidateQualityCache_(); invalidateBeanCache_(); invalidateBottleCache_(); }
   },
 
@@ -1172,7 +1177,7 @@ function getMonthSchedule(year, month) {
   return result;
 }
 
-function saveDaySchedule(payload) {
+function saveDaySchedule(payload, auth) {
   const lock = innerLock_();
   lock.waitLock(10000);
   try {
@@ -1202,12 +1207,14 @@ function saveDaySchedule(payload) {
     if (hit && hit.rowIndex > 0) {
       sheet.getRange(hit.rowIndex, 2, 1, 15).setValues([mainValues]);
       sheet.getRange(hit.rowIndex, 18, 1, 4).setValues([bottleValues]);
+      /* v4.15.0 투입 완료한 칸의 내용이 바뀌거나(내일로 옮김 등) 비면, 그 칸의 원두·보틀 차감을 자동으로 되돌림 */
+      const whReset = reconcileWarehouseDoneAfterSave_(payload.date, hit.row, sheet, hit.rowIndex, !!payload.resetDone, auth);
       if (payload.resetDone) {
         sheet.getRange(hit.rowIndex, 17).setValue('');
         sheet.getRange(hit.rowIndex, 22).setValue('');
         sheet.getRange(hit.rowIndex, 23).setValue('');
       }
-      return { ok: true, date: payload.date, sheet: sheet.getName(), createdSheet: target.created, mode: 'updated' };
+      return { ok: true, date: payload.date, sheet: sheet.getName(), createdSheet: target.created, mode: 'updated', whReset: whReset };
     }
 
     const nextRow = Math.max(sheet.getLastRow() + 1, 2);
@@ -1222,6 +1229,43 @@ function saveDaySchedule(payload) {
     sheet.getRange(nextRow, 23).setValue('');
     return { ok: true, date: payload.date, sheet: sheet.getName(), createdSheet: target.created, mode: 'created' };
   } finally { lock.releaseLock(); }
+}
+
+/* v4.15.0 스케줄 저장 뒤: 일반창고 '투입 완료' 표시가 있는 칸이 바뀌었으면 차감을 되돌리고 완료 표시를 지움
+   - 원두(bean_칸): 그 칸의 원두 줄 · 용량이 달라졌거나 비었으면
+   - 보틀(b500 · b1000 · b2000 · 기타보틀 줄): 수량 · 종류가 달라졌거나 없어졌으면
+   - resetAll(다른 날짜로 복사 저장): 그날의 투입 완료를 모두 되돌림
+   이미 칸이 비어 있는데 완료 표시와 차감만 남은 날도, 그날 스케줄을 한 번 저장하면 정리됨 */
+function reconcileWarehouseDoneAfterSave_(dateStr, oldRow, sheet, rowIndex, resetAll, auth) {
+  const done = parseCsvList_(oldRow && oldRow[COL.WH_DONE - 1]);
+  if (!done.length) return [];
+  const readCols = Math.min(sheet.getMaxColumns(), Math.max(sheet.getLastColumn(), SHEET_HEADERS.length));
+  const newRow = sheet.getRange(rowIndex, 1, 1, readCols).getValues()[0];
+  const norm = v => String(v || '').replace(/\s+/g, '').toLowerCase();
+  const sig = (row, def) => { const sl = parseSlotCell_(row[def.colIdx]); return { bean: norm(sl.bean), vol: norm(sl.vol) }; };
+  const cat = readBottleCatalog_();
+  const oldB = bottleLinesOfRow_(oldRow, cat), newB = bottleLinesOfRow_(newRow, cat);
+  const stale = [];
+  done.forEach(k => {
+    if (k.indexOf('bean_') === 0) {
+      const def = EQUIPMENT_DEFS.find(d => 'bean_' + d.short === k);
+      if (!def) return;
+      const o = sig(oldRow, def), n = sig(newRow, def);
+      const emptyNow = !n.bean || n.bean === 'x' || n.bean === '휴무';
+      if (resetAll || emptyNow || o.bean !== n.bean || o.vol !== n.vol) stale.push(k);
+    } else if (isBottleWhKey_(k)) {
+      const o = oldB.find(l => l.wkey === k), n = newB.find(l => l.wkey === k);
+      if (resetAll || !o || !n || o.qty !== n.qty || o.key !== n.key) stale.push(k);
+    }
+  });
+  if (!stale.length) return [];
+  const out = stale.map(k => {
+    const bean = k.indexOf('bean_') === 0 ? applyBeanWarehouseUsage_(dateStr, k, false, auth) : null;
+    const bottle = isBottleWhKey_(k) ? applyBottleWarehouseUsage_(dateStr, k, false, auth) : null;
+    return { key: k, bean: (bean && bean.changes) || [], bottle: (bottle && bottle.changes) || [] };
+  });
+  sheet.getRange(rowIndex, COL.WH_DONE).setValue(done.filter(k => stale.indexOf(k) < 0).join(','));
+  return out;
 }
 
 /* =====================================================================
