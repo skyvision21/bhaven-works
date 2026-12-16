@@ -615,6 +615,9 @@
       background: #fffbeb !important;
       box-shadow: inset 0 0 0 2px #f59e0b;
     }
+    .day-mod-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; vertical-align: middle; flex: 0 0 auto; }
+    .mod-alert-text .mod-line { display: block; line-height: 1.45; }
+    .mod-alert-text .mod-line.more { opacity: 0.75; }
     .day-mod-tag {
       background: #f59e0b;
       color: #451a03;
@@ -11782,28 +11785,83 @@ var qrcode = function() {
         bottles: changedBottles,
         noticeChanged,
         memoChanged,
-        labels
+        labels,
+        items: modItemsOf(oldSnap, newSnap, includeBottles)
       };
     }
 
+    /* v7.14.1 변경 알림: 항목마다 '이전 → 지금' 한 줄 (같은 날 여러 번 고치면 처음 값 → 마지막 값) */
+    function modShort(v, n) { const t = String(v || '').replace(/\s+/g, ' ').trim(); return t.length > (n || 28) ? t.slice(0, (n || 28) - 1) + '…' : t; }
+    function modSlotTxt(x) {
+      if (!x || !x.bean) return '비움';
+      if (String(x.bean).trim().toUpperCase() === 'X') return '취소(X)';
+      const q = String(x.qty || '').trim();
+      return [String(x.bean).split(/\r?\n/).map(l => l.trim()).filter(Boolean).join(' / '), x.vol, q ? (/^\d+$/.test(q) ? Number(q).toLocaleString() + '개' : q) : ''].filter(Boolean).join(' ');
+    }
+    function modBottleItems(ob, nb) {
+      ob = ob || {}; nb = nb || {};
+      const out = [];
+      const n = v => (Number(v) || 0) ? (Number(v) || 0).toLocaleString() + '개' : '없음';
+      [['b500', '500ml 보틀'], ['b1000', '1L 보틀'], ['b2000', '2L 보틀']].forEach(([k, l]) => {
+        if ((ob[k] || 0) !== (nb[k] || 0)) out.push({ k, label: l, from: n(ob[k]), to: n(nb[k]), bottle: k });
+      });
+      if ((ob.bEtc || 0) !== (nb.bEtc || 0) || (ob.bEtcName || '') !== (nb.bEtcName || '')) {
+        const t = b => (b.bEtc ? `${b.bEtcName || '기타보틀'} ${n(b.bEtc)}` : '없음');
+        out.push({ k: 'bEtc', label: '기타보틀', from: t(ob), to: t(nb), bottle: 'bEtc' });
+      }
+      if ((ob.cleanMemo || '') !== (nb.cleanMemo || '')) out.push({ k: 'memo', label: '창고 메모', from: modShort(ob.cleanMemo) || '없음', to: modShort(nb.cleanMemo) || '없음', memo: true });
+      return out;
+    }
+    function modItemsOf(oldSnap, newSnap, includeBottles) {
+      const out = [];
+      EQUIP_DEFS.forEach(def => {
+        const a = (oldSnap.slots && oldSnap.slots[def.id]) || {}, b = (newSnap.slots && newSnap.slots[def.id]) || {};
+        const fa = modSlotTxt(a), fb = modSlotTxt(b);
+        if (fa !== fb) out.push({ k: 'slot:' + def.id, label: def.label, from: fa, to: fb, slot: def.id });
+        else if ((a.exp || '') !== (b.exp || '')) out.push({ k: 'exp:' + def.id, label: def.label + ' 소비기한', from: a.exp || '없음', to: b.exp || '없음', slot: def.id });
+      });
+      if ((oldSnap.summary || '') !== (newSnap.summary || '')) out.push({ k: 'summary', label: '요약', from: modShort(oldSnap.summary) || '없음', to: modShort(newSnap.summary) || '없음' });
+      if ((oldSnap.notice || '') !== (newSnap.notice || '')) out.push({ k: 'notice', label: '특이사항', from: modShort(oldSnap.notice) || '없음', to: modShort(newSnap.notice) || '없음', notice: true });
+      if (includeBottles) modBottleItems(oldSnap.bottles, newSnap.bottles).forEach(x => out.push(x));
+      return out;
+    }
+    function modLines(rec, filter) {
+      if (!rec) return [];
+      const items = (rec.items || []).filter(filter || (() => true));
+      if (items.length) return items.map(x => `${x.label}: ${x.from} → ${x.to}`);
+      return (rec.labels || []).filter(l => !filter || true);   // 예전 기록(항목 없음)
+    }
     function mergeAndStoreModRecord(dateStr, diff, silent) {
       if (!dateStr || !diff) return null;
       const existing = getModRecord(dateStr);
+      const byK = {};
+      ((existing && existing.items) || []).forEach(x => { byK[x.k] = Object.assign({}, x); });
+      (diff.items || []).forEach(x => {
+        if (byK[x.k]) byK[x.k].to = x.to;                 // 처음 값은 그대로, 마지막 값만 바꿈
+        else byK[x.k] = Object.assign({}, x);
+      });
+      const items = Object.keys(byK).map(k => byK[k]).filter(x => x.from !== x.to);   // 되돌려 놓았으면 알림도 없앰
+      const legacy = (!existing || existing.items) ? [] : (existing.labels || []);
+      if (!items.length && !legacy.length) { saveModRecord(dateStr, null); return null; }
       const merged = {
         changedAt: diff.changedAt,
         ts: diff.ts,
-        slots: Array.from(new Set([...(existing ? existing.slots || [] : []), ...diff.slots])),
-        bottles: Array.from(new Set([...(existing ? existing.bottles || [] : []), ...diff.bottles])),
-        noticeChanged: Boolean((existing && existing.noticeChanged) || diff.noticeChanged),
-        memoChanged: Boolean((existing && existing.memoChanged) || diff.memoChanged),
-        labels: Array.from(new Set([...(existing ? existing.labels || [] : []), ...diff.labels]))
+        items,
+        slots: Array.from(new Set(items.filter(x => x.slot).map(x => x.slot).concat(legacy.length ? ((existing && existing.slots) || []) : []))),
+        bottles: Array.from(new Set(items.filter(x => x.bottle).map(x => x.bottle).concat(legacy.length ? ((existing && existing.bottles) || []) : []))),
+        noticeChanged: items.some(x => x.notice),
+        memoChanged: items.some(x => x.memo),
+        labels: items.map(x => x.label).concat(legacy)
       };
       saveModRecord(dateStr, merged);
-      if (!silent) {
-        playModAlertChime();
-        showToast(`🔔 스케줄 수정 감지: ${diff.labels.slice(0, 3).join(', ')}${diff.labels.length > 3 ? ' 외' : ''}`);
-      }
+      if (!silent && (diff.items || []).length) playModAlertChime();   // 알림창 없이 소리만 (내용은 화면 위 한 곳)
       return merged;
+    }
+    /* 내가 저장한 날짜는 30분 동안 내 화면에서 '변경 알림'으로 잡지 않음 */
+    const OWN_SAVE_PREFIX = 'bhaven_ownsave_';
+    function markOwnSave(dateStr) { try { localStorage.setItem(OWN_SAVE_PREFIX + dateStr, String(Date.now())); } catch (e) {} }
+    function isOwnSaveRecent(dateStr) {
+      try { const t = Number(localStorage.getItem(OWN_SAVE_PREFIX + dateStr)) || 0; return t > 0 && Date.now() - t < 30 * 60 * 1000; } catch (e) { return false; }
     }
 
     function getActiveModDateForCurrentView() {
@@ -11818,7 +11876,7 @@ var qrcode = function() {
       const text = document.getElementById('modAlertText');
       if (!bar) return;
 
-      if (activeMode === 'cold' || activeMode === 'filling') {
+      if (activeMode === 'cold' || activeMode === 'filling' || activeMode === 'calendar') {   // v7.14.1 달력은 날짜 점 · 날짜 열기에서만
         bar.classList.remove('show');
         return;
       }
@@ -11848,13 +11906,10 @@ var qrcode = function() {
 
       const targetDate = getActiveModDateForCurrentView();
       const rec = getModRecord(targetDate);
-      if (rec && rec.labels && rec.labels.length) {
-        const relevant = (activeMode === 'warehouse')
-          ? rec.labels
-          : rec.labels.filter(l => !l.includes('보틀'));
-        const showLabels = relevant.length ? relevant : rec.labels;
-        pill.textContent = `🔔 생산스케줄 수정됨 (${rec.changedAt})`;
-        text.textContent = `변경 항목: ${showLabels.join(', ')}`;
+      const lines = modLines(rec, activeMode === 'warehouse' ? null : (x => !x.bottle && !x.memo));
+      if (lines.length) {
+        pill.textContent = `🔔 스케줄 변경 ${rec.changedAt}`;
+        text.innerHTML = lines.slice(0, 4).map(l => `<span class="mod-line">${escapeHtml(l)}</span>`).join('') + (lines.length > 4 ? `<span class="mod-line more">외 ${lines.length - 4}건</span>` : '');
         bar.classList.add('show');
       } else {
         bar.classList.remove('show');
@@ -11877,7 +11932,6 @@ var qrcode = function() {
       updateModAlertBanner();
       if (activeMode === 'extract' && extractData) renderExtract(extractData, false);
       else if (activeMode === 'warehouse' && warehouseData) renderWarehouse(warehouseData, false);
-      showToast('수정 알림 확인 완료!');
     }
     function formatQty(qty) {
       const q = String(qty || '').trim();
@@ -12278,8 +12332,20 @@ var qrcode = function() {
       };
     }
 
+    /* 저장 알림: '저장됨' + 자동으로 바뀐 것만 짧게 */
+    function savedToastText(head, res, can) {
+      const extra = [];
+      if (can) extra.push(`다음 날 '캔 생산일' ${can.removed ? '지움' : '붙임'}`);
+      const wr = (res && (res.whReset || (res.result && res.result.whReset))) || [];
+      if (wr.length) extra.push(`투입 완료 ${wr.length}건 되돌림`);
+      return head + (extra.length ? ' · ' + extra.join(' · ') : '');
+    }
+    function removeCanSummaryText(existingSummary) {
+      return String(existingSummary || '').split(/\s*·\s*/).map(x => x.trim()).filter(x => x && x !== '캔 생산일').join(' · ');
+    }
+    /* v7.14.1 이 날 캔이 있으면 다음 날 요약에 '캔 생산일'을 붙이고, 없으면(캔 취소) 지움 */
     async function syncNextDayCanSummaryIfNeeded(extractDateStr, slots) {
-      if (!hasCanInSlots(slots)) return false;
+      const hasCan = hasCanInSlots(slots);
       const nextDate = addDaysStr(extractDateStr, 1);
       const [ny, nm] = nextDate.split('-').map(Number);
       let nextEntry = null;
@@ -12294,8 +12360,10 @@ var qrcode = function() {
         }
       }
       const prevSummary = nextEntry ? String(nextEntry.summary || '').trim() : '';
-      const nextSummary = appendCanSummaryText(prevSummary);
+      if (!hasCan && !nextEntry) return false;
+      const nextSummary = hasCan ? appendCanSummaryText(prevSummary) : removeCanSummaryText(prevSummary);
       if (nextSummary === prevSummary) return false;
+      markOwnSave(nextDate);
 
       const nextPayload = buildSavePayloadFromCalEntry(nextDate, nextEntry, nextSummary);
       await apiPost({ action: 'saveDaySchedule', payload: nextPayload });
@@ -12308,7 +12376,7 @@ var qrcode = function() {
           notice: nextPayload.notice
         };
       }
-      return nextDate;
+      return { date: nextDate, removed: !hasCan };
     }
 
     /* ===== 공통 설비 카드 렌더러 (추출/주입) ===== */
@@ -12361,7 +12429,7 @@ var qrcode = function() {
         const qtyFmt = (isEmpty || isCancelled) ? '' : formatQty(item.qty);
 
         card.innerHTML = `
-          ${isMod ? '<div class="mod-badge">🔔 수정됨</div>' : ''}
+          ${isMod ? '<div class="mod-badge">변경</div>' : ''}
           <div class="done-badge">${doneLabel}</div>
           <div class="card-label${(isDone && doneLabel) ? ' with-done' : ''}">${(isDone && doneLabel) ? `<span class="lbl-name">${escapeHtml(fullLabel)}</span><span class="lbl-done">✓ ${escapeHtml(doneLabel)}</span>` : escapeHtml(fullLabel)}</div>
           <div class="card-bean ${isMultiBean ? 'multi-bean' : ''}" title="${escapeHtml(item.bean || '')}">${beanHtml}</div>
@@ -12397,7 +12465,7 @@ var qrcode = function() {
       nBar.classList.toggle('modified', Boolean(modRec && modRec.noticeChanged));
       if (data.notice) {
         nBar.classList.remove('empty');
-        nText.innerHTML = (modRec && modRec.noticeChanged ? '🔔 ' : '') + escapeHtml(data.notice).replace(/\n/g, '<br>');
+        nText.innerHTML = escapeHtml(data.notice).replace(/\n/g, '<br>');
       } else {
         nBar.classList.add('empty');
         nText.textContent = data.found ? '등록된 특이사항이 없습니다.' : '시트에 해당 날짜의 스케줄이 없습니다.';
@@ -12417,7 +12485,7 @@ var qrcode = function() {
         const snapKey = 'ex_' + data.date;
         const prevSnap = getSnapRecord(snapKey);
         const nextSnap = buildDaySnapshotFromSchedule(data);
-        if (prevSnap) {
+        if (prevSnap && !isOwnSaveRecent(data.date)) {
           const diff = diffDaySnapshots(prevSnap, nextSnap, false);
           if (diff) mergeAndStoreModRecord(data.date, diff, false);
         }
@@ -12727,7 +12795,7 @@ var qrcode = function() {
           : '';
         card.className = `bottle-card ${s.cls}` + (isEmpty ? ' empty' : (isDone ? ' done' : '')) + (isMod ? ' modified' : '');
         card.innerHTML = `
-          ${isMod ? '<div class="mod-badge">🔔 수정됨</div>' : ''}
+          ${isMod ? '<div class="mod-badge">변경</div>' : ''}
           <div class="bottle-left">
             <div class="bottle-size">${escapeHtml(s.label)}${s.subTag ? `<span class="bottle-sub-tag">${escapeHtml(s.subTag)}</span>` : ''}</div>
             <div class="card-click-hint">${isEmpty ? '오늘 투입 없음' : (isDone ? '터치 시 완료 취소' : (s.boxPer > 0 ? `${s.boxPer}병/박스 · 올림 기준` : '투입 후 카드 터치'))}</div>
@@ -12756,7 +12824,7 @@ var qrcode = function() {
       mBar.classList.toggle('modified', Boolean(modRec && modRec.memoChanged));
       if (tb.cleanMemo) {
         mBar.classList.remove('empty');
-        mText.innerHTML = (modRec && modRec.memoChanged ? '🔔 ' : '') + escapeHtml(tb.cleanMemo).replace(/\n/g, '<br>');
+        mText.innerHTML = escapeHtml(tb.cleanMemo).replace(/\n/g, '<br>');
       } else {
         mBar.classList.add('empty');
         mText.textContent = '등록된 일반창고 메모가 없습니다.';
@@ -12939,28 +13007,20 @@ var qrcode = function() {
           const prevSnap = getSnapRecord(snapKey);
           const nextSnap = {
             bottles: parseBottleExtras(t.bottles),
-            jobsSig: JSON.stringify((t.jobs || []).map(j => `${j.name}:${j.text}`).sort())
+            jobsSig: JSON.stringify((t.jobs || []).map(j => `${j.name}:${j.text}`).sort()),
+            jobs: (t.jobs || []).reduce((m, j) => { m[j.name] = String(j.text || ''); return m; }, {})
           };
-          if (prevSnap) {
-            const changedBottles = [];
-            const labels = [];
-            let memoChanged = false;
-            const ob = prevSnap.bottles || {}, nb = nextSnap.bottles || {};
-            if (ob.b500 !== nb.b500) { changedBottles.push('b500'); labels.push('500ml 보틀'); }
-            if (ob.b1000 !== nb.b1000) { changedBottles.push('b1000'); labels.push('1L 보틀'); }
-            if (ob.b2000 !== nb.b2000) { changedBottles.push('b2000'); labels.push('2L 보틀'); }
-            if (ob.bEtc !== nb.bEtc || ob.bEtcName !== nb.bEtcName) {
-              changedBottles.push('bEtc');
-              labels.push(nb.bEtcName || ob.bEtcName || '기타보틀');
-            }
-            if (ob.cleanMemo !== nb.cleanMemo) { memoChanged = true; labels.push('일반창고 메모'); }
-            if (prevSnap.jobsSig !== nextSnap.jobsSig) labels.push('투입 원두');
-            if (labels.length > 0) {
+          if (prevSnap && !isOwnSaveRecent(t.extractDate)) {
+            const items = modBottleItems(prevSnap.bottles, nextSnap.bottles);
+            if (prevSnap.jobs) {
+              Array.from(new Set(Object.keys(prevSnap.jobs).concat(Object.keys(nextSnap.jobs)))).forEach(nm => {
+                const a = modShort(prevSnap.jobs[nm], 40) || '비움', b = modShort(nextSnap.jobs[nm], 40) || '비움';
+                if (a !== b) items.push({ k: 'job:' + nm, label: `투입 원두 ${nm}`, from: a, to: b });
+              });
+            } else if (prevSnap.jobsSig !== nextSnap.jobsSig) items.push({ k: 'jobs', label: '투입 원두', from: '이전 계획', to: '바뀜' });
+            if (items.length) {
               const timeTxt = formatTime12(new Date()).replace(/:\d{2}$/, '');
-              mergeAndStoreModRecord(t.extractDate, {
-                changedAt: timeTxt, ts: Date.now(), slots: [], bottles: changedBottles,
-                noticeChanged: false, memoChanged, labels
-              }, false);
+              mergeAndStoreModRecord(t.extractDate, { changedAt: timeTxt, ts: Date.now(), items }, false);
             }
           }
           saveSnapRecord(snapKey, nextSnap);
@@ -13879,7 +13939,7 @@ var qrcode = function() {
             <div style="display:flex;align-items:center;gap:4px;min-width:0;">
               <span class="day-num">${dayLabel}</span>${isPhoneList ? `<span class="day-wd">${WD[colIdx]}</span>` : ''}${dateStr === todayStr ? '<span class="day-today-tag">오늘</span>' : ''}
               ${holidayName ? `<span class="day-holiday-tag" title="${escapeHtml(holidayName)}">${escapeHtml(holidayName)}</span>` : ''}
-              ${modRec && modRec.labels && modRec.labels.length ? `<span class="day-mod-tag" title="수정 항목: ${escapeHtml(modRec.labels.join(', '))}">🔔 수정</span>` : ''}
+              ${modRec && modRec.labels && modRec.labels.length ? `<span class="day-mod-dot" title="변경: ${escapeHtml(modLines(modRec).join(' / '))}"></span>` : ''}
             </div>
             ${(() => {
               const prevEntry = monthData[addDaysStr(dateStr, -1)];
@@ -13921,7 +13981,7 @@ var qrcode = function() {
         allDates.forEach(d => {
           const oldSnap = buildDaySnapshotFromCalEntry(prevMonth[d]);
           const newSnap = buildDaySnapshotFromCalEntry(nextMonth[d]);
-          if (oldSnap.found) {
+          if (oldSnap.found && !isOwnSaveRecent(d)) {
             const diff = diffDaySnapshots(oldSnap, newSnap, true);
             if (diff) {
               mergeAndStoreModRecord(d, diff, true);
@@ -13929,7 +13989,6 @@ var qrcode = function() {
             }
           }
         });
-        if (anyChanged) playModAlertChime();
       }
       saveCache(cacheKey, nextMonth);
       return nextMonth;
@@ -14136,7 +14195,7 @@ var qrcode = function() {
       const modRec = getModRecord(dateStr);
       const modBanner = document.getElementById('calModBanner');
       if (modRec && modRec.labels && modRec.labels.length) {
-        document.getElementById('calModBannerText').textContent = `🔔 수정 기록 (${modRec.changedAt}): ${modRec.labels.join(', ')}`;
+        document.getElementById('calModBannerText').textContent = `변경 기록 (${modRec.changedAt}) · ${modLines(modRec).join(' · ')}`;
         modBanner.classList.add('show');
       } else {
         modBanner.classList.remove('show');
@@ -14415,15 +14474,11 @@ var qrcode = function() {
       const btn = document.getElementById('calSaveBtn');
       btn.disabled = true; btn.textContent = '저장 중...';
       try {
-        await apiPost({ action: 'saveDaySchedule', payload });
-        const canNextDate = await syncNextDayCanSummaryIfNeeded(targetDate, payload.slots);
-        if (modDiff) mergeAndStoreModRecord(targetDate, modDiff, true);
+        markOwnSave(targetDate);
+        const res = await apiPost({ action: 'saveDaySchedule', payload });
+        const can = await syncNextDayCanSummaryIfNeeded(targetDate, payload.slots);
         closeCalModal(true);
-        if (canNextDate) {
-          showToast(`저장 완료! 익일(${canNextDate}) 요약에 '캔 생산일' 자동 반영됨`);
-        } else {
-          showToast(modDiff ? `🔔 스케줄 수정 저장됨 (${modDiff.labels.slice(0, 3).join(', ')})` : '시트에 저장되었습니다.');
-        }
+        showToast(savedToastText('저장됨', res, can));
         await fetchCalendar();
       } catch (err) {
         alert('저장 오류: ' + err.message);
@@ -14439,9 +14494,10 @@ var qrcode = function() {
       const payload = collectCalPayload(target);
       payload.resetDone = true;
       try {
-        await apiPost({ action: 'saveDaySchedule', payload });
-        const canNextDate = await syncNextDayCanSummaryIfNeeded(target, payload.slots);
-        showToast(canNextDate ? `${target} 복사 및 익일(${canNextDate}) '캔 생산일' 반영 완료!` : `${target} 일정으로 복사되었습니다.`);
+        markOwnSave(target);
+        const res = await apiPost({ action: 'saveDaySchedule', payload });
+        const can = await syncNextDayCanSummaryIfNeeded(target, payload.slots);
+        showToast(savedToastText(`${Number(target.slice(5, 7))}/${Number(target.slice(8))}로 복사됨`, res, can));
         await fetchCalendar();
       } catch (err) {
         alert('복사 오류: ' + err.message);
@@ -18075,8 +18131,6 @@ ${overLabels.join(', ')}
       document.getElementById('bfDate').textContent = formatDisplayDate(today);
       const tags = [];
       if (entry && entry.summary) String(entry.summary).split(/[·,]/).map(x => x.trim()).filter(Boolean).forEach(t => tags.push(`<span class="bf-tag">${escapeHtml(t)}</span>`));
-      const mod = getModRecord(today);
-      if (mod && mod.labels && mod.labels.length) tags.push(`<span class="bf-tag warn">스케줄 수정됨 · ${escapeHtml(mod.labels.slice(0, 2).join(', '))}</span>`);
       document.getElementById('bfTags').innerHTML = tags.join('');
       document.getElementById('bfUpdated').textContent = (isCached ? '저장된 화면 · ' : '') + '갱신 ' + formatTime12(new Date(d.at || Date.now())) + (d.partial ? ' (일부 불러오기 실패)' : '');
       const nb = document.getElementById('bfNotice');
