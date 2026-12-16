@@ -11,6 +11,7 @@
    - 스케줄 저장 때 일반창고 '투입 완료' 칸이 바뀌었으면(내일로 옮김 · 다른 제품 · 원두량 · 용량 · 보틀 수량) 그 칸의 원두 · 보틀 차감을 자동으로 되돌리고 완료 표시를 지움
    - 다른 날짜로 복사 저장(완료 초기화)할 때도 그날 차감을 되돌림
    - 이미 칸이 비었는데 차감만 남은 날은 그날 스케줄을 한 번 저장하면 정리됨
+   - 제품 없이 원두량만 남은 칸('16kg')은 창고 작업으로 보지 않음 (예전 앱에서 제품만 지우고 저장한 경우)
 
    v4.14.0 변경 사항
    - 원두 재고: 제품마다 '쓰는 원두' 연결 ('냉장_커피마스터' 맨 끝 '쓰는 원두' 열 자동 추가)
@@ -991,7 +992,8 @@ function parseRowJobs_(row) {
   const jobs = [];
   EQUIPMENT_DEFS.forEach(def => {
     const parsed = parseSlotCell_(row[def.colIdx]);
-    if (parsed.bean && parsed.bean.toUpperCase() !== 'X' && parsed.bean !== '휴무') {
+    /* v4.15.0 제품 없이 원두량만 남은 칸('16kg')은 작업으로 보지 않음 (예전 앱에서 제품만 지우고 저장한 경우) */
+    if (parsed.bean && parsed.bean.toUpperCase() !== 'X' && parsed.bean !== '휴무' && !/^\d+(?:\.\d+)?\s*(?:kg|g|키로|킬로)$/i.test(parsed.bean.trim())) {
       const extra = [parsed.vol, parsed.qty].filter(Boolean).join(' ');
       jobs.push({ name: def.short, text: extra ? `${parsed.bean} (${extra})` : parsed.bean });
     }

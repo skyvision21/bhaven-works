@@ -14300,7 +14300,7 @@ var qrcode = function() {
       const sums = { s500: 0, s1000: 0, s2000: 0, sEtc: 0 };
       const isInactiveBean = (val) => {
         const t = String(val || '').trim();
-        return t.toUpperCase() === 'X' || t === '휴무';
+        return !t || t.toUpperCase() === 'X' || t === '휴무';   // v7.14.1 제품이 없는 칸은 보틀 합계에서 뺌
       };
       EQUIP_DEFS.forEach(def => {
         if (def.group === 'giga' && gigaMultiState[def.id]) {
@@ -14371,7 +14371,8 @@ var qrcode = function() {
             const vol = document.getElementById(`vol_${def.id}_${idx}`).value.trim();
             const qty = document.getElementById(`qty_${def.id}_${idx}`).value.trim();
             const exp = document.getElementById(`exp_${def.id}_${idx}`).value.trim();
-            if (bean || vol || qty) rows.push({ bean, ratio, vol, qty, exp });
+            /* v7.14.1 제품을 지운 줄은 원두량 · 용량 · 수량이 남아 있어도 비운 것으로 봄 */
+            if (String(document.getElementById(`bean_${def.id}_${idx}`).value || '').trim()) rows.push({ bean, ratio, vol, qty, exp });
           }
           if (rows.length === 0) {
             slots[def.id] = { bean: '', ratio: '4', vol: '', qty: '', exp: '' };
@@ -14397,6 +14398,9 @@ var qrcode = function() {
               exp: uniqueExps[0] || ''
             };
           }
+        } else if (!String(document.getElementById('bean_' + def.id).value || '').trim()) {
+          /* v7.14.1 제품을 지우면(다른 날로 옮김 등) 원두량 · 용량 · 수량도 함께 비움 → 창고 · 보틀 합계에 남지 않음 */
+          slots[def.id] = { bean: '', ratio: '4', vol: '', qty: '', exp: '' };
         } else {
           slots[def.id] = {
             bean: combineBeanAndKg(

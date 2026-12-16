@@ -113,3 +113,30 @@ test('달력 옮기기: 고른 날에 저장하고 이 날은 비워서, 창고 
   expect(stock()).toBe(40);
   expect(app.errors).toEqual([]);
 });
+
+test('스케줄에서 제품만 지워도(내일로 옮김) 원두량 · 용량 · 수량까지 비워 저장해, 창고 오늘 투입과 보틀 합계에 남지 않는다', async ({ page, app }) => {
+  const g = app.gas, t = todayStr(0);
+  ok(g.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' }, large2: { bean: '디카페인 16kg', vol: '500ml', qty: '320' } }, bottles: { b500: 320, b1000: 240 } } }));
+  g.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(() => switchMode('calendar'));
+  await page.waitForTimeout(600);
+  await page.evaluate(d => openCalModal(d), t);
+  await expect(page.locator('#kg_large2')).toHaveValue('16');
+  await page.selectOption('#bean_large2', '');
+  await page.evaluate(() => saveCurrentDay());
+  await expect(page.locator('#toast')).toContainText('저장됨');
+  const day = g.get({ action: 'month', year: Number(t.slice(0, 4)), month: Number(t.slice(5, 7)) })[t];
+  expect(day.slots.large2.bean).toBe('');
+  expect(day.slots.large2.qty).toBe('');
+  expect(day.bottles.b500).toBe(0);                     // 보틀 자동 합계에서도 빠짐
+  expect(g.get({ action: 'warehouse', date: t }).todayInput.jobs.map(j => j.name)).toEqual(['대1']);
+  expect(app.errors).toEqual([]);
+});
+
+test('서버: 예전 앱이 제품 없이 원두량만 남겨 저장한 칸(16kg)은 창고 작업으로 보지 않는다', async ({ gas }) => {
+  const t = todayStr(0);
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' }, large2: { bean: '16kg', vol: '500ml', qty: '128' } } } }));
+  expect(gas.get({ action: 'warehouse', date: t }).todayInput.jobs.map(j => j.name)).toEqual(['대1']);
+});

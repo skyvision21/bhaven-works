@@ -307,6 +307,7 @@ test('생산스케줄: 생산 칸 용량에서 기타보틀 종류를 고르면 
   await app.open({ mode: 'calendar' });
   await page.evaluate(d => openCalModal(d), t);
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value))).toContain('250ml 사각보틀');
+  await page.evaluate(() => ['large1', 'large2'].forEach(id => { const s = document.getElementById('bean_' + id); s.value = [...s.options].map(o => o.value).find(Boolean); }));   // v7.14.1 제품이 있어야 보틀 합계에 들어감
   await page.fill('#vol_large1', '250ml 사각보틀');
   await page.fill('#qty_large1', '300');
   await page.fill('#vol_large2', '기타보틀');
@@ -335,6 +336,7 @@ test('기타보틀 종류의 용량(ml)으로 생산 칸 병 수를 계산한다
   await app.open({ mode: 'calendar' });
   await page.evaluate(d => openCalModal(d), todayStr(3));
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value + '/' + o.label))).toContain('미니 사각병/기타보틀 · 200ml');
+  await page.evaluate(() => { const s = document.getElementById('bean_large1'); s.value = [...s.options].map(o => o.value).find(Boolean); });
   await page.fill('#vol_large1', '미니 사각병');
   await page.fill('#kg_large1', '10');                  // 10kg × 배수 4 = 40L → 200ml 200병
   await expect(page.locator('#qty_large1')).toHaveValue('200');
