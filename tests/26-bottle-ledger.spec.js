@@ -415,3 +415,16 @@ test('용량 칸이 \'캔 250ml\'처럼 캔이면 기타보틀 줄로 들어가�
   await expect(page.locator('#f_etcRows .etc-row')).toHaveCount(0);
   expect(app.errors).toEqual([]);
 });
+
+test('v7.14.4 생산 칸 용량 목록: 그냥 \'기타보틀\'은 없고, 재고에서 만든 기타보틀 종류 이름이 나온다', async ({ page, app }) => {
+  seedEtc(app.gas);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'calendar' });
+  await page.evaluate(d => openCalModal(d), todayStr(2));
+  const vals = () => page.evaluate(() => [...document.querySelectorAll('#volOptions option')].map(o => o.value));
+  await expect.poll(vals).toContain('250ml 사각보틀');
+  const v = await vals();
+  expect(v).toEqual(expect.arrayContaining(['500ml', '1L', '2L', '캔']));
+  expect(v).not.toContain('기타보틀');
+  expect(app.errors).toEqual([]);
+});

@@ -7396,7 +7396,6 @@
     <option value="500ml"></option>
     <option value="1L"></option>
     <option value="2L"></option>
-    <option value="기타보틀"></option>
     <option value="캔"></option>
   </datalist>
 
@@ -14302,8 +14301,9 @@ var qrcode = function() {
     function refreshVolOptions() {
       const dl = document.getElementById('volOptions');
       if (!dl) return;
-      const base = ['500ml', '1L', '2L', '기타보틀', '캔'];
-      const etc = bottleCatalogEtc().filter(c => !base.includes(c.name));
+      /* v7.14.4 '기타보틀' 자체는 목록에서 뺌: 재고에서 만든 종류 이름을 고르면 수량 · 재고가 자동 (그냥 '기타보틀'은 재고에서 안 빠짐) */
+      const base = ['500ml', '1L', '2L', '캔'];
+      const etc = bottleCatalogEtc().filter(c => !base.includes(c.name) && c.name !== '기타보틀');
       const sig = etc.map(c => c.name + ':' + (c.ml || '')).join('|');
       if (dl.dataset.sig === sig) return;
       dl.dataset.sig = sig;
