@@ -7169,54 +7169,35 @@
     .hm-notice { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(220,38,38,0.35); background: rgba(255,241,241,0.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 20px; font-weight: 800; color: #b91c1c; box-shadow: 0 6px 18px rgba(127,29,29,0.08); }
     .hm-ntag { flex: none; padding: 3px 10px; border-radius: 7px; background: #dc2626; color: #fff; font-size: 14px; }
     .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
-    .hm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-content: start; width: 100%; max-width: 1280px; margin: 0 auto; }
-    .hm-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 196px; padding: 18px 20px 14px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation;
-      border: 1px solid rgba(255,255,255,0.9); border-radius: 20px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.74), rgba(255,255,255,0.50));
-      backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%);
-      box-shadow: 0 14px 34px rgba(70,45,25,0.16), inset 0 1px 0 #fff;
-      transition: transform 0.1s, box-shadow 0.15s, background 0.15s; }
-    .hm-tile::before { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 4px; border-radius: 0 0 4px 4px; background: var(--c); opacity: 0.85; }
-    .hm-tile:hover { background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.72)); box-shadow: 0 18px 40px rgba(70,45,25,0.22), inset 0 1px 0 #fff; }
-    .hm-tile:active { transform: scale(0.985); }
-    .hm-top { display: flex; align-items: center; gap: 10px; min-height: 34px; }
-    .hm-ico { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; flex: none; color: #fff; background: var(--c); box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 40%, transparent); }
-    .hm-ico .tab-ico { width: 18px; height: 18px; opacity: 1; margin: 0 !important; }
-    .hm-eb { font-size: 11px; font-weight: 900; letter-spacing: 2.6px; color: var(--ink2); }
-    .hm-view { padding: 1px 7px; border-radius: 6px; border: 1px solid rgba(43,29,20,0.2); color: var(--ink2); font-size: 11px; font-weight: 800; }
-    .hm-st { margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; }
-    .hm-st.st-done { background: #dcfce7; color: #15803d; }
-    .hm-st.st-todo { background: #ffedd5; color: #c2410c; }
-    .hm-st.st-bad { background: #fee2e2; color: #b91c1c; }
-    .hm-name { margin-top: 4px; font-size: 25px; font-weight: 900; letter-spacing: -0.5px; }
-    .hm-big { font-size: 38px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-    .hm-big.sm { font-size: 24px; letter-spacing: -0.4px; }
-    .hm-big small { margin-left: 5px; font-size: 15px; font-weight: 800; color: var(--ink2); letter-spacing: 0; }
-    .hm-line { font-size: 14px; font-weight: 700; color: var(--ink2); }
-    .hm-tile.st-bad .hm-line { color: #b91c1c; }
-    .hm-tile.st-warn .hm-line { color: #a16207; }
-    .hm-go { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(43,29,20,0.1); font-size: 14px; font-weight: 800; }
-    .hm-arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(43,29,20,0.35); transition: background 0.15s, color 0.15s; }
-    .hm-arrow svg { width: 15px; height: 15px; }
-    .hm-tile:hover .hm-arrow { background: var(--c); border-color: var(--c); color: #fff; }
+    /* v7.16.0 홈 아이콘 (Odoo처럼 큰 아이콘 + 이름만) */
+    .hm-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 150px)); justify-content: center; align-content: center; gap: 34px 40px; width: 100%; padding: 10px 0 20px; }
+    .hm-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+    .hm-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 132px; height: 132px; border-radius: 32px; color: #fff; overflow: hidden;
+      background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, white) 0%, var(--c) 52%, color-mix(in srgb, var(--c) 72%, black) 100%);
+      box-shadow: 0 16px 30px color-mix(in srgb, var(--c) 34%, transparent), 0 4px 10px rgba(60,40,25,0.18), inset 0 1px 0 rgba(255,255,255,0.45);
+      transition: transform 0.12s, box-shadow 0.15s; }
+    .hm-ico::after { content: ''; position: absolute; left: -20%; right: -20%; top: -40%; height: 75%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,0.32), rgba(255,255,255,0)); pointer-events: none; }
+    .hm-ico .tab-ico { width: 60px; height: 60px; opacity: 1; margin: 0 !important; stroke-width: 1.9; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.18)); }
+    .hm-tile:hover .hm-ico { transform: translateY(-4px); box-shadow: 0 22px 38px color-mix(in srgb, var(--c) 40%, transparent), 0 6px 14px rgba(60,40,25,0.2), inset 0 1px 0 rgba(255,255,255,0.45); }
+    .hm-tile:active .hm-ico { transform: scale(0.96); }
+    .hm-name { font-size: 21px; font-weight: 900; letter-spacing: -0.3px; color: var(--ink); text-shadow: 0 1px 10px rgba(255,255,255,0.95), 0 0 2px rgba(255,255,255,0.9); white-space: nowrap; }
+    .hm-view { position: absolute; top: -8px; right: -4px; padding: 3px 8px; border-radius: 999px; background: #fff; border: 1px solid rgba(43,29,20,0.18); color: var(--ink2); font-size: 11.5px; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,0.12); }
     .hm-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.8);
       background: rgba(255,255,255,0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12.5px; font-weight: 700; color: var(--ink2); box-shadow: 0 6px 18px rgba(60,40,25,0.12); }
     .hm-foot b { color: #9a3412; font-weight: 800; }
     .hm-foot .dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(43,29,20,0.35); }
-    @media (max-width: 900px) { .hm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-wrap { padding: 22px 22px 14px; } }
+    @media (max-width: 1180px) { .hm-grid { grid-template-columns: repeat(3, minmax(0, 150px)); } }
+    @media (max-width: 900px) { .hm-wrap { padding: 22px 22px 14px; } }
     @media (max-width: 640px) {
       .hm-wrap { padding: 16px 14px 12px; gap: 14px; }
       .hm-logo img { height: 32px; } .hm-tbtn { width: 38px; height: 38px; }
       .hm-head { flex-direction: column; align-items: flex-start; gap: 4px; }
       .hm-hr { text-align: left; display: flex; align-items: baseline; gap: 10px; }
       .hm-date { font-size: 30px; } .hm-clock { font-size: 52px; letter-spacing: -2px; }
-      .hm-grid { gap: 10px; }
-      .hm-tile { min-height: 156px; padding: 13px 13px 10px; border-radius: 16px; gap: 4px; }
-      .hm-tile::before { left: 14px; right: 14px; }
-      .hm-ico { width: 28px; height: 28px; } .hm-eb { font-size: 9.5px; letter-spacing: 1.6px; }
-      .hm-top { flex-wrap: wrap; gap: 6px; } .hm-st { margin-left: 0; }
-      .hm-name { font-size: 19px; } .hm-big { font-size: 27px; } .hm-big.sm { font-size: 18px; } .hm-line { font-size: 12px; }
-      .hm-go { font-size: 12px; padding-top: 7px; } .hm-arrow { width: 26px; height: 26px; }
+      .hm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 10px; padding: 18px 0; }
+      .hm-tile { gap: 9px; }
+      .hm-ico { width: 84px; height: 84px; border-radius: 22px; } .hm-ico .tab-ico { width: 40px; height: 40px; }
+      .hm-name { font-size: 15.5px; }
       .hm-notice { font-size: 15.5px; }
       .hm-foot { border-radius: 14px; font-size: 11.5px; }
     }
@@ -18660,9 +18641,9 @@ ${overLabels.join(', ')}
       requestAnimationFrame(bfMeetFit);
     }
 
-    /* ===== v7.16.0 홈: 이 기기가 쓸 수 있는 화면만 큰 타일로 + 타일마다 오늘 상태 한 줄 =====
-       - 권한 '숨김' 화면은 타일도 없음, '보기'는 '보기 전용' 표시
-       - 브리핑과 같은 읽기 요청을 쓰되, 숨김 화면의 자료는 부르지 않음 */
+    /* ===== v7.16.0 홈: 이 기기가 쓸 수 있는 화면만 큰 아이콘으로 (Odoo처럼 숫자 없이 단순하게) =====
+       - 권한 '숨김' 화면은 아이콘도 없음, '보기'는 '보기 전용' 표시
+       - 서버에서는 날짜 · 특이사항용 월 스케줄만 읽음 */
     const HOME_TILES = [
       { t: 'calendar', c: '#8b5cf6', eb: 'SCHEDULE', name: '스케줄' },
       { t: 'extract', c: '#0ea5e9', eb: 'EXTRACT', name: '추출' },
@@ -18681,24 +18662,16 @@ ${overLabels.join(', ')}
       renderHome(cached || homeLast || { date: today }, true);
       if (!cfg.apiUrl) { setSyncStatus('error', 'API 주소 설정 필요'); return; }
       setSyncStatus('loading', '홈 불러오는 중...');
-      const can = t => permLevel(t) !== 'none';
       const need = Array.from(new Set([today.slice(0, 7), addDaysStr(today, 1).slice(0, 7)]));
       const jobs = need.map(ym => apiGet({ action: 'month', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) }).then(r => ({ kind: 'month', r })));
-      if (can('filling') || can('warehouse') || can('briefing')) jobs.push(apiGet({ action: 'filling', date: today }).then(r => ({ kind: 'filling', r })));
-      if (can('cold')) jobs.push(apiGet({ action: 'cold', force: '0' }).then(r => ({ kind: 'cold', r })));
       const res = await Promise.allSettled(jobs);
       if (seq !== homeFetchSeq) return;
-      const data = { date: today, days: {}, filling: null, cold: null, inv: null, qc: null, at: Date.now(), partial: false };
+      const data = { date: today, days: {}, at: Date.now(), partial: false };   /* 홈은 날짜 · 특이사항만 씀 */
       let ok = 0;
       res.forEach(x => {
         if (x.status !== 'fulfilled') { data.partial = true; return; }
         ok++;
-        const v = x.value;
-        if (v.kind === 'month') Object.assign(data.days, v.r || {});
-        else if (v.kind === 'filling') data.filling = v.r;
-        else if (v.kind === 'cold') data.cold = v.r;
-        else if (v.kind === 'inv') data.inv = (v.r && v.r.ok) ? v.r : null;
-        else if (v.kind === 'qc') data.qc = (v.r && v.r.ok) ? v.r : null;
+        Object.assign(data.days, x.value.r || {});
       });
       if (ok === 0) { setSyncStatus(cached ? 'offline' : 'error', cached ? '오프라인 캐시 표시 중' : '홈 자료를 불러오지 못했습니다'); return; }
       const keep = {}; [today, addDaysStr(today, 1)].forEach(ds => { if (data.days[ds]) keep[ds] = data.days[ds]; }); data.days = keep;
@@ -18714,71 +18687,6 @@ ${overLabels.join(', ')}
     }
     setInterval(() => { if (activeMode === 'home') homeTick(); }, 10000);
 
-    function homeStatus(t, d) {
-      const num = v => Number(v || 0).toLocaleString();
-      const kgS = v => (Math.round(v * 10) / 10).toLocaleString();
-      const today = d.date || getTodayStr();
-      const entry = (d.days || {})[today] || null;
-      const tEntry = (d.days || {})[addDaysStr(today, 1)] || null;
-      const f = d.filling || null;
-      const fItems = (f && f.found !== false) ? expandSlotItemsForBoard(f.items || []) : [];
-      const fActive = fItems.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
-      const totals = { '500ml': 0, '1L': 0, '2L': 0, '캔': 0, '기타보틀': 0 };
-      fActive.forEach(it => { const k = getVolKey(it.vol); if (k && k in totals) totals[k] += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0; });
-      const loading = { big: '…', sub: '불러오는 중', st: 'idle' };
-      if (t === 'calendar') {
-        if (!d.at) return loading;
-        const todayN = bfEntryLines(entry).length, tmrN = bfEntryLines(tEntry).length;
-        return { big: todayN ? '생산일' : (entry ? '쉬는 날' : '일정 없음'), sub: tmrN ? `내일 일정 등록됨 · ${tmrN}건` : (tEntry ? '내일 추출 없음' : '내일 일정 아직 없음'), st: tmrN || tEntry ? 'ok' : 'warn' };
-      }
-      if (t === 'extract') {
-        if (!d.at) return loading;
-        const lines = bfEntryLines(entry);
-        const kg = lines.reduce((a, l) => a + l.kg, 0);
-        if (!lines.length) return { big: '-', sub: '오늘 추출 일정 없음', st: 'idle' };
-        return { big: kg ? kgS(kg) : lines.length, unit: kg ? 'kg' : '건', sub: `장비 ${new Set(lines.map(l => l.def.id)).size}대 · 제품 ${new Set(lines.map(l => l.name)).size}종`, st: 'ok' };
-      }
-      if (t === 'filling') {
-        if (!f) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
-        if (!fActive.length) return { big: '-', sub: '주입할 전일 추출분 없음', st: 'idle' };
-        const done = fActive.filter(it => isExpandedItemDone(it, f.fillDoneList || [])).length;
-        const vols = Object.keys(totals).filter(k => totals[k] > 0).map(k => `${k} ${num(totals[k])}`).join(' · ');
-        return { big: `${done}/${fActive.length}`, unit: '완료', sub: vols || `${fActive.length}건`, st: done === fActive.length ? 'done' : 'todo' };
-      }
-      if (t === 'warehouse') {
-        if (!f) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
-        const b = parseBottleExtras(f.bottles);
-        const specs = [{ key: 'b500', label: '500ml', qty: b.b500 }, { key: 'b1000', label: '1L', qty: b.b1000 }, { key: 'b2000', label: '2L', qty: b.b2000 }]
-          .concat((b.etcList || []).map(l => ({ key: l.wkey, label: l.name || b.bEtcName || '기타보틀', qty: l.qty }))).filter(s => s.qty > 0);
-        if (!specs.length) return { big: '-', sub: '오늘 투입할 보틀 없음', st: 'idle' };
-        const wd = f.whDoneList || [];
-        const done = specs.filter(s => wd.includes(s.key)).length;
-        return { big: `${done}/${specs.length}`, unit: '투입', sub: specs.map(s => `${s.label} ${num(s.qty)}`).join(' · '), st: done === specs.length ? 'done' : 'todo' };
-      }
-      if (t === 'cold') {
-        if (!d.cold) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
-        const lots = buildUnifiedLots(d.cold.stock || []).filter(l => l.totalQty > 0);
-        const total = lots.reduce((a, l) => a + l.totalQty, 0);
-        const exp = lots.filter(l => l.expStatus === 'expired').length;
-        const near = lots.filter(l => l.expStatus === 'danger' || l.expStatus === 'warn').length;
-        return { big: num(total), unit: '개', sub: exp ? `기한 지남 ${exp} LOT${near ? ` · 임박 ${near}` : ''}` : (near ? `유통기한 임박 ${near} LOT` : `${lots.length} LOT · 기한 문제 없음`), st: exp ? 'bad' : (near ? 'warn' : 'ok') };
-      }
-      if (t === 'briefing') return { big: '회의 화면', sub: '오늘 요약 한 장 · TV용', st: 'idle', small: true };
-      if (t === 'quality') {
-        if (!d.qc) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
-        const n = (d.qc.records || []).length, h = (d.qc.hygieneRecords || []).length;
-        return { big: n, unit: '건', sub: n || h ? `오늘 농도 기록 · 위생 점검 ${h}건` : '오늘 아직 기록 없음', st: n ? 'ok' : 'todo' };
-      }
-      if (t === 'inventory') {
-        if (!d.inv) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
-        const beans = (d.inv.bean && Array.isArray(d.inv.bean.products)) ? d.inv.bean.products : [];
-        const beanNeed = beans.filter(p => { const l = computeLedgerBeanStatus(p).label; return l === '원두부족' || l === '입고대기'; }).length;
-        const bLow = bfBottleSource(d.inv).filter(r => (Number(r.safetyQty) || 0) > 0 && (Number(r.stockQty) || 0) < Number(r.safetyQty)).length;
-        const bad = beanNeed + bLow;
-        return { big: bad ? bad : '충분', unit: bad ? '건 주의' : '', sub: bad ? [beanNeed ? `원두 부족·입고대기 ${beanNeed}` : '', bLow ? `보틀 발주 ${bLow}` : ''].filter(Boolean).join(' · ') : '원두·보틀 7일 소요량 확보', st: bad ? 'warn' : 'ok', small: !bad };
-      }
-      return { big: '-', sub: '', st: 'idle' };
-    }
     function renderHome(d, isCached) {
       const today = d.date || getTodayStr();
       const entry = (d.days || {})[today] || null;
@@ -18792,19 +18700,10 @@ ${overLabels.join(', ')}
       const nb = document.getElementById('hmNotice');
       if (nb) { const t = entry && entry.notice ? String(entry.notice).trim() : ''; nb.innerHTML = t ? `<span class="hm-ntag">특이사항</span><span>${escapeHtml(t).replace(/\n/g, ' · ')}</span>` : ''; nb.hidden = !t; }
       const tiles = homeVisibleTiles();
-      const ST_LABEL = { done: '완료', todo: '진행 중', warn: '', bad: '주의', ok: '', idle: '' };
-      const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
       const tileHtml = x => {
-        const s = homeStatus(x.t, d);
         const ico = (document.querySelector(`.mode-tab[data-mode="${x.t}"] .tab-ico`) || {}).outerHTML || '';
-        const lv = permLevel(x.t);
-        const badge = ST_LABEL[s.st] ? `<span class="hm-st st-${s.st}">${ST_LABEL[s.st]}</span>` : '';
-        return `<button type="button" class="hm-tile st-${s.st}" data-go="${x.t}" style="--c:${x.c}">
-          <span class="hm-top"><span class="hm-ico">${ico}</span><span class="hm-eb">${x.eb}</span>${lv === 'view' ? '<span class="hm-view">보기 전용</span>' : ''}${badge}</span>
-          <span class="hm-name">${escapeHtml(x.name)}</span>
-          <span class="hm-big${s.small ? ' sm' : ''}">${escapeHtml(String(s.big))}${s.unit ? `<small>${escapeHtml(s.unit)}</small>` : ''}</span>
-          <span class="hm-line">${escapeHtml(s.sub || '')}</span>
-          <span class="hm-go"><span>화면 열기</span><span class="hm-arrow" aria-hidden="true">${arrow}</span></span>
+        return `<button type="button" class="hm-tile" data-go="${x.t}" style="--c:${x.c}" title="${escapeHtml(x.name)} 화면 열기">
+          <span class="hm-ico">${ico}</span><span class="hm-name">${escapeHtml(x.name)}</span>${permLevel(x.t) === 'view' ? '<span class="hm-view">보기 전용</span>' : ''}
         </button>`;
       };
       set('hmGrid', tiles.map(tileHtml).join(''));
