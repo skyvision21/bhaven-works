@@ -57,9 +57,9 @@ test('다른 기기가 오늘 일정을 바꾸면 추출 화면 위 한 곳에 �
   await page.evaluate(() => fetchExtract());
   await expect(bar).not.toHaveClass(/show/);
 
-  // 이 기기에서 고친 날은 알림을 띄우지 않음
-  await page.evaluate(d => markOwnSave(d), t);
-  ok(app.gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: base.large1 }, notice: '' } }));
+  // 이 기기에서 고친 날은 알림을 띄우지 않음 (v7.15.1 서버가 기록한 기기 id로 판단, 시간 제한 없음)
+  const cid = await page.evaluate(() => myClientId());
+  ok(app.gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: base.large1 }, notice: '', cid } }));
   app.gas.clearCache();
   await page.evaluate(() => fetchExtract());
   await expect(bar).not.toHaveClass(/show/);
@@ -139,4 +139,55 @@ test('서버: 예전 앱이 제품 없이 원두량만 남겨 저장한 칸(16kg
   const t = todayStr(0);
   ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' }, large2: { bean: '16kg', vol: '500ml', qty: '128' } } } }));
   expect(gas.get({ action: 'warehouse', date: t }).todayInput.jobs.map(j => j.name)).toEqual(['대1']);
+});
+
+test('서버 v4.17.0: 스케줄 저장 때 누가 · 언제 고쳤는지 남기고 schedule · warehouse · month에 함께 준다', async ({ gas }) => {
+  const t = todayStr(0);
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' } }, cid: 'cTEST1' } }));
+  const e1 = gas.get({ action: 'schedule', date: t }).edit;
+  expect(e1.at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  expect(e1.c).toBe('cTEST1');
+  expect(e1.n).toBeGreaterThanOrEqual(1);
+  ok(gas.post({ action: 'saveDaySchedule', payload: { date: t, slots: {}, auto: '캔 생산일' } }));
+  gas.clearCache();
+  const e2 = dayRow(gas, t).edit;
+  expect(e2.n).toBe(e1.n + 1);                       // 같은 초에 고쳐도 구분
+  expect(e2.auto).toBe('캔 생산일');
+  expect(e2.c).toBeUndefined();
+  expect(gas.get({ action: 'warehouse', date: t }).todayInput.edit.n).toBe(e2.n);
+});
+
+test('v7.15.1 알림은 실제로 고친 것만: 서버 글자만 바뀐 경우 · 내가 30분 전에 고친 것은 알림 없음, 다른 기기가 고치면 고친 시각과 함께', async ({ page, app }) => {
+  const g = app.gas, t = todayStr(0);
+  ok(g.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 25kg', vol: '1L', qty: '240' } }, notice: '' } }));
+  g.clearCache();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'warehouse' });
+  await page.evaluate(() => fetchWarehouse());
+  const bar = page.locator('#modAlertBar');
+  await expect(bar).not.toHaveClass(/show/);
+
+  // 아무도 저장하지 않았는데 시트 글자만 바뀜 (원두 이름 바꾸기 · 서버 업데이트 같은 경우)
+  await page.evaluate(() => { const k = Object.keys(localStorage).find(x => x.includes('wh_')); const s = JSON.parse(localStorage.getItem(k)); s.jobs['대1'] = '예전 이름 25kg (1L 240)'; localStorage.setItem(k, JSON.stringify(s)); });
+  await page.evaluate(() => fetchWarehouse());
+  await page.waitForTimeout(300);
+  await expect(bar).not.toHaveClass(/show/);
+
+  // 내가 고쳤는데 30분이 지나서 처음 보는 경우도 알림 없음
+  const cid = await page.evaluate(() => myClientId());
+  ok(g.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 30kg', vol: '1L', qty: '240' } }, notice: '', cid } }));
+  await page.evaluate(d => localStorage.setItem('bhaven_ownsave_' + d, String(Date.now() - 2 * 60 * 60 * 1000)), t);
+  g.clearCache();
+  await page.evaluate(() => fetchWarehouse());
+  await page.waitForTimeout(300);
+  await expect(bar).not.toHaveClass(/show/);
+
+  // 다른 기기가 고치면 알림 + 고친 시각
+  ok(g.post({ action: 'saveDaySchedule', payload: { date: t, slots: { large1: { bean: '콜드브루 블렌드 30kg', vol: '1L', qty: '300' } }, notice: '' } }));
+  g.clearCache();
+  const at = g.get({ action: 'schedule', date: t }).edit.at;
+  await page.evaluate(() => fetchWarehouse());
+  await expect(bar).toHaveClass(/show/);
+  await expect(bar).toContainText(at.slice(11, 16));
+  expect(app.errors).toEqual([]);
 });

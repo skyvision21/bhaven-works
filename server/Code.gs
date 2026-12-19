@@ -1,11 +1,15 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.16.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.17.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.17.0 변경 사항
+   - 스케줄 저장 때 '누가 · 언제' 고쳤는지 날짜별로 기록 (스크립트 속성 SCHED_EDITS, 오늘 ±45일만 보관)
+   - schedule · warehouse · month 응답에 edit { at, by, c, auto } → 앱이 실제로 사람이 고친 것만 '변경'으로 알림
 
    v4.16.0 변경 사항
    - 원두 이름 바꾸기(beanRename): 제품 기준에 없는 이름으로 남은 원두 기록을 등록된 원두 이름으로 옮김 (장부의 원두 이름 칸만 바꿈, 메모에 예전 이름)
@@ -75,7 +79,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.16.0';
+const API_VERSION = 'v4.17.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -1025,6 +1029,7 @@ function getScheduleData(targetDateStr) {
       items: buildEquipmentList_(hit.row),
       notice: String(hit.row[15] || '').trim(),
       doneList: parseCsvList_(hit.row[16]),
+      edit: scheduleEditOf_(queryDate),
       updatedAt: updatedAt
     };
   }
@@ -1128,7 +1133,8 @@ function getWarehouseData(inputDateStr) {
         memo: String(hit.row[20] || '').trim()
       },
       doneList: parseCsvList_(hit.row[21]),
-      jobs: parseRowJobs_(hit.row)
+      jobs: parseRowJobs_(hit.row),
+      edit: scheduleEditOf_(exDate)
     };
   };
 
@@ -1159,6 +1165,7 @@ function getMonthSchedule(year, month) {
   const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, readCols).getValues();
   const prefix = formatYearMonthName_(y, m);
   const result = {};
+  const edits = readScheduleEdits_();
 
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
@@ -1176,7 +1183,8 @@ function getMonthSchedule(year, month) {
           b1000: Number(row[18]) || 0,
           b2000: Number(row[19]) || 0,
           memo: String(row[20] || '').trim()
-        }
+        },
+        edit: edits[dateStr] || null
       };
     }
   }
@@ -1210,6 +1218,7 @@ function saveDaySchedule(payload, auth) {
       String(b.memo || '').trim()
     ]);
 
+    recordScheduleEdit_(payload.date, payload, auth);
     if (hit && hit.rowIndex > 0) {
       sheet.getRange(hit.rowIndex, 2, 1, 15).setValues([mainValues]);
       sheet.getRange(hit.rowIndex, 18, 1, 4).setValues([bottleValues]);
@@ -1235,6 +1244,32 @@ function saveDaySchedule(payload, auth) {
     sheet.getRange(nextRow, 23).setValue('');
     return { ok: true, date: payload.date, sheet: sheet.getName(), createdSheet: target.created, mode: 'created' };
   } finally { lock.releaseLock(); }
+}
+
+/* v4.17.0 스케줄 수정 기록: 날짜 → { at: 'yyyy-MM-dd HH:mm:ss', n: 저장 횟수, by: 기기 이름, c: 앱 기기 id, auto: 앱이 대신 고친 이유 }
+   - 스크립트 속성 하나(9KB 한도)에 오늘 ±45일만 남김 → 서명 · 토큰과 무관한 표시용 정보 */
+const SCHED_EDITS_PROP_ = 'SCHED_EDITS';
+function readScheduleEdits_() {
+  try { const o = JSON.parse(PropertiesService.getScriptProperties().getProperty(SCHED_EDITS_PROP_) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function scheduleEditOf_(dateStr) { return readScheduleEdits_()[dateStr] || null; }
+function recordScheduleEdit_(dateStr, payload, auth) {
+  try {
+    const all = readScheduleEdits_();
+    const today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+    const prev = all[dateStr] || {};
+    const rec = { at: Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'), n: (Number(prev.n) || 0) + 1, by: deviceLabel_(auth) || '' };   // n: 같은 초에 두 번 고쳐도 구분
+    const c = String((payload && payload.cid) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+    if (c) rec.c = c;
+    const auto = String((payload && payload.auto) || '').trim().slice(0, 20);
+    if (auto) rec.auto = auto;
+    all[dateStr] = rec;
+    Object.keys(all).forEach(d => { const dd = diffDaysStr_(today, d); if (dd === null || Math.abs(dd) > 45) delete all[d]; });
+    let out = JSON.stringify(all);
+    const keys = Object.keys(all).sort();
+    while (out.length > 8000 && keys.length) { delete all[keys.shift()]; out = JSON.stringify(all); }
+    PropertiesService.getScriptProperties().setProperty(SCHED_EDITS_PROP_, out);
+  } catch (e) { /* 기록 실패해도 저장은 계속 */ }
 }
 
 /* v4.15.0 스케줄 저장 뒤: 일반창고 '투입 완료' 표시가 있는 칸이 바뀌었으면 차감을 되돌리고 완료 표시를 지움

@@ -11974,6 +11974,47 @@ var qrcode = function() {
       if (!silent && (diff.items || []).length) playModAlertChime();   // 알림창 없이 소리만 (내용은 화면 위 한 곳)
       return merged;
     }
+    /* v7.15.1 '실제로 고친 것'만 알림: 서버(v4.17.0+)가 날짜마다 누가 · 언제 고쳤는지 알려 줌
+       - 이 기기가 고쳤으면 알림 없음 (시간 제한 없음)
+       - 마지막으로 본 뒤로 아무도 저장하지 않았으면 알림 없음 (원두 이름 바꾸기 · 서버 업데이트로 글자만 바뀐 경우)
+       - 알림 시각 = 실제로 고친 시각 · 기기 이름 (이 기기가 알아챈 시각이 아님)
+       - 서버가 예전 버전이면(edit 없음) 예전처럼 30분 규칙 */
+    function myClientId() {
+      try {
+        let id = localStorage.getItem('bhaven_cid');
+        if (!id) { id = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); localStorage.setItem('bhaven_cid', id); }
+        return id;
+      } catch (e) { return ''; }
+    }
+    function editStampOf(edit) { return edit && edit.at ? String(edit.at) + '#' + (edit.n || '') : ''; }
+    /* 'skip' = 알림으로 잡지 않음 / 'check' = 비교해서 다르면 알림 */
+    function modGate(dateStr, prevStamp, edit) {
+      if (!edit || !edit.at) return isOwnSaveRecent(dateStr) ? 'skip' : 'check';
+      if (edit.c && edit.c === myClientId()) return 'skip';
+      if (prevStamp !== undefined && prevStamp === editStampOf(edit)) return 'skip';
+      return 'check';
+    }
+    function modWhenText(edit) {
+      if (!edit || !edit.at) return formatTime12(new Date()).replace(/:\d{2}$/, '');
+      const ds = String(edit.at).slice(0, 10), hm = String(edit.at).slice(11, 16);
+      const dayTxt = ds === getTodayStr() ? '' : (ds === addDaysStr(getTodayStr(), -1) ? '어제 ' : `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))} `);
+      return `${dayTxt}${hm}${edit.by ? ' · ' + edit.by : ''}${edit.auto ? ' · 자동(' + edit.auto + ')' : ''}`;
+    }
+    /* 오래된 변경 기록 · 비교 기준 정리 (지난 날짜 7일 넘은 것) */
+    function pruneModStore() {
+      try {
+        const cut = addDaysStr(getTodayStr(), -7);
+        Object.keys(localStorage).forEach(k => {
+          let d = '';
+          if (k.startsWith(MOD_STORE_PREFIX)) d = k.slice(MOD_STORE_PREFIX.length);
+          else if (k.startsWith(SNAP_STORE_PREFIX)) d = k.slice(SNAP_STORE_PREFIX.length).replace(/^(ex|wh)_/, '');
+          else if (k.startsWith(OWN_SAVE_PREFIX)) d = k.slice(OWN_SAVE_PREFIX.length);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < cut) localStorage.removeItem(k);
+        });
+      } catch (e) {}
+    }
+    setTimeout(pruneModStore, 3000);
+
     /* 내가 저장한 날짜는 30분 동안 내 화면에서 '변경 알림'으로 잡지 않음 */
     const OWN_SAVE_PREFIX = 'bhaven_ownsave_';
     function markOwnSave(dateStr) { try { localStorage.setItem(OWN_SAVE_PREFIX + dateStr, String(Date.now())); } catch (e) {} }
@@ -12025,7 +12066,7 @@ var qrcode = function() {
       const rec = getModRecord(targetDate);
       const lines = modLines(rec, activeMode === 'warehouse' ? null : (x => !x.bottle && !x.memo));
       if (lines.length) {
-        pill.textContent = `🔔 스케줄 변경 ${rec.changedAt}`;
+        pill.textContent = `스케줄 변경 ${rec.changedAt}`;
         text.innerHTML = lines.slice(0, 4).map(l => `<span class="mod-line">${escapeHtml(l)}</span>`).join('') + (lines.length > 4 ? `<span class="mod-line more">외 ${lines.length - 4}건</span>` : '');
         bar.classList.add('show');
       } else {
@@ -12128,6 +12169,7 @@ var qrcode = function() {
 
     async function apiPost(bodyObj) {
       assertActionAllowed(bodyObj && bodyObj.action);
+      if (bodyObj && bodyObj.action === 'saveDaySchedule' && bodyObj.payload && !bodyObj.payload.cid) bodyObj.payload.cid = myClientId();   // v7.15.1 누가 고쳤는지(이 기기인지) 서버에 남김
       if (!cfg.apiUrl) throw new Error('API 주소 미설정');
       if (!isAllowedApiUrl(cfg.apiUrl)) throw new Error('허용되지 않은 API 주소');
       const sig = JSON.stringify(bodyObj);
@@ -12483,6 +12525,7 @@ var qrcode = function() {
       markOwnSave(nextDate);
 
       const nextPayload = buildSavePayloadFromCalEntry(nextDate, nextEntry, nextSummary);
+      nextPayload.auto = '캔 생산일';
       await apiPost({ action: 'saveDaySchedule', payload: nextPayload });
       if (ny === curYear && nm === curMonth && monthData) {
         monthData[nextDate] = {
@@ -12602,9 +12645,10 @@ var qrcode = function() {
         const snapKey = 'ex_' + data.date;
         const prevSnap = getSnapRecord(snapKey);
         const nextSnap = buildDaySnapshotFromSchedule(data);
-        if (prevSnap && !isOwnSaveRecent(data.date)) {
+        nextSnap.editAt = editStampOf(data.edit);
+        if (prevSnap && modGate(data.date, prevSnap.editAt, data.edit) === 'check') {
           const diff = diffDaySnapshots(prevSnap, nextSnap, false);
-          if (diff) mergeAndStoreModRecord(data.date, diff, false);
+          if (diff) { diff.changedAt = modWhenText(data.edit); mergeAndStoreModRecord(data.date, diff, false); }
         }
         saveSnapRecord(snapKey, nextSnap);
         saveCache(cacheKey, data);
@@ -13125,9 +13169,10 @@ var qrcode = function() {
           const nextSnap = {
             bottles: parseBottleExtras(t.bottles),
             jobsSig: JSON.stringify((t.jobs || []).map(j => `${j.name}:${j.text}`).sort()),
-            jobs: (t.jobs || []).reduce((m, j) => { m[j.name] = String(j.text || ''); return m; }, {})
+            jobs: (t.jobs || []).reduce((m, j) => { m[j.name] = String(j.text || ''); return m; }, {}),
+            editAt: editStampOf(t.edit)
           };
-          if (prevSnap && !isOwnSaveRecent(t.extractDate)) {
+          if (prevSnap && modGate(t.extractDate, prevSnap.editAt, t.edit) === 'check') {
             const items = modBottleItems(prevSnap.bottles, nextSnap.bottles);
             if (prevSnap.jobs) {
               Array.from(new Set(Object.keys(prevSnap.jobs).concat(Object.keys(nextSnap.jobs)))).forEach(nm => {
@@ -13136,8 +13181,7 @@ var qrcode = function() {
               });
             } else if (prevSnap.jobsSig !== nextSnap.jobsSig) items.push({ k: 'jobs', label: '투입 원두', from: '이전 계획', to: '바뀜' });
             if (items.length) {
-              const timeTxt = formatTime12(new Date()).replace(/:\d{2}$/, '');
-              mergeAndStoreModRecord(t.extractDate, { changedAt: timeTxt, ts: Date.now(), items }, false);
+              mergeAndStoreModRecord(t.extractDate, { changedAt: modWhenText(t.edit), ts: Date.now(), items }, false);
             }
           }
           saveSnapRecord(snapKey, nextSnap);
@@ -14098,9 +14142,12 @@ var qrcode = function() {
         allDates.forEach(d => {
           const oldSnap = buildDaySnapshotFromCalEntry(prevMonth[d]);
           const newSnap = buildDaySnapshotFromCalEntry(nextMonth[d]);
-          if (oldSnap.found && !isOwnSaveRecent(d)) {
+          const ne = nextMonth[d] && nextMonth[d].edit;
+          const pe = prevMonth[d] && prevMonth[d].edit;
+          if (oldSnap.found && modGate(d, (prevMonth[d] && 'edit' in prevMonth[d]) ? editStampOf(pe) : undefined, ne) === 'check') {
             const diff = diffDaySnapshots(oldSnap, newSnap, true);
             if (diff) {
+              diff.changedAt = modWhenText(ne);
               mergeAndStoreModRecord(d, diff, true);
               anyChanged = true;
             }
