@@ -144,6 +144,10 @@
       white-space: nowrap;
     }
     body.locked-mode .locked-role-badge { display: inline-flex; align-items: center; }
+    /* v7.16.1 고정 모드에서도 홈으로 돌아가는 버튼 (공정 탭은 숨김 그대로) */
+    .lock-home-btn { display: none; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+    .lock-home-btn svg { width: 18px; height: 18px; }
+    body.locked-mode .lock-home-btn { display: inline-flex; }
     .locked-role-badge.m-extract   { background: #0284c7; }
     .locked-role-badge.m-filling   { background: #ea580c; }
     .locked-role-badge.m-warehouse { background: #059669; }
@@ -7175,7 +7179,7 @@
     .hm-ntag { flex: none; padding: 3px 10px; border-radius: 7px; background: #dc2626; color: #fff; font-size: 14px; }
     .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
     /* v7.16.0 홈 아이콘 (Odoo처럼 큰 아이콘 + 이름만) */
-    .hm-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 150px)); justify-content: center; align-content: center; gap: 34px 40px; width: 100%; padding: 10px 0 20px; }
+    .hm-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 150px)); justify-content: center; align-content: center; gap: 34px 40px; width: 100%; padding: 10px 0 20px; }
     .hm-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
     .hm-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 132px; height: 132px; border-radius: 32px; color: #fff; overflow: hidden;
       background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, white) 0%, var(--c) 52%, color-mix(in srgb, var(--c) 72%, black) 100%);
@@ -7260,6 +7264,9 @@
         </span>
       </div>
       <div class="locked-role-badge m-extract" id="lockedRoleBadge">추출 공정</div>
+      <button type="button" class="lock-home-btn" id="lockHomeBtn" onclick="switchMode('home')" title="홈으로">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>홈</span>
+      </button>
     </div>
 
     <!-- 일별 날짜 컨트롤 (추출/주입/일반창고 공용) -->
@@ -8597,10 +8604,9 @@
         </div>
 
         <div class="setting-card">
-          <div class="field-row">
-            <label>이 태블릿의 기본 시작 화면</label>
+          <div class="field-row" style="display:none">
+            <label>예전 시작 화면 (v7.16.1부터 쓰지 않음: 모든 기기가 홈부터 시작)</label>
             <select id="s_defaultMode">
-              <option value="home">홈 (바로가기 · 오늘 상태)</option>
               <option value="briefing">생산 브리핑 (회의실 화면)</option>
               <option value="calendar">월간 생산스케줄</option>
               <option value="extract">추출 공정</option>
@@ -8624,14 +8630,6 @@
             <span style="color:#dc2626;">현재 설정된 관리자 PIN 해제</span>
           </label>
           <span class="setting-hint">고정 모드를 켜면 상단 탭이 사라집니다. 설정을 다시 열려면 좌측 상단 <b>B-Haven Works 로고를 빠르게 5번 터치</b>하세요.</span>
-        </div>
-
-        <div class="setting-card" id="bwOpeningSettings">
-          <label class="checkbox-label"><input type="checkbox" id="bwAnimationOn">앱 실행 시 오프닝 영상 표시</label>
-          <label class="checkbox-label"><input type="checkbox" id="bwMusicOn">오프닝 사운드 재생</label>
-          <button type="button" id="bwReplay" class="m-btn">오프닝 미리보기</button>
-          <label class="checkbox-label"><input type="checkbox" id="bwFollowReduce">기기의 '애니메이션 줄이기' 설정을 따르기 (켜면 그런 기기에서는 로고만 잠깐, 소리 없이)</label>
-          <span class="setting-hint" id="bwPrefInfo">두 옵션은 이 기기에 즉시 저장됩니다. 소리가 자동으로 재생되지 않으면 시작 화면의 ‘소리와 함께 재생’을 눌러 주세요.</span>
         </div>
 
         <div class="setting-card">
@@ -11497,7 +11495,15 @@ var qrcode = function() {
     const nowInit = new Date();
     try { localStorage.removeItem('bhaven_spare_slots_v1'); } catch (e) {}
     let cfg = loadConfig();
-    let activeMode = cfg.defaultMode || 'extract';
+    /* v7.16.1 모든 기기(현장 고정 기기 포함)는 앱을 새로 열면 홈부터 → 기기 등록 때 받은 권한에 맞는 아이콘만 보임.
+       같은 창에서 새로고침하면 보던 화면 그대로 (sessionStorage) */
+    const LAST_MODE_KEY = 'bw_last_mode';
+    function startModeOf() {
+      let last = '';
+      try { last = sessionStorage.getItem(LAST_MODE_KEY) || ''; } catch (e) {}
+      return (last && MODE_LABELS[last]) ? last : 'home';
+    }
+    let activeMode = startModeOf();
     let selectedDateStr = null;
     let curYear = nowInit.getFullYear();
     let curMonth = nowInit.getMonth() + 1;
@@ -11573,7 +11579,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.16.0';
+    const APP_VERSION = 'v7.16.1';
 
     function loadConfig() {
       let saved = {};
@@ -12360,6 +12366,7 @@ var qrcode = function() {
     function switchMode(mode) {
       if (!MODE_LABELS[mode]) return;
       activeMode = mode;
+      try { sessionStorage.setItem(LAST_MODE_KEY, mode); } catch (e) {}
       document.title = `B-Haven Works · ${MODE_LABELS[mode]}`;
       if (typeof applyTheme === 'function' && cfg) applyTheme(cfg.theme);
 
@@ -17295,7 +17302,7 @@ ${overLabels.join(', ')}
     function openSettings() {
       document.getElementById('s_apiUrl').value = cfg.apiUrl || '';
       document.getElementById('s_apiToken').value = cfg.apiToken || '';
-      document.getElementById('s_defaultMode').value = cfg.defaultMode || 'extract';
+      document.getElementById('s_defaultMode').value = (cfg.defaultMode && cfg.defaultMode !== 'home') ? cfg.defaultMode : 'extract';
       document.getElementById('s_lockMode').checked = Boolean(cfg.lockMode);
       const pinInp = document.getElementById('s_pin');
       pinInp.value = '';
@@ -17384,7 +17391,7 @@ ${overLabels.join(', ')}
       closeSettings();
       applyLayoutPrefs();
       if (cfg.wakeLock) requestWakeLock(); else releaseWakeLock();
-      switchMode(cfg.defaultMode);
+      switchMode(activeMode);
       showToast('설정이 저장되었습니다.');
     }
 
@@ -17473,6 +17480,8 @@ ${overLabels.join(', ')}
       const anyMgmt = ['briefing', 'quality', 'inventory'].some(t => permLevel(t) !== 'none');
       const grp = document.querySelector('.mgmt-group');
       if (grp) grp.style.display = anyMgmt ? '' : 'none';
+      const sep = document.querySelector('#modeTabs .mode-tab-sep');   /* v7.16.1 관리 묶음이 숨으면 구분선도 숨김 */
+      if (sep) sep.style.display = anyMgmt ? '' : 'none';
       const chip = document.getElementById('permChip');
       if (chip) {
         const restricted = cfg.perms && PERM_TABS.some(t => permLevel(t) !== 'edit');
@@ -17779,7 +17788,7 @@ ${overLabels.join(', ')}
         document.getElementById('joinStepAsk').style.display = 'none';
         document.getElementById('joinStepDone').style.display = '';
         go.disabled = false; go.textContent = '시작하기';
-        go.onclick = () => { closeJoinModal(); applyPerms(); switchMode(permLevel(cfg.defaultMode) === 'none' ? (PERM_TABS.find(t => permLevel(t) !== 'none') || 'calendar') : cfg.defaultMode); refreshActiveView(); };
+        go.onclick = () => { closeJoinModal(); applyPerms(); const sm = startModeOf(); switchMode(permLevel(sm) === 'none' ? (PERM_TABS.find(t => permLevel(t) !== 'none') || 'calendar') : sm); refreshActiveView(); };
         document.getElementById('joinCloseBtn').style.display = 'none';
         joinState = null;
       } catch (err) {
@@ -18657,7 +18666,9 @@ ${overLabels.join(', ')}
       { t: 'filling', c: '#f97316', eb: 'FILLING', name: '주입' },
       { t: 'warehouse', c: '#10b981', eb: 'WAREHOUSE', name: '창고' },
       { t: 'cold', c: '#06b6d4', eb: 'COLD STORAGE', name: '냉장' },
-      { t: 'briefing', c: '#818cf8', eb: 'BRIEFING', name: '생산브리핑' }
+      { t: 'briefing', c: '#818cf8', eb: 'BRIEFING', name: '생산브리핑' },
+      { t: 'quality', c: '#a855f7', eb: 'QUALITY', name: '품질' },        /* v7.16.1 권한이 있는 기기에만 */
+      { t: 'inventory', c: '#14b8a6', eb: 'INVENTORY', name: '재고' }
     ];
     let homeFetchSeq = 0, homeLast = null;
     function homeVisibleTiles() { return HOME_TILES.filter(x => permLevel(x.t) !== 'none'); }
@@ -18714,6 +18725,8 @@ ${overLabels.join(', ')}
         </button>`;
       };
       set('hmGrid', tiles.map(tileHtml).join(''));
+      const grid = document.getElementById('hmGrid');
+      if (grid) grid.style.setProperty('--n', tiles.length > 6 ? Math.ceil(tiles.length / 2) : Math.max(tiles.length, 1));   /* 7개 이상이면 두 줄 */
       const restricted = cfg.perms && PERM_TABS.some(t => permLevel(t) !== 'edit');
       const dot = '<span class="dot"></span>';
       set('hmFoot', [`© B-Haven Works ${escapeHtml(APP_VERSION)}`, `이 기기 <b>${escapeHtml(restricted ? (cfg.roleName || '제한') : '전체 권한')}</b>`, `화면 ${tiles.length}개`, d.at ? `갱신 ${formatTime12(new Date(d.at))}${isCached ? ' (저장된 화면)' : ''}` : '불러오는 중', '30초마다 자동 갱신'].map(t => `<span>${t}</span>`).join(dot));
@@ -22696,88 +22709,5 @@ ${overLabels.join(', ')}
       }
     }, 30000);
   </script>
-<style>
-#bwOpening{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0;border:0;background:#150c08;color:#fff;overflow:hidden;z-index:2147483647;}
-#bwOpening:not([open]){display:none!important}
-#bwOpening::backdrop{background:#150c08}
-#bwOpening video{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#bwOpening nav{box-sizing:border-box}
-#bwOpening.still{background:#fff3e0 url('./logo.png') center / min(68vw,600px) auto no-repeat}
-#bwOpening.still video{visibility:hidden}
-@media(min-aspect-ratio: 3/7) and (max-aspect-ratio: 9/16){#bwOpening video{object-fit:cover}}
-@media(min-aspect-ratio: 16/9) and (max-aspect-ratio: 2/1){#bwOpening video{object-fit:cover}}
-#bwOpening nav{position:absolute;left:0;bottom:max(16px,env(safe-area-inset-bottom));width:100%;display:flex;justify-content:flex-end;gap:8px;padding:0 16px}
-#bwOpening button{appearance:none;font:500 14px/1.2 system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid #a865473d;border-radius:24px;background:#ffffffcc;color:#582e22;cursor:pointer}
-#bwOpening button:hover,#bwOpening button:focus-visible{background:#fff3d9;outline-color:#f3d9ad}
-#bwOpening button[hidden]{display:none!important}
-#bwOpening #bwSound{margin-right:auto}
-#bwOpeningSettings{display:grid;gap:11px}
-#bwOpeningSettings button{justify-self:start;min-height:42px}
-</style>
-<dialog id="bwOpening" aria-label="B-Works 시작 화면">
-  <video playsinline webkit-playsinline preload="none" aria-label="원두와 얼음, 콜드브루 한 잔. Wind beneath your wings, B-Works 비해이븐"></video>
-  <nav><button id="bwSound" type="button" hidden>소리와 함께 재생</button>
-  <button id="bwSkip" type="button">건너뛰기</button></nav>
-</dialog>
-<script>
-(()=>{
-'use strict';
-
-const el=id=>document.getElementById(id);
-const modal=el('bwOpening'),skip=el('bwSkip'),sound=el('bwSound'),vid=modal.querySelector('video');
-const motion=el('bwAnimationOn'),music=el('bwMusicOn'),followReduce=el('bwFollowReduce');
-let guard,run=0,before;
-function read(key){
- try{return localStorage.getItem('bw_open_'+key)!=='0'}catch(_){return true}
-}
-for (const [item,key] of [[motion,'animation'],[music,'music'],[followReduce,'reduce']]){
- item.checked=key==='reduce'?(function(){try{return localStorage.getItem('bw_open_reduce')==='1'}catch(_){return false}})():read(key);
- item.addEventListener('change',()=>{
-  try{localStorage.setItem('bw_open_'+key,item.checked?'1':'0')}
-  catch(_){el('bwPrefInfo').textContent='브라우저 저장공간을 사용할 수 없어 이번에만 적용됩니다.'}
- });
-}
-function stop(){
- ++run;clearTimeout(guard);vid.onended=vid.onerror=null;vid.pause();
- if(modal.open){modal.close();if(before && before.isConnected)before.focus({preventScroll:true})}
-}
-function begin(withAudio,preview=false){
- if(typeof modal.showModal!=='function')return;
- if(modal.open)stop();
- const num=++run;
- /* PC의 '애니메이션 효과 끄기' 때문에 로고만 잠깐 나오던 문제 → 기본은 무시, 옵션 켠 기기만 따름 */
- const still=!preview&&followReduce.checked&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- before=document.activeElement;
- sound.hidden=true;
- modal.style.zoom=String(1/(parseFloat(getComputedStyle(document.body).zoom)||1));
- modal.classList.toggle('still',still);
- modal.showModal();skip.focus({preventScroll:true});
- if(still){guard=setTimeout(stop,850);return}
- guard=setTimeout(stop,7300);
- const src=innerHeight>innerWidth?'./film-phone.mp4':'./film-wide.mp4';
- if(vid.getAttribute('src')!==src)vid.src=src;
- vid.currentTime=0;vid.muted=!withAudio;
- vid.onended=vid.onerror=()=>{if(num===run)stop()};
- vid.play().catch(e=>{
-  if(num!==run)return;
-  if(e.name!=='NotAllowedError'||!withAudio){stop();return}
-  vid.muted=true;sound.hidden=false;
-  vid.play().catch(()=>{if(num===run)stop()});
- });
-}
-sound.onclick=()=>begin(true,true);
-skip.onclick=stop;
-modal.addEventListener('cancel',e=>{e.preventDefault();stop()});
-document.addEventListener('keydown',e=>{
- if(modal.open){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();stop()}}
-},true);
-window.addEventListener('pagehide',stop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.open)stop()});
-el('bwReplay').onclick=()=>begin(music.checked,true);
-let seenOpen=false;try{seenOpen=sessionStorage.getItem('bw_open_seen')==='1';sessionStorage.setItem('bw_open_seen','1')}catch(_){}
-let cfgOff=false;try{cfgOff=JSON.parse(localStorage.getItem('bhaven_pwa_cfg_v1')||'{}').splash===false}catch(_){}
-if(motion.checked&&!document.hidden&&!seenOpen&&!cfgOff&&!/#pair=/.test(location.hash))begin(music.checked);
-})();
-</script>
 </body>
 </html>
