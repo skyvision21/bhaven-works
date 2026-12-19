@@ -96,13 +96,15 @@ const test = base.test.extend({
     }
 
     async function openOn(pg, { mode = 'extract', cfg = {}, query = '', localStorageSeed = null } = {}) {
-      await pg.addInitScript(([key, val, seed]) => {
+      await pg.addInitScript(([key, val, seed, mode]) => {
         if (!sessionStorage.getItem('__seeded')) {
           localStorage.setItem(key, val);
           if (seed) Object.keys(seed).forEach(k => localStorage.setItem(k, seed[k]));
+          /* v7.16.1부터 앱은 새로 열면 홈부터, 새로고침이면 보던 화면 → 테스트가 고른 화면을 '보던 화면'으로 넣어 둠 */
+          if (mode && mode !== 'home') sessionStorage.setItem('bw_last_mode', mode);
           sessionStorage.setItem('__seeded', '1');
         }
-      }, [CFG_KEY, JSON.stringify({ apiUrl: API_URL, defaultMode: mode, wakeLock: false, splash: false, ...cfg }), localStorageSeed]);
+      }, [CFG_KEY, JSON.stringify({ apiUrl: API_URL, defaultMode: mode, wakeLock: false, splash: false, ...cfg }), localStorageSeed, mode]);
       await pg.goto('/' + query);
       await pg.waitForFunction(() => typeof switchMode === 'function');
     }

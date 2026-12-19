@@ -5,16 +5,16 @@
 ## 1. 프로젝트 한눈에
 
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
-  탭: 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
+  탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.15.2** / 서버 Code.gs **v4.17.0** (자동 테스트 145개 통과).
+- **현재 버전**: 앱 **v7.16.4** / 서버 Code.gs **v4.17.0** (자동 테스트 145개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
 
 | 폴더 | 내용 | 어디로 배포 |
 |---|---|---|
-| `app/` | `index.html`(앱 전체, 한 파일), `sw.js`, `manifest.json`, 아이콘·로고, 오프닝 영상 `film-wide.mp4`·`film-phone.mp4` | Cloudflare 워커 (`index.html`과 같은 위치) |
+| `app/` | `index.html`(앱 전체, 한 파일), `sw.js`, `manifest.json`, 아이콘·로고 (오프닝 영상은 v7.16.1에서 삭제) | Cloudflare 워커 (`index.html`과 같은 위치) |
 | `server/Code.gs` | Google Apps Script 서버 (구글 시트가 데이터베이스) | Apps Script 편집기 → **배포 관리 → 기존 배포 수정 → 새 버전** |
 | `tests/` | Playwright 자동 테스트 + 가짜 Apps Script(`gas-fake.js`가 실제 Code.gs를 메모리 시트로 실행) | 배포하지 않음 |
 | `docs/` | `CHANGELOG.md`(버전별 안내), `TESTS.md`(테스트 목록·실행법), `DEPLOY.md`, `ROADMAP.md` | 배포하지 않음 |
@@ -29,7 +29,7 @@
 6. **배포 전 테스트 전체 통과.** `npm test` 실패 상태로 배포본을 만들지 않습니다. 새 기능에는 `tests/NN-이름.spec.js`를 추가하고 `docs/TESTS.md` 표에 한 줄을 적습니다.
 7. **서버 배포는 사용자 확인 후.** 자동 배포 도구(clasp, wrangler)를 설정하더라도 운영 서버 반영은 사용자가 승인한 뒤에만 합니다.
 8. 예전 방식의 원본 보존 대신 **git 커밋·태그**로 버전을 남깁니다(`v7.10.3` 형식 태그).
-9. **워커 배포본은 `app/` 파일 9개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개, 영상 2개)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·오프닝이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
+9. **워커 배포본은 `app/` 파일 7개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·아이콘이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
 
 ## 4. 버전 올릴 때 바꾸는 곳 (빠뜨리기 쉬움)
 
@@ -50,9 +50,8 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 
 - 하네스(`tests/harness.js`): `app.open({mode, cfg})`, `app.newDevice()`, `app.gas.post/get/sheet()`, `app.postsOf(action)`, `todayStr(offset)`.
 - `app.open` 뒤 화면 전환이 안정적이지 않으면 `page.evaluate(m => switchMode(m), 'quality')`를 직접 부릅니다.
-- 하네스 기본 설정에 `splash: false`가 있어 오프닝이 테스트를 가리지 않습니다. 오프닝 테스트는 `cfg: { splash: true }`.
+- 앱은 홈에서 시작합니다. 하네스 `app.open({mode})`는 sessionStorage `bw_last_mode`를 미리 넣어 그 화면에서 시작합니다(`mode:'home'`이면 홈).
 - 브라우저 대화상자(confirm/prompt)는 하네스가 자동 수락합니다.
-- 테스트용 Chromium은 H.264 영상을 재생하지 못합니다. 오프닝 영상은 "열림·영상 선택·닫힘"만 검사합니다.
 
 ## 6. 코드 구조 요점
 
@@ -67,7 +66,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(스케줄만 화이트 고정, 브리핑은 v7.14.0부터 다크 설정을 따름).
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
-- 오프닝: 파일 끝의 `#bwOpening` 대화상자 + 영상. 새로 열 때만(sessionStorage `bw_open_seen`), '동작 줄이기'는 옵션(`bw_open_reduce`)일 때만 따름.
+- 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES` + `homeVisibleTiles()`(권한 none 제외).
 - 자주 쓰는 도우미: `getVolKey`, `splitBeanAndKg`, `buildUnifiedLots`, `computeInvStatus`, `computeBeanStatus`, `stripVolSuffixFromProduct`, `formatDisplayDate`.
 
 ## 7. 업무 지식 (현장에서 확인된 사실)
