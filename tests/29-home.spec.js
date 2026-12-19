@@ -9,8 +9,7 @@ test('홈: 위 메뉴 없이 로고 + 아이콘(권한 있는 화면만, 이름�
   await expect(page.locator('#hmAmpm')).toHaveText(/^(오전|오후)$/);          // v7.16.2 12시간 시계
   expect(Number((await page.locator('#hmClock').textContent()).split(':')[0])).toBeLessThanOrEqual(12);
   await expect(page.locator('.hm-brand')).toBeVisible();
-  await expect(page.locator('.hm-one')).toHaveText('ONE');                 // v7.16.4 앱 이름 비웍스 ONE
-  await expect(page.locator('.hm-sub2')).toContainText('생산 · 품질 · 재고 통합관리');
+  await expect(page.locator('.hm-sub2')).toContainText('생산 · 품질 · 재고 통합관리');   // v7.16.4 부제
   await expect(page.locator('#hmNotice')).toContainText('오후 2시 설비 점검');
   await expect(page.locator('.hm-tile')).toHaveCount(8);
   expect(await page.locator('.hm-tile .hm-name').allTextContents()).toEqual(['스케줄', '추출', '주입', '창고', '냉장', '생산브리핑', '품질', '재고']);

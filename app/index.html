@@ -7162,10 +7162,8 @@
     .hm-role, .hm-tags span { display: inline-block; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(31,25,21,0.14); background: rgba(255,255,255,0.72); font-size: 13.5px; font-weight: 800; color: var(--ink); }
     .hm-tags span { margin-right: 6px; }
     .hm-logo { display: inline-flex; align-items: center; margin-top: 6px; }   /* v7.16.2: 앱 이름 비웍스를 날짜 아래 큰 로고로 */
-    /* v7.16.4 앱 이름 '비웍스 ONE': 필기체 ONE (Yellowtail, Apache 2.0 · 'ONE' 글자만 넣어 1.4KB) + 부제 */
-    @font-face { font-family: 'bwOne'; src: url(data:font/woff2;base64,d09GMgABAAAAAAWUAAwAAAAACLgAAAVHAAEAgwAAAAAAAAAAAAAAAAAAAAAAAAAAGhYGVgBMEQgKh2CGcQE2AiQDHAsQAAQgBYUAByAbZgcRlaMTEnx9YM55JmbVo2QKljHGeIS9Uy+kxV8DyvbLwQN9Z76ZJJec6ALYCt60Tmp4C+AL3gE9VLaCGreHXElaP7bmxEsyv2fEfZqIReBdm2Eq2l0yXMaXL3cAWP298s0Hin2QRxELRTwgwV9o0/qlVisdY80D+MVTqpUGHoFMQELMcSDe6aZOjyAAF6g0SwQCBzgpF4vpmMCUbVoAIizcbNDoKL1AYjLgWAt+WqejqgtCGSrSy6Hj/47sN5+VXViSNQPg4zqFazJS8JATFiSSitSmA710HahILTrQU698cFjfrS/T5yGwIGinlDjNQG41C4iqgfEFwAZJuKTzXLU06pC8MqT4w1Rse7xmR73dcXtkdskK2TMFQFd/CQurc6xW+mx35e4Kq2buq0208w8726tOggmLSVafJrntZAtalE5nh5lnT+r2X5jAHxvVz7dngwjquxelJ6vtmcOAxifKAMtsJ8U2hWh9+Py2UTv2nztjZG8rgJNpjO/uGG3spbNd17q+h2Rf+4SscfuAZ6/uod7JDqvPzWBh5ZVOzCDVkRcmku9eimqHs33nbEnYAXzmLjeCtU2s1kiYolpWaDQ1lDhr/x1/ijV5zVO8l5QRCLJqsBbst/sZoMxkQWXW+up++DxZSz618mZFAW60bb+xyOrszRU9HfUSxeI/HYcS6T0PJ86BeQqWTWyDlYTs7I+PNcb7Ztn7gk2VGPdzfaPqIPYKQ1rxXGJ3tabopfxG8s6Z3prt///RcLUJFrMtaa/YTf7tVi+Gmw5qBXrGDcqKMdF5hrtpaw7SLlhqMsnSiFB68FJZXgX+0Qdy4Zk1GSTaZ1JmtkS+VKHExt4ZoWTslCr4If6+8+bdM+3Z8LS6KrbnkClUSqGiL24huDCobLxB14SKqSeO967V4PuID1t4SwqPT69aGP5d8BIeTYm7WXbSXJuenFZ7pNua+4j2tF6yXW86vbS9neLptOsa/toPlUx41+Y09uh+Wowrz8jbXMANvfQVn5BGDoy6e6dGCmWb+zz2LdhY30tR0iZ72d5GVx5vVzWNdBFft8Q5nYNjaRA+X87LWYUMiCpd3Egw3pECI70NA3vdtSfBxWXJWm+G8uilmpqKavCG2D1agvoDTne2HHPb7iXkmTWnZmAS6pOkx9nfMouxPD1C5QU8JSJay7u6u+EFzf2Yp+pSz3VB7NQkUblZLcS9islTGv9tOBRag5VUiepPwM2zTxtXjQuHx5aN3ehGQZfeMLGuZz5MqKKFoyynwqWk6mqRNjiDa/8adERG1u/Xtu5A+lhTw4xblY1Dr8nhuOW68k2jo8Wn5qM73KiUgh6dXYW8fpCcYXwzYu8Co0bvunW9IlGMgE5/YjhsSEcAgjFVoe+3ci/xzeJsAeBiF88B7rj8/L9/8xx7ms8CFiQAAsxn/8V+y9L//O3n2BNB5Z1mC2C8zkFTqt4UxEZpw8MQoZNf8EUAZsZixo4RCQgEUAaQ1PqmGBBGRxAtQSYEPqKlkLiJvsJAKaEKIzHiqDCRdfHi2VJbyqXtpJ4qK0GdPmyANQxiWuM6lEzUWdBMrCBxAA3bVsi+oUeMTr0DViHmDuYaZzBBwiQSJ5tm+fy6fu0HAG80jPpinL4UIpKICNxCh0ZE1GlBHYhZI7QE3rxOoIjkuJm0hgEQOo2FJEQrSwC1KRF04RlcTYoXATKIfcD2ZI58+JrGab/80/EE92Q6JwwOs1viL24QtuMOlo9HlpDDjSQ8dNROwO9jeN7H74UfYsIkHM9aqtOn4fnqlU2qTzx/fbpgvmJLNw4A) format('woff2'); font-display: block; }
-    .hm-logo { display: inline-grid; grid-template-columns: auto auto; align-items: end; justify-content: start; }
-    .hm-one { font-family: 'bwOne', cursive; color: #c30402; font-size: calc(var(--lh) * 1.05); line-height: 0.8; margin-left: calc(var(--lh) * 0.12); transform: rotate(-6deg) translateY(calc(var(--lh) * 0.06)); white-space: nowrap; text-shadow: 0 2px 6px rgba(120,20,20,0.12); }
+    /* v7.16.4 비웍스 로고 아래 부제 */
+    .hm-logo { display: inline-grid; grid-template-columns: auto; align-items: end; justify-content: start; }
     .hm-sub2 { grid-column: 1 / -1; margin: 8px 0 0 2px; font-size: max(11px, calc(var(--lh) * 0.2)); font-weight: 800; letter-spacing: 0.3em; color: #5b4f48; white-space: nowrap; }
     .hm-sub2 b { color: #c30402; font-weight: 900; }
     .hm-logo img { height: var(--lh); margin-left: calc(var(--lh) * -0.13);   /* 그림 왼쪽 여백만큼 당겨 글자 왼쪽 끝 = 아이콘 왼쪽 끝 */ width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(120,20,20,0.12)); }
@@ -7395,7 +7393,7 @@
         </div>
       </div>
       <div class="hm-body">
-        <span class="hm-logo" role="img" aria-label="B-Works ONE 비웍스 원"><img src="./logo.png?v=551" alt=""><span class="hm-one" aria-hidden="true">ONE</span><span class="hm-sub2" aria-hidden="true">생산 · 품질 · 재고 통합관리 <b>APP</b></span></span>
+        <span class="hm-logo" role="img" aria-label="B-Works 비웍스 · 생산 · 품질 · 재고 통합관리 APP"><img src="./logo.png?v=551" alt=""><span class="hm-sub2" aria-hidden="true">생산 · 품질 · 재고 통합관리 <b>APP</b></span></span>
         <div class="hm-notice" id="hmNotice" hidden></div>
         <div class="hm-grid" id="hmGrid"></div>
       </div>
