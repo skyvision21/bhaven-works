@@ -7157,30 +7157,31 @@
       background: linear-gradient(90deg, rgba(247,245,241,0.55) 0%, rgba(247,245,241,0.25) 45%, rgba(247,245,241,0) 62%); }
     .hm-top { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px; }
     .hm-tl { min-width: 0; }
-    .hm-date { display: block; font-size: clamp(30px, 3.2vw, 50px); font-weight: 900; letter-spacing: -1px; line-height: 1.05; color: var(--ink); }
+    .hm-date { display: block; font-size: clamp(36px, 4.3vw, 68px); font-weight: 900; letter-spacing: -1px; line-height: 1.05; color: var(--ink); }
     .hm-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
     .hm-role, .hm-tags span { display: inline-block; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(31,25,21,0.14); background: rgba(255,255,255,0.72); font-size: 13.5px; font-weight: 800; color: var(--ink); }
     .hm-tags span { margin-right: 6px; }
     .hm-logo { display: inline-flex; align-items: center; margin-top: 6px; }   /* v7.16.2: 앱 이름 비웍스를 날짜 아래 큰 로고로 */
-    .hm-logo img { height: clamp(56px, 8vw, 96px); width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(120,20,20,0.12)); }
+    .hm-logo img { height: clamp(48px, 5.8vw, 80px); width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(120,20,20,0.12)); }
     .hm-tr { text-align: right; justify-self: end; }
     .hm-clockrow { display: inline-flex; align-items: baseline; gap: 10px; }
-    .hm-ampm { font-size: clamp(18px, 1.7vw, 26px); font-weight: 800; color: var(--ink2); }
-    .hm-clock { font-size: clamp(48px, 5.4vw, 88px); font-weight: 900; line-height: 0.95; letter-spacing: -2px; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .hm-ampm { font-size: clamp(20px, 2.1vw, 34px); font-weight: 800; color: var(--ink2); }
+    .hm-clock { font-size: clamp(60px, 7.2vw, 116px); font-weight: 900; line-height: 0.95; letter-spacing: -2px; font-variant-numeric: tabular-nums; color: var(--ink); }
     .hm-trow { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .hm-upd { font-size: 12.5px; font-weight: 700; color: var(--ink2); }
     .hm-tbtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(31,25,21,0.14); background: rgba(255,255,255,0.72); color: var(--ink); cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
     .hm-tbtn:hover { background: #fff; }
     .hm-tbtn svg { width: 18px; height: 18px; }
     body.locked-mode .hm-tbtn.hide-on-lock { display: none !important; }
-    .hm-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; width: min(100%, 780px); }
+    .hm-body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; width: fit-content; max-width: 100%; margin-left: clamp(0px, 4vw, 72px); }   /* 비웍스 로고 · 아이콘을 같은 세로 중심선에 */
+    .hm-body .hm-notice { align-self: stretch; }
     .hm-bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
     .hm-brand { display: block; width: clamp(130px, 12vw, 190px); height: auto; opacity: 0.92; }   /* 회사 로고는 아래 오른쪽 원두 옆에 작게 */
     .hm-notice { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 14px; border: 1px solid rgba(220,38,38,0.32); background: rgba(255,255,255,0.8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 18px; font-weight: 800; color: #7f1d1d; box-shadow: 0 6px 18px rgba(60,30,20,0.06); }
     .hm-ntag { flex: none; padding: 3px 10px; border-radius: 7px; background: #dc2626; color: #fff; font-size: 13px; }
     .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
     /* 아이콘 (Odoo처럼 큰 아이콘 + 이름만) */
-    .hm-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 132px)); justify-content: start; align-content: center; gap: 26px 34px; width: 100%; padding: 6px 0 10px; }
+    .hm-grid { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 132px)); justify-content: center; align-content: center; gap: 24px 34px; width: auto; padding: 4px 0 8px; }
     .hm-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 11px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
     .hm-ico { position: relative; display: flex; align-items: center; justify-content: center; width: clamp(92px, 14.5vh, 120px); height: clamp(92px, 14.5vh, 120px); border-radius: 28%; color: #fff; overflow: hidden;
       background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, white) 0%, var(--c) 52%, color-mix(in srgb, var(--c) 72%, black) 100%);
@@ -7196,7 +7197,7 @@
       background: rgba(255,255,255,0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12px; font-weight: 700; color: var(--ink2); }
     .hm-foot b { color: var(--red); font-weight: 800; }
     .hm-foot .dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(31,25,21,0.3); }
-    @media (max-width: 1180px) { .hm-grid { grid-template-columns: repeat(var(--n, 4), minmax(0, 104px)); gap: 24px 18px; } .hm-ico { width: 96px; height: 96px; } .hm-name { font-size: 17px; } .hm-body { width: min(100%, 560px); } }
+    @media (max-width: 1180px) { .hm-grid { grid-template-columns: repeat(var(--n, 4), minmax(0, 104px)); gap: 24px 18px; } .hm-ico { width: 96px; height: 96px; } .hm-name { font-size: 17px; } .hm-body { margin-left: clamp(0px, 2vw, 24px); } }
     @media (max-width: 900px) { .hm-wrap { padding: 20px 22px 14px; } .hm-wrap::before { background: linear-gradient(90deg, rgba(247,245,241,0.75) 0%, rgba(247,245,241,0.4) 60%, rgba(247,245,241,0.1) 100%); } }
     @media (max-width: 640px) {
       .hm-wrap { padding: 14px 14px 12px; gap: 12px; }
@@ -7204,13 +7205,14 @@
       .hm-wrap::before { background: linear-gradient(180deg, rgba(247,245,241,0.35) 0%, rgba(247,245,241,0.55) 30%, rgba(247,245,241,0.82) 52%, rgba(247,245,241,0.9) 100%); }
       .hm-top { grid-template-columns: 1fr auto; }
       .hm-logo { justify-content: center; margin-top: 2px; } .hm-logo img { height: 52px; }
-      .hm-date { font-size: 24px; } .hm-clock { font-size: 44px; } .hm-ampm { font-size: 16px; }
+      .hm-date { font-size: 27px; } .hm-clock { font-size: 50px; } .hm-ampm { font-size: 17px; }
+      .hm-logo img { height: 46px; }
       .hm-sub { margin-top: 6px; }
       .hm-tbtn { width: 34px; height: 34px; } .hm-upd { display: none; }
-      .hm-body { width: 100%; gap: 12px; }
+      .hm-body { width: 100%; margin-left: 0; gap: 12px; }
       .hm-bottom { flex-direction: column-reverse; align-items: center; gap: 8px; }
       .hm-brand { width: 120px; }
-      .hm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: center; gap: 22px 10px; padding: 10px 0; }
+      .hm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: center; gap: 22px 10px; padding: 10px 0; width: 100%; }
       .hm-tile { gap: 8px; }
       .hm-ico { width: 80px; height: 80px; border-radius: 22px; }
       .hm-name { font-size: 15px; }
@@ -11588,7 +11590,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.16.2';
+    const APP_VERSION = 'v7.16.3';
 
     function loadConfig() {
       let saved = {};
