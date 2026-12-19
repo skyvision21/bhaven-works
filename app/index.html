@@ -7142,56 +7142,83 @@
     body.pv-inventory #invTableTbody button { display: none !important; }
     body.pv-extract #view_extract [data-slot-id], body.pv-filling #view_filling [data-slot-id] { cursor: default; }
 
-    /* ===== v7.16.0 홈 ===== */
-    .hm-wrap { display: flex; flex-direction: column; gap: 14px; padding: 6px 2px 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
-    .hm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 6px 4px 0; }
-    .hm-date { font-size: 30px; font-weight: 900; letter-spacing: -0.5px; color: var(--text); }
-    .hm-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 700; }
-    .hm-role { padding: 2px 9px; border-radius: 999px; background: rgba(148,163,184,0.16); color: var(--text); font-size: 13px; }
-    .hm-tags span { display: inline-block; margin-right: 6px; padding: 2px 10px; border-radius: 999px; background: rgba(99,102,241,0.18); color: #c7d2fe; font-size: 13px; }
-    .hm-hr { text-align: right; }
-    .hm-clock { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: var(--text); }
-    .hm-upd { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
-    .hm-notice { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(239,68,68,0.45); background: rgba(127,29,29,0.35); font-size: 19px; font-weight: 800; color: #fecaca; }
+    /* ===== v7.16.0 홈: 깊은 남색 배경 + 유리 타일 + 큰 인사 + 아래 정보 줄 (다크·화이트 설정과 상관없이 같은 모습) ===== */
+    #view_home { padding: 0; }
+    .hm-wrap { position: relative; isolation: isolate; flex: 1 1 auto; display: flex; flex-direction: column; gap: 22px; min-height: calc(100dvh - 118px); padding: 34px 40px 18px; border-radius: 20px; overflow: hidden; color: #f8fafc;
+      background:
+        radial-gradient(ellipse 55% 60% at 78% 18%, rgba(96,165,250,0.30), transparent 70%),
+        radial-gradient(ellipse 45% 45% at 12% 8%, rgba(37,99,235,0.28), transparent 70%),
+        radial-gradient(ellipse 90% 38% at 50% 112%, rgba(146,84,44,0.62), transparent 72%),
+        linear-gradient(165deg, #0c2556 0%, #0f2f6b 42%, #0b1d45 78%, #1a1410 100%);
+      box-shadow: 0 10px 40px rgba(2,6,23,0.45); }
+    .hm-wrap::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0.16; mix-blend-mode: overlay; pointer-events: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
+    .hm-art { position: absolute; z-index: -1; right: -40px; top: -30px; width: min(46vw, 620px); height: auto; opacity: 0.11; pointer-events: none; }
+    .hm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .hm-eyebrow { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 800; letter-spacing: 4px; color: #93c5fd; text-transform: uppercase; }
+    .hm-eyebrow i { width: 34px; height: 1.5px; background: #93c5fd; opacity: 0.8; }
+    .hm-title { margin: 10px 0 8px; font-size: clamp(34px, 4.6vw, 62px); font-weight: 800; line-height: 1.08; letter-spacing: -1.5px; color: #fff; text-shadow: 0 4px 24px rgba(2,6,23,0.45);
+      font-family: 'Nanum Myeongjo', 'Noto Serif KR', 'Batang', serif; }
+    .hm-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; color: rgba(226,232,240,0.88); }
+    .hm-role { padding: 3px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); font-size: 13px; font-weight: 800; color: #fff; }
+    .hm-tags span { display: inline-block; margin-right: 6px; padding: 3px 11px; border-radius: 999px; background: rgba(147,197,253,0.16); border: 1px solid rgba(147,197,253,0.3); color: #dbeafe; font-size: 13px; font-weight: 800; }
+    .hm-hr { text-align: right; flex: none; }
+    .hm-clock { font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: #fff; }
+    .hm-upd { margin-top: 6px; font-size: 12.5px; color: rgba(203,213,225,0.75); }
+    .hm-notice { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(248,113,113,0.45); background: rgba(127,29,29,0.38); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 19px; font-weight: 800; color: #fee2e2; }
     .hm-ntag { flex: none; padding: 3px 10px; border-radius: 7px; background: #dc2626; color: #fff; font-size: 14px; }
-    .hm-sec[hidden], .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
-    .hm-sec-t { margin: 2px 4px 8px; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: var(--muted); }
-    .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-    .hm-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 150px; padding: 16px 18px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
-      border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 16px; background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 0.08s, box-shadow 0.12s, border-color 0.12s; touch-action: manipulation; }
-    .hm-tile:hover { border-color: var(--c); box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
-    .hm-tile:active { transform: scale(0.98); }
-    .hm-top { display: flex; align-items: center; gap: 8px; }
-    .hm-ico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c); color: #fff; flex: none; }
-    .hm-ico .tab-ico { width: 19px; height: 19px; opacity: 1; margin: 0; }
-    .hm-name { font-size: 19px; font-weight: 900; }
-    .hm-view { padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); font-size: 11.5px; font-weight: 800; }
-    .hm-st { margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 900; }
-    .hm-st.st-done { background: rgba(34,197,94,0.18); color: #4ade80; }
-    .hm-st.st-todo { background: rgba(249,115,22,0.18); color: #fb923c; }
-    .hm-st.st-warn { background: rgba(234,179,8,0.2); color: #facc15; }
-    .hm-st.st-bad { background: rgba(239,68,68,0.2); color: #f87171; }
-    .hm-big { margin-top: auto; font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-    .hm-big.sm { font-size: 28px; letter-spacing: -0.5px; }
-    .hm-big small { margin-left: 5px; font-size: 16px; font-weight: 800; color: var(--muted); letter-spacing: 0; }
-    .hm-line { font-size: 14.5px; font-weight: 700; color: var(--muted); padding-right: 18px; }
-    .hm-tile.st-bad .hm-line { color: #f87171; }
-    .hm-tile.st-warn .hm-line { color: #facc15; }
-    .hm-go { position: absolute; right: 14px; bottom: 10px; font-size: 26px; font-weight: 700; color: var(--muted); opacity: 0.6; }
-    body.theme-light .hm-tile { background: #fff; border-color: #cbd5e1; border-top-color: var(--c); box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
-    body.theme-light .hm-notice { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-    body.theme-light .hm-tags span { background: #e0e7ff; color: #3730a3; }
-    body.theme-light .hm-st.st-done { color: #15803d; } body.theme-light .hm-st.st-todo { color: #c2410c; }
-    body.theme-light .hm-st.st-warn, body.theme-light .hm-tile.st-warn .hm-line { color: #a16207; }
-    body.theme-light .hm-st.st-bad, body.theme-light .hm-tile.st-bad .hm-line { color: #b91c1c; }
+    .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
+    .hm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: start; }
+    .hm-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 196px; padding: 18px 20px 14px; text-align: left; font: inherit; color: #fff; cursor: pointer; touch-action: manipulation;
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.04)), rgba(15,39,92,0.38);
+      backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+      box-shadow: 0 12px 34px rgba(2,6,23,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+      transition: transform 0.1s, border-color 0.15s, background 0.15s; }
+    .hm-tile::after { content: ''; position: absolute; inset: 7px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); pointer-events: none; }
+    .hm-tile:hover { border-color: rgba(255,255,255,0.34); background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)), rgba(15,39,92,0.42); }
+    .hm-tile:active { transform: scale(0.985); }
+    .hm-top { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+    .hm-ico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; flex: none; color: #fff;
+      background: color-mix(in srgb, var(--c) 42%, transparent); border: 1px solid color-mix(in srgb, var(--c) 70%, white 10%); }
+    .hm-ico .tab-ico { width: 17px; height: 17px; opacity: 1; margin: 0 !important; }
+    .hm-eb { font-size: 11px; font-weight: 900; letter-spacing: 2.6px; color: rgba(219,234,254,0.85); }
+    .hm-view { padding: 1px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.28); color: rgba(255,255,255,0.8); font-size: 11px; font-weight: 800; }
+    .hm-st { margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; }
+    .hm-st.st-done { background: rgba(34,197,94,0.22); color: #86efac; }
+    .hm-st.st-todo { background: rgba(251,146,60,0.22); color: #fdba74; }
+    .hm-st.st-bad { background: rgba(239,68,68,0.26); color: #fca5a5; }
+    .hm-name { margin-top: 4px; font-size: 25px; font-weight: 800; letter-spacing: -0.5px; font-family: 'Nanum Myeongjo', 'Noto Serif KR', 'Batang', serif; }
+    .hm-big { font-size: 38px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .hm-big.sm { font-size: 24px; letter-spacing: -0.4px; }
+    .hm-big small { margin-left: 5px; font-size: 15px; font-weight: 800; color: rgba(203,213,225,0.85); letter-spacing: 0; }
+    .hm-line { font-size: 14px; font-weight: 600; color: rgba(226,232,240,0.82); }
+    .hm-tile.st-bad .hm-line { color: #fca5a5; }
+    .hm-tile.st-warn .hm-line { color: #fde68a; }
+    .hm-go { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.14); font-size: 14px; font-weight: 800; }
+    .hm-arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.55); transition: background 0.15s; }
+    .hm-arrow svg { width: 15px; height: 15px; }
+    .hm-tile:hover .hm-arrow { background: rgba(255,255,255,0.16); }
+    .hm-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(8,20,48,0.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12.5px; font-weight: 700; color: rgba(203,213,225,0.85); }
+    .hm-foot b { color: #fde68a; font-weight: 800; }
+    .hm-foot .dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(203,213,225,0.6); }
+    @media (max-width: 1180px) { .hm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .hm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-wrap { padding: 26px 22px 14px; } }
     @media (max-width: 640px) {
-      .hm-date { font-size: 23px; } .hm-clock { font-size: 28px; }
-      .hm-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
-      .hm-tile { min-height: 124px; padding: 12px 12px; gap: 6px; border-radius: 13px; }
-      .hm-ico { width: 28px; height: 28px; } .hm-name { font-size: 16px; }
-      .hm-top { flex-wrap: wrap; } .hm-st { margin-left: 0; }
-      .hm-big { font-size: 30px; } .hm-big.sm { font-size: 20px; } .hm-line { font-size: 12.5px; padding-right: 10px; }
-      .hm-notice { font-size: 16px; }
+      .hm-wrap { padding: 22px 14px 12px; gap: 16px; border-radius: 16px; min-height: 0; }
+      .hm-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+      .hm-hr { text-align: left; display: flex; align-items: baseline; gap: 10px; }
+      .hm-clock { font-size: 30px; } .hm-eyebrow { font-size: 11px; letter-spacing: 2.5px; } .hm-eyebrow i { width: 20px; }
+      .hm-sub { font-size: 14.5px; }
+      .hm-grid { gap: 10px; }
+      .hm-tile { min-height: 156px; padding: 13px 13px 10px; border-radius: 16px; gap: 4px; }
+      .hm-tile::after { inset: 5px; border-radius: 12px; }
+      .hm-ico { width: 28px; height: 28px; } .hm-eb { font-size: 9.5px; letter-spacing: 1.6px; }
+      .hm-top { flex-wrap: wrap; gap: 6px; } .hm-st { margin-left: 0; }
+      .hm-name { font-size: 19px; } .hm-big { font-size: 27px; } .hm-big.sm { font-size: 18px; } .hm-line { font-size: 12px; }
+      .hm-go { font-size: 12px; padding-top: 7px; } .hm-arrow { width: 26px; height: 26px; }
+      .hm-notice { font-size: 15.5px; }
+      .hm-foot { border-radius: 14px; font-size: 11.5px; }
     }
   </style>
 </head>
@@ -7344,16 +7371,18 @@
   <!-- 0. 홈 (v7.16.0): 이 기기가 쓰는 화면 바로가기 + 오늘 상태 -->
   <section class="view-panel" id="view_home">
     <div class="hm-wrap">
+      <svg class="hm-art" viewBox="0 0 400 400" fill="none" stroke="#fff" stroke-width="1.4" aria-hidden="true"><path d="M200 40 C200 40 120 150 120 215 a80 80 0 0 0 160 0 C280 150 200 40 200 40z"/><path d="M170 225 a32 32 0 0 0 30 30" stroke-linecap="round"/><circle cx="200" cy="215" r="125"/><circle cx="200" cy="215" r="160" opacity=".6"/><circle cx="200" cy="215" r="195" opacity=".35"/></svg>
       <div class="hm-head">
         <div class="hm-hl">
-          <div class="hm-date" id="hmDate">-</div>
-          <div class="hm-sub"><span id="hmGreet">오늘도 안전하게</span><span class="hm-role" id="hmRole" hidden></span><span class="hm-tags" id="hmTags"></span></div>
+          <div class="hm-eyebrow"><i></i>B-Haven Works · Cold Brew</div>
+          <h1 class="hm-title">오늘은 무엇부터 볼까요?</h1>
+          <div class="hm-sub"><span id="hmDate">-</span><span>·</span><span id="hmGreet">좋은 아침입니다</span><span class="hm-role" id="hmRole" hidden></span><span class="hm-tags" id="hmTags"></span></div>
         </div>
         <div class="hm-hr"><div class="hm-clock" id="hmClock">--:--</div><div class="hm-upd" id="hmUpd"></div></div>
       </div>
       <div class="hm-notice" id="hmNotice" hidden></div>
-      <div class="hm-sec" id="hmSecWork"><div class="hm-sec-t">현장</div><div class="hm-grid" id="hmGridWork"></div></div>
-      <div class="hm-sec" id="hmSecMgmt"><div class="hm-sec-t">관리</div><div class="hm-grid" id="hmGridMgmt"></div></div>
+      <div class="hm-grid" id="hmGrid"></div>
+      <div class="hm-foot" id="hmFoot"></div>
     </div>
   </section>
 
@@ -18631,14 +18660,14 @@ ${overLabels.join(', ')}
        - 권한 '숨김' 화면은 타일도 없음, '보기'는 '보기 전용' 표시
        - 브리핑과 같은 읽기 요청을 쓰되, 숨김 화면의 자료는 부르지 않음 */
     const HOME_TILES = [
-      { t: 'calendar', grp: 'work', c: '#8b5cf6', name: '스케줄' },
-      { t: 'extract', grp: 'work', c: '#0ea5e9', name: '추출' },
-      { t: 'filling', grp: 'work', c: '#f97316', name: '주입' },
-      { t: 'warehouse', grp: 'work', c: '#10b981', name: '창고' },
-      { t: 'cold', grp: 'work', c: '#06b6d4', name: '냉장' },
-      { t: 'briefing', grp: 'mgmt', c: '#6366f1', name: '브리핑' },
-      { t: 'quality', grp: 'mgmt', c: '#4f46e5', name: '품질' },
-      { t: 'inventory', grp: 'mgmt', c: '#0d9488', name: '재고' }
+      { t: 'calendar', c: '#8b5cf6', eb: 'SCHEDULE', name: '생산스케줄' },
+      { t: 'extract', c: '#0ea5e9', eb: 'EXTRACT', name: '추출' },
+      { t: 'filling', c: '#f97316', eb: 'FILLING', name: '주입' },
+      { t: 'warehouse', c: '#10b981', eb: 'WAREHOUSE', name: '일반창고' },
+      { t: 'cold', c: '#06b6d4', eb: 'COLD STORAGE', name: '냉장창고' },
+      { t: 'briefing', c: '#818cf8', eb: 'BRIEFING', name: '브리핑' },
+      { t: 'quality', c: '#a78bfa', eb: 'QUALITY', name: '품질' },
+      { t: 'inventory', c: '#2dd4bf', eb: 'INVENTORY', name: '재고' }
     ];
     let homeFetchSeq = 0, homeLast = null;
     function homeVisibleTiles() { return HOME_TILES.filter(x => permLevel(x.t) !== 'none'); }
@@ -18684,7 +18713,7 @@ ${overLabels.join(', ')}
       c.textContent = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`;
       const h = n.getHours();
       const g = document.getElementById('hmGreet');
-      if (g) g.textContent = h < 11 ? '좋은 아침입니다' : (h < 17 ? '오늘도 안전하게' : '오늘도 수고 많으셨습니다');
+      if (g) g.textContent = h < 5 ? '늦게까지 수고 많으십니다' : (h < 11 ? '좋은 아침입니다' : (h < 17 ? '오늘도 안전하게 생산해요' : '오늘도 수고 많으셨습니다'));
     }
     setInterval(() => { if (activeMode === 'home') homeTick(); }, 10000);
 
@@ -18767,24 +18796,24 @@ ${overLabels.join(', ')}
       if (nb) { const t = entry && entry.notice ? String(entry.notice).trim() : ''; nb.innerHTML = t ? `<span class="hm-ntag">특이사항</span><span>${escapeHtml(t).replace(/\n/g, ' · ')}</span>` : ''; nb.hidden = !t; }
       const tiles = homeVisibleTiles();
       const ST_LABEL = { done: '완료', todo: '진행 중', warn: '', bad: '주의', ok: '', idle: '' };
+      const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>';
       const tileHtml = x => {
         const s = homeStatus(x.t, d);
         const ico = (document.querySelector(`.mode-tab[data-mode="${x.t}"] .tab-ico`) || {}).outerHTML || '';
         const lv = permLevel(x.t);
         const badge = ST_LABEL[s.st] ? `<span class="hm-st st-${s.st}">${ST_LABEL[s.st]}</span>` : '';
         return `<button type="button" class="hm-tile st-${s.st}" data-go="${x.t}" style="--c:${x.c}">
-          <span class="hm-top"><span class="hm-ico">${ico}</span><span class="hm-name">${escapeHtml(x.name)}</span>${lv === 'view' ? '<span class="hm-view">보기 전용</span>' : ''}${badge}</span>
+          <span class="hm-top"><span class="hm-ico">${ico}</span><span class="hm-eb">${x.eb}</span>${lv === 'view' ? '<span class="hm-view">보기 전용</span>' : ''}${badge}</span>
+          <span class="hm-name">${escapeHtml(x.name)}</span>
           <span class="hm-big${s.small ? ' sm' : ''}">${escapeHtml(String(s.big))}${s.unit ? `<small>${escapeHtml(s.unit)}</small>` : ''}</span>
           <span class="hm-line">${escapeHtml(s.sub || '')}</span>
-          <span class="hm-go" aria-hidden="true">›</span>
+          <span class="hm-go"><span>화면 열기</span><span class="hm-arrow" aria-hidden="true">${arrow}</span></span>
         </button>`;
       };
-      ['work', 'mgmt'].forEach(g => {
-        const list = tiles.filter(x => x.grp === g);
-        set(g === 'work' ? 'hmGridWork' : 'hmGridMgmt', list.map(tileHtml).join(''));
-        const sec = document.getElementById(g === 'work' ? 'hmSecWork' : 'hmSecMgmt');
-        if (sec) sec.hidden = !list.length;
-      });
+      set('hmGrid', tiles.map(tileHtml).join(''));
+      const restricted = cfg.perms && PERM_TABS.some(t => permLevel(t) !== 'edit');
+      const dot = '<span class="dot"></span>';
+      set('hmFoot', [`© B-Haven Works ${escapeHtml(APP_VERSION)}`, `이 기기 <b>${escapeHtml(restricted ? (cfg.roleName || '제한') : '전체 권한')}</b>`, `화면 ${tiles.length}개`, d.at ? `갱신 ${formatTime12(new Date(d.at))}${isCached ? ' (저장된 화면)' : ''}` : '불러오는 중', '30초마다 자동 갱신'].map(t => `<span>${t}</span>`).join(dot));
     }
     document.getElementById('view_home').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.hm-tile');

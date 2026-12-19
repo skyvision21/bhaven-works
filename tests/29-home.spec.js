@@ -32,7 +32,8 @@ test('홈: 권한 숨김 화면은 타일 없음, 보기만 되면 보기 전용
     applyPerms();
   });
   await expect(page.locator('.hm-tile')).toHaveCount(5);
-  await expect(page.locator('#hmSecMgmt')).toBeHidden();
+  await expect(page.locator('.hm-tile[data-go="briefing"]')).toHaveCount(0);
+  await expect(page.locator('#hmFoot')).toContainText('생산OP');
   await expect(page.locator('.hm-tile[data-go="extract"] .hm-view')).toHaveText('보기 전용');
   await expect(page.locator('.hm-tile[data-go="filling"] .hm-view')).toHaveCount(0);
   await expect(page.locator('#hmRole')).toContainText('생산OP');
