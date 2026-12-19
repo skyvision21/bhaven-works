@@ -6,7 +6,7 @@ const MODES = ['calendar', 'extract', 'filling', 'warehouse', 'cold', 'briefing'
 test('8개 탭이 짧은 이름으로 한 줄에 모두 있다 (관리 묶음: 브리핑·품질·재고)', async ({ page, app }) => {
   await app.open({ mode: 'cold' });
   const labels = await page.locator('#modeTabs .mode-tab > span').allTextContents();
-  expect(labels).toEqual(['스케줄', '추출', '주입', '창고', '냉장', '브리핑', '품질', '재고']);
+  expect(labels).toEqual(['홈', '스케줄', '추출', '주입', '창고', '냉장', '브리핑', '품질', '재고']);
   expect(await page.locator('#modeTabs .mgmt-group .mode-tab').evaluateAll(b => b.map(x => x.dataset.mode))).toEqual(['briefing', 'quality', 'inventory']);
   for (const m of MODES) {
     await page.click(`#modeTabs .mode-tab[data-mode="${m}"]`);

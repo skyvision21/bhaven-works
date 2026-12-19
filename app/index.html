@@ -56,6 +56,7 @@
       padding: 8px 14px;
       flex-wrap: wrap;
     }
+    .topbar.accent-home      { --accent: #fb7185; }
     .topbar.accent-extract   { --accent: #38bdf8; }
     .topbar.accent-filling   { --accent: #f97316; }
     .topbar.accent-warehouse { --accent: #10b981; }
@@ -4328,6 +4329,9 @@
     .mode-tab.active[data-mode="filling"]   { background: linear-gradient(180deg, #f97316, #c2410c) !important; }
     .mode-tab.active[data-mode="warehouse"] { background: linear-gradient(180deg, #10b981, #047857) !important; }
     .mode-tab.active[data-mode="cold"]      { background: linear-gradient(180deg, #06b6d4, #0e7490) !important; }
+    .mode-tab.active[data-mode="home"]      { background: linear-gradient(180deg, #f43f5e, #be123c) !important; }
+    .mode-tab[data-mode="home"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* 홈은 아이콘만 (상단 줄 폭 유지) */
+    .mode-tab[data-mode="home"] .tab-ico { margin: 0 !important; }
 
     /* 화이트(라이트) 모드 전문 탭 스타일 */
     body.theme-light .mode-tabs {
@@ -7137,6 +7141,58 @@
     body.pv-quality #view_quality td button, body.pv-quality #hygTodayList button, body.pv-quality #view_quality button[onclick^="submitDailyStandardHygiene"], body.pv-quality #hygTodayInspector { display: none !important; }
     body.pv-inventory #invTableTbody button { display: none !important; }
     body.pv-extract #view_extract [data-slot-id], body.pv-filling #view_filling [data-slot-id] { cursor: default; }
+
+    /* ===== v7.16.0 홈 ===== */
+    .hm-wrap { display: flex; flex-direction: column; gap: 14px; padding: 6px 2px 18px; max-width: 1500px; width: 100%; margin: 0 auto; }
+    .hm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 6px 4px 0; }
+    .hm-date { font-size: 30px; font-weight: 900; letter-spacing: -0.5px; color: var(--text); }
+    .hm-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 700; }
+    .hm-role { padding: 2px 9px; border-radius: 999px; background: rgba(148,163,184,0.16); color: var(--text); font-size: 13px; }
+    .hm-tags span { display: inline-block; margin-right: 6px; padding: 2px 10px; border-radius: 999px; background: rgba(99,102,241,0.18); color: #c7d2fe; font-size: 13px; }
+    .hm-hr { text-align: right; }
+    .hm-clock { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; color: var(--text); }
+    .hm-upd { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+    .hm-notice { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(239,68,68,0.45); background: rgba(127,29,29,0.35); font-size: 19px; font-weight: 800; color: #fecaca; }
+    .hm-ntag { flex: none; padding: 3px 10px; border-radius: 7px; background: #dc2626; color: #fff; font-size: 14px; }
+    .hm-sec[hidden], .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
+    .hm-sec-t { margin: 2px 4px 8px; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: var(--muted); }
+    .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .hm-tile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 150px; padding: 16px 18px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+      border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 16px; background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: transform 0.08s, box-shadow 0.12s, border-color 0.12s; touch-action: manipulation; }
+    .hm-tile:hover { border-color: var(--c); box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
+    .hm-tile:active { transform: scale(0.98); }
+    .hm-top { display: flex; align-items: center; gap: 8px; }
+    .hm-ico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--c); color: #fff; flex: none; }
+    .hm-ico .tab-ico { width: 19px; height: 19px; opacity: 1; margin: 0; }
+    .hm-name { font-size: 19px; font-weight: 900; }
+    .hm-view { padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); font-size: 11.5px; font-weight: 800; }
+    .hm-st { margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 900; }
+    .hm-st.st-done { background: rgba(34,197,94,0.18); color: #4ade80; }
+    .hm-st.st-todo { background: rgba(249,115,22,0.18); color: #fb923c; }
+    .hm-st.st-warn { background: rgba(234,179,8,0.2); color: #facc15; }
+    .hm-st.st-bad { background: rgba(239,68,68,0.2); color: #f87171; }
+    .hm-big { margin-top: auto; font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .hm-big.sm { font-size: 28px; letter-spacing: -0.5px; }
+    .hm-big small { margin-left: 5px; font-size: 16px; font-weight: 800; color: var(--muted); letter-spacing: 0; }
+    .hm-line { font-size: 14.5px; font-weight: 700; color: var(--muted); padding-right: 18px; }
+    .hm-tile.st-bad .hm-line { color: #f87171; }
+    .hm-tile.st-warn .hm-line { color: #facc15; }
+    .hm-go { position: absolute; right: 14px; bottom: 10px; font-size: 26px; font-weight: 700; color: var(--muted); opacity: 0.6; }
+    body.theme-light .hm-tile { background: #fff; border-color: #cbd5e1; border-top-color: var(--c); box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
+    body.theme-light .hm-notice { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    body.theme-light .hm-tags span { background: #e0e7ff; color: #3730a3; }
+    body.theme-light .hm-st.st-done { color: #15803d; } body.theme-light .hm-st.st-todo { color: #c2410c; }
+    body.theme-light .hm-st.st-warn, body.theme-light .hm-tile.st-warn .hm-line { color: #a16207; }
+    body.theme-light .hm-st.st-bad, body.theme-light .hm-tile.st-bad .hm-line { color: #b91c1c; }
+    @media (max-width: 640px) {
+      .hm-date { font-size: 23px; } .hm-clock { font-size: 28px; }
+      .hm-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .hm-tile { min-height: 124px; padding: 12px 12px; gap: 6px; border-radius: 13px; }
+      .hm-ico { width: 28px; height: 28px; } .hm-name { font-size: 16px; }
+      .hm-top { flex-wrap: wrap; } .hm-st { margin-left: 0; }
+      .hm-big { font-size: 30px; } .hm-big.sm { font-size: 20px; } .hm-line { font-size: 12.5px; padding-right: 10px; }
+      .hm-notice { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -7148,6 +7204,10 @@
         <img class="brand-logo" src="./logo.png?v=551" alt="B-Haven Works">
       </div>
       <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab" data-mode="home" onclick="switchMode('home')" title="홈 (바로가기)">
+          <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>홈</span>
+        </button>
         <button class="mode-tab" data-mode="calendar" onclick="switchMode('calendar')">
           <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>스케줄</span>
@@ -7280,6 +7340,22 @@
     </div>
     <button type="button" class="mod-ack-btn" onclick="acknowledgeCurrentModAlert()">✓ 확인 완료</button>
   </div>
+
+  <!-- 0. 홈 (v7.16.0): 이 기기가 쓰는 화면 바로가기 + 오늘 상태 -->
+  <section class="view-panel" id="view_home">
+    <div class="hm-wrap">
+      <div class="hm-head">
+        <div class="hm-hl">
+          <div class="hm-date" id="hmDate">-</div>
+          <div class="hm-sub"><span id="hmGreet">오늘도 안전하게</span><span class="hm-role" id="hmRole" hidden></span><span class="hm-tags" id="hmTags"></span></div>
+        </div>
+        <div class="hm-hr"><div class="hm-clock" id="hmClock">--:--</div><div class="hm-upd" id="hmUpd"></div></div>
+      </div>
+      <div class="hm-notice" id="hmNotice" hidden></div>
+      <div class="hm-sec" id="hmSecWork"><div class="hm-sec-t">현장</div><div class="hm-grid" id="hmGridWork"></div></div>
+      <div class="hm-sec" id="hmSecMgmt"><div class="hm-sec-t">관리</div><div class="hm-grid" id="hmGridMgmt"></div></div>
+    </div>
+  </section>
 
   <!-- 1. 추출 공정 뷰 -->
   <section class="view-panel active" id="view_extract">
@@ -8503,6 +8579,7 @@
           <div class="field-row">
             <label>이 태블릿의 기본 시작 화면</label>
             <select id="s_defaultMode">
+              <option value="home">홈 (바로가기 · 오늘 상태)</option>
               <option value="briefing">생산 브리핑 (회의실 화면)</option>
               <option value="calendar">월간 생산스케줄</option>
               <option value="extract">추출 공정</option>
@@ -11379,6 +11456,7 @@ var qrcode = function() {
     ];
 
     const MODE_LABELS = {
+      home:      '홈',
       extract:   '추출 공정',
       filling:   '주입 공정',
       warehouse: '일반창고 · 보틀 투입',
@@ -11474,7 +11552,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.15.2';
+    const APP_VERSION = 'v7.16.0';
 
     function loadConfig() {
       let saved = {};
@@ -12292,7 +12370,9 @@ var qrcode = function() {
       }
       const isBf = mode === 'briefing';
       document.body.classList.toggle('mode-briefing', isBf);
-      document.getElementById('dayNavArea').style.display = (isCal || isCold || isQc || isInv || isBf) ? 'none' : 'flex';
+      const isHome = mode === 'home';
+      document.body.classList.toggle('mode-home', isHome);
+      document.getElementById('dayNavArea').style.display = (isCal || isCold || isQc || isInv || isBf || isHome) ? 'none' : 'flex';
       document.getElementById('monthNavArea').style.display = isCal ? 'flex' : 'none';
       document.getElementById('coldNavArea').style.display = isCold ? 'flex' : 'none';
       document.getElementById('qualityNavArea').style.display = isQc ? 'flex' : 'none';
@@ -12328,6 +12408,10 @@ var qrcode = function() {
     }
 
     async function refreshActiveView() {
+      if (activeMode === 'home') {
+        await fetchHome();
+        return;
+      }
       if (activeMode === 'inventory') {
         await fetchInventory();
         return;
@@ -17375,6 +17459,7 @@ ${overLabels.join(', ')}
         chip.textContent = '🔒 ' + (cfg.roleName || '제한');
         chip.title = PERM_TABS.map(t => `${PERM_TAB_LABEL[t]}: ${PERM_LEVEL_LABEL[permLevel(t)]}`).join('\n');
       }
+      if (activeMode === 'home' && typeof fetchHome === 'function') fetchHome();   /* v7.16.0 권한이 바뀌면 홈 타일도 다시 */
       if (permLevel(activeMode) === 'none') {
         const first = PERM_TABS.find(t => permLevel(t) !== 'none');
         if (first) switchMode(first);
@@ -18541,6 +18626,170 @@ ${overLabels.join(', ')}
         + (tRows.length ? `<div class="bfm-tchips">${tRows.map(r => `<span class="bfm-tchip" style="--c:${BF_GRP_COLOR[r.g] || '#3b82f6'}"><b>${escapeHtml(r.name)}</b> ${r.kg ? kgS(r.kg) + 'kg' : ''}<small>${escapeHtml(r.eq.join('·'))}</small></span>`).join('')}</div>` : '') + `</div>`);
       requestAnimationFrame(bfMeetFit);
     }
+
+    /* ===== v7.16.0 홈: 이 기기가 쓸 수 있는 화면만 큰 타일로 + 타일마다 오늘 상태 한 줄 =====
+       - 권한 '숨김' 화면은 타일도 없음, '보기'는 '보기 전용' 표시
+       - 브리핑과 같은 읽기 요청을 쓰되, 숨김 화면의 자료는 부르지 않음 */
+    const HOME_TILES = [
+      { t: 'calendar', grp: 'work', c: '#8b5cf6', name: '스케줄' },
+      { t: 'extract', grp: 'work', c: '#0ea5e9', name: '추출' },
+      { t: 'filling', grp: 'work', c: '#f97316', name: '주입' },
+      { t: 'warehouse', grp: 'work', c: '#10b981', name: '창고' },
+      { t: 'cold', grp: 'work', c: '#06b6d4', name: '냉장' },
+      { t: 'briefing', grp: 'mgmt', c: '#6366f1', name: '브리핑' },
+      { t: 'quality', grp: 'mgmt', c: '#4f46e5', name: '품질' },
+      { t: 'inventory', grp: 'mgmt', c: '#0d9488', name: '재고' }
+    ];
+    let homeFetchSeq = 0, homeLast = null;
+    function homeVisibleTiles() { return HOME_TILES.filter(x => permLevel(x.t) !== 'none'); }
+    async function fetchHome() {
+      const seq = ++homeFetchSeq;
+      const today = getTodayStr();
+      const cacheKey = 'home_' + today;
+      const cached = loadCache(cacheKey);
+      renderHome(cached || homeLast || { date: today }, true);
+      if (!cfg.apiUrl) { setSyncStatus('error', 'API 주소 설정 필요'); return; }
+      setSyncStatus('loading', '홈 불러오는 중...');
+      const can = t => permLevel(t) !== 'none';
+      const need = Array.from(new Set([today.slice(0, 7), addDaysStr(today, 1).slice(0, 7)]));
+      const jobs = need.map(ym => apiGet({ action: 'month', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) }).then(r => ({ kind: 'month', r })));
+      if (can('filling') || can('warehouse') || can('briefing')) jobs.push(apiGet({ action: 'filling', date: today }).then(r => ({ kind: 'filling', r })));
+      if (can('cold')) jobs.push(apiGet({ action: 'cold', force: '0' }).then(r => ({ kind: 'cold', r })));
+      if (can('inventory')) jobs.push(apiGet({ action: 'inventory' }).then(r => ({ kind: 'inv', r })));
+      if (can('quality')) jobs.push(apiGet({ action: 'quality', date: today, force: '0' }).then(r => ({ kind: 'qc', r })));
+      const res = await Promise.allSettled(jobs);
+      if (seq !== homeFetchSeq) return;
+      const data = { date: today, days: {}, filling: null, cold: null, inv: null, qc: null, at: Date.now(), partial: false };
+      let ok = 0;
+      res.forEach(x => {
+        if (x.status !== 'fulfilled') { data.partial = true; return; }
+        ok++;
+        const v = x.value;
+        if (v.kind === 'month') Object.assign(data.days, v.r || {});
+        else if (v.kind === 'filling') data.filling = v.r;
+        else if (v.kind === 'cold') data.cold = v.r;
+        else if (v.kind === 'inv') data.inv = (v.r && v.r.ok) ? v.r : null;
+        else if (v.kind === 'qc') data.qc = (v.r && v.r.ok) ? v.r : null;
+      });
+      if (ok === 0) { setSyncStatus(cached ? 'offline' : 'error', cached ? '오프라인 캐시 표시 중' : '홈 자료를 불러오지 못했습니다'); return; }
+      const keep = {}; [today, addDaysStr(today, 1)].forEach(ds => { if (data.days[ds]) keep[ds] = data.days[ds]; }); data.days = keep;
+      homeLast = data;
+      saveCache(cacheKey, data);
+      if (activeMode === 'home') { renderHome(data, false); setSyncStatus('ok', `홈 갱신 ${formatTime12(new Date())}${data.partial ? ' (일부 실패)' : ''}`); }
+    }
+    function homeTick() {
+      const c = document.getElementById('hmClock');
+      if (!c) return;
+      const n = new Date();
+      c.textContent = `${pad2(n.getHours())}:${pad2(n.getMinutes())}`;
+      const h = n.getHours();
+      const g = document.getElementById('hmGreet');
+      if (g) g.textContent = h < 11 ? '좋은 아침입니다' : (h < 17 ? '오늘도 안전하게' : '오늘도 수고 많으셨습니다');
+    }
+    setInterval(() => { if (activeMode === 'home') homeTick(); }, 10000);
+
+    function homeStatus(t, d) {
+      const num = v => Number(v || 0).toLocaleString();
+      const kgS = v => (Math.round(v * 10) / 10).toLocaleString();
+      const today = d.date || getTodayStr();
+      const entry = (d.days || {})[today] || null;
+      const tEntry = (d.days || {})[addDaysStr(today, 1)] || null;
+      const f = d.filling || null;
+      const fItems = (f && f.found !== false) ? expandSlotItemsForBoard(f.items || []) : [];
+      const fActive = fItems.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
+      const totals = { '500ml': 0, '1L': 0, '2L': 0, '캔': 0, '기타보틀': 0 };
+      fActive.forEach(it => { const k = getVolKey(it.vol); if (k && k in totals) totals[k] += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0; });
+      const loading = { big: '…', sub: '불러오는 중', st: 'idle' };
+      if (t === 'calendar') {
+        if (!d.at) return loading;
+        const todayN = bfEntryLines(entry).length, tmrN = bfEntryLines(tEntry).length;
+        return { big: todayN ? '생산일' : (entry ? '쉬는 날' : '일정 없음'), sub: tmrN ? `내일 일정 등록됨 · ${tmrN}건` : (tEntry ? '내일 추출 없음' : '내일 일정 아직 없음'), st: tmrN || tEntry ? 'ok' : 'warn' };
+      }
+      if (t === 'extract') {
+        if (!d.at) return loading;
+        const lines = bfEntryLines(entry);
+        const kg = lines.reduce((a, l) => a + l.kg, 0);
+        if (!lines.length) return { big: '-', sub: '오늘 추출 일정 없음', st: 'idle' };
+        return { big: kg ? kgS(kg) : lines.length, unit: kg ? 'kg' : '건', sub: `장비 ${new Set(lines.map(l => l.def.id)).size}대 · 제품 ${new Set(lines.map(l => l.name)).size}종`, st: 'ok' };
+      }
+      if (t === 'filling') {
+        if (!f) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
+        if (!fActive.length) return { big: '-', sub: '주입할 전일 추출분 없음', st: 'idle' };
+        const done = fActive.filter(it => isExpandedItemDone(it, f.fillDoneList || [])).length;
+        const vols = Object.keys(totals).filter(k => totals[k] > 0).map(k => `${k} ${num(totals[k])}`).join(' · ');
+        return { big: `${done}/${fActive.length}`, unit: '완료', sub: vols || `${fActive.length}건`, st: done === fActive.length ? 'done' : 'todo' };
+      }
+      if (t === 'warehouse') {
+        if (!f) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
+        const b = parseBottleExtras(f.bottles);
+        const specs = [{ key: 'b500', label: '500ml', qty: b.b500 }, { key: 'b1000', label: '1L', qty: b.b1000 }, { key: 'b2000', label: '2L', qty: b.b2000 }]
+          .concat((b.etcList || []).map(l => ({ key: l.wkey, label: l.name || b.bEtcName || '기타보틀', qty: l.qty }))).filter(s => s.qty > 0);
+        if (!specs.length) return { big: '-', sub: '오늘 투입할 보틀 없음', st: 'idle' };
+        const wd = f.whDoneList || [];
+        const done = specs.filter(s => wd.includes(s.key)).length;
+        return { big: `${done}/${specs.length}`, unit: '투입', sub: specs.map(s => `${s.label} ${num(s.qty)}`).join(' · '), st: done === specs.length ? 'done' : 'todo' };
+      }
+      if (t === 'cold') {
+        if (!d.cold) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
+        const lots = buildUnifiedLots(d.cold.stock || []).filter(l => l.totalQty > 0);
+        const total = lots.reduce((a, l) => a + l.totalQty, 0);
+        const exp = lots.filter(l => l.expStatus === 'expired').length;
+        const near = lots.filter(l => l.expStatus === 'danger' || l.expStatus === 'warn').length;
+        return { big: num(total), unit: '개', sub: exp ? `기한 지남 ${exp} LOT${near ? ` · 임박 ${near}` : ''}` : (near ? `유통기한 임박 ${near} LOT` : `${lots.length} LOT · 기한 문제 없음`), st: exp ? 'bad' : (near ? 'warn' : 'ok') };
+      }
+      if (t === 'briefing') return { big: '회의 화면', sub: '오늘 요약 한 장 · TV용', st: 'idle', small: true };
+      if (t === 'quality') {
+        if (!d.qc) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
+        const n = (d.qc.records || []).length, h = (d.qc.hygieneRecords || []).length;
+        return { big: n, unit: '건', sub: n || h ? `오늘 농도 기록 · 위생 점검 ${h}건` : '오늘 아직 기록 없음', st: n ? 'ok' : 'todo' };
+      }
+      if (t === 'inventory') {
+        if (!d.inv) return d.at ? { big: '-', sub: '불러오지 못함', st: 'idle' } : loading;
+        const beans = (d.inv.bean && Array.isArray(d.inv.bean.products)) ? d.inv.bean.products : [];
+        const beanNeed = beans.filter(p => { const l = computeLedgerBeanStatus(p).label; return l === '원두부족' || l === '입고대기'; }).length;
+        const bLow = bfBottleSource(d.inv).filter(r => (Number(r.safetyQty) || 0) > 0 && (Number(r.stockQty) || 0) < Number(r.safetyQty)).length;
+        const bad = beanNeed + bLow;
+        return { big: bad ? bad : '충분', unit: bad ? '건 주의' : '', sub: bad ? [beanNeed ? `원두 부족·입고대기 ${beanNeed}` : '', bLow ? `보틀 발주 ${bLow}` : ''].filter(Boolean).join(' · ') : '원두·보틀 7일 소요량 확보', st: bad ? 'warn' : 'ok', small: !bad };
+      }
+      return { big: '-', sub: '', st: 'idle' };
+    }
+    function renderHome(d, isCached) {
+      const today = d.date || getTodayStr();
+      const entry = (d.days || {})[today] || null;
+      const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      set('hmDate', escapeHtml(formatDisplayDate(today)));
+      homeTick();
+      const role = document.getElementById('hmRole');
+      if (role) { const restricted = cfg.perms && PERM_TABS.some(t => permLevel(t) !== 'edit'); role.hidden = !restricted; role.textContent = '🔒 ' + (cfg.roleName || '제한'); }
+      set('hmTags', entry && entry.summary ? String(entry.summary).split(/[·,]/).map(x => x.trim()).filter(Boolean).map(t => `<span>${escapeHtml(t)}</span>`).join('') : '');
+      set('hmUpd', d.at ? (isCached ? '저장된 화면 · ' : '') + '갱신 ' + formatTime12(new Date(d.at)) : '');
+      const nb = document.getElementById('hmNotice');
+      if (nb) { const t = entry && entry.notice ? String(entry.notice).trim() : ''; nb.innerHTML = t ? `<span class="hm-ntag">특이사항</span><span>${escapeHtml(t).replace(/\n/g, ' · ')}</span>` : ''; nb.hidden = !t; }
+      const tiles = homeVisibleTiles();
+      const ST_LABEL = { done: '완료', todo: '진행 중', warn: '', bad: '주의', ok: '', idle: '' };
+      const tileHtml = x => {
+        const s = homeStatus(x.t, d);
+        const ico = (document.querySelector(`.mode-tab[data-mode="${x.t}"] .tab-ico`) || {}).outerHTML || '';
+        const lv = permLevel(x.t);
+        const badge = ST_LABEL[s.st] ? `<span class="hm-st st-${s.st}">${ST_LABEL[s.st]}</span>` : '';
+        return `<button type="button" class="hm-tile st-${s.st}" data-go="${x.t}" style="--c:${x.c}">
+          <span class="hm-top"><span class="hm-ico">${ico}</span><span class="hm-name">${escapeHtml(x.name)}</span>${lv === 'view' ? '<span class="hm-view">보기 전용</span>' : ''}${badge}</span>
+          <span class="hm-big${s.small ? ' sm' : ''}">${escapeHtml(String(s.big))}${s.unit ? `<small>${escapeHtml(s.unit)}</small>` : ''}</span>
+          <span class="hm-line">${escapeHtml(s.sub || '')}</span>
+          <span class="hm-go" aria-hidden="true">›</span>
+        </button>`;
+      };
+      ['work', 'mgmt'].forEach(g => {
+        const list = tiles.filter(x => x.grp === g);
+        set(g === 'work' ? 'hmGridWork' : 'hmGridMgmt', list.map(tileHtml).join(''));
+        const sec = document.getElementById(g === 'work' ? 'hmSecWork' : 'hmSecMgmt');
+        if (sec) sec.hidden = !list.length;
+      });
+    }
+    document.getElementById('view_home').addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('.hm-tile');
+      if (b && b.dataset.go) switchMode(b.dataset.go);
+    });
 
     /* ===== 주간 / 월간 원두·보틀 소요량 자동 집계 (v4.7) ===== */
     let planSummaryPreset = 'thisWeek';
