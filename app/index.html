@@ -1420,10 +1420,25 @@
     .bf-meet-btn:hover { filter: brightness(1.1); }
     body.bfm-on { overflow: hidden; }
     .bfm[hidden] { display: none !important; }
-    .bfm { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; gap: 1.5vh; padding: 2.2vh 2vw 2vh; overflow: hidden;
+    /* v7.15.2 브리핑 화면 안에 그대로 (is-full = 전체 화면) */
+    .bfm { position: relative; border-radius: 18px; display: flex; flex-direction: column; gap: 1.3vh; padding: 1.6vh 1.2vw 1.4vh; overflow: hidden; min-height: 560px;
       background: radial-gradient(1200px 600px at 10% -10%, rgba(79, 70, 229, .25), transparent 60%), radial-gradient(900px 500px at 100% 110%, rgba(14, 165, 233, .16), transparent 60%), #0a0f1c;
       color: #e5edf8; font-size: calc(0.95vh + 0.42vw); font-family: inherit; letter-spacing: -0.01em; }
-    .bfm-head { display: flex; align-items: center; gap: 1.6vw; min-height: 0; }
+    .bfm.is-full { position: fixed; inset: 0; z-index: 2147483000; border-radius: 0; padding: 2.2vh 2vw 2vh; gap: 1.5vh; height: auto !important; }
+    .bfm-head { display: none; align-items: center; gap: 1.6vw; min-height: 0; }
+    .bfm.is-full .bfm-head { display: flex; }
+    .bfm-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: .4em; }
+    .bfm.grow { height: auto !important; }
+    .bfm.grow .bfm-grid { flex: none; }
+    .bfm.grow .bfm-list { flex: none; overflow: visible; }
+    .bfm.is-full.grow { overflow-y: auto; }
+    .bfm-tmr2 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1.2vw; flex-wrap: wrap; }
+    .bfm-tk { display: flex; align-items: baseline; gap: .7em; white-space: nowrap; }
+    .bfm-tk > b { font-size: 1.15em; font-weight: 900; color: #fff; }
+    .bfm-tsum { font-size: 1em; font-weight: 700; color: #cbd5e1; } .bfm-tsum b { color: #fff; font-weight: 900; }
+    .bfm-tchips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: .4em; }
+    .bfm-tchip { display: inline-flex; align-items: baseline; gap: .35em; font-size: .92em; font-weight: 700; color: #e2e8f0; padding: .22em .7em; border-radius: 999px; background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+    .bfm-tchip b { font-weight: 900; color: #fff; } .bfm-tchip small { font-size: .78em; color: #94a3b8; }
     .bfm-brand { display: flex; flex-direction: column; line-height: 1.05; }
     .bfm-logo { font-size: 1.05em; font-weight: 900; color: #a5b4fc; letter-spacing: .04em; }
     .bfm-kind { font-size: .82em; font-weight: 800; color: #94a3b8; }
@@ -1487,7 +1502,8 @@
     .bfm-chip.ok { background: rgba(16, 185, 129, .16); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .4); }
     .bfm-tmr { flex: 0 0 auto; display: flex; align-items: center; gap: 1em; font-size: 1em; font-weight: 700; color: #cbd5e1; padding-left: 1.2vw; border-left: 1px solid rgba(148, 163, 184, .2); white-space: nowrap; }
     .bfm-tmr b { color: #fff; font-weight: 900; }
-    @media (max-aspect-ratio: 1/1) { .bfm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } .bfm { font-size: calc(0.75vh + 0.6vw); } }
+    @media (max-width: 759px) { .bfm:not(.is-full) { height: auto !important; min-height: 0; font-size: 14px; padding: 12px; } .bfm:not(.is-full) .bfm-grid { grid-template-columns: 1fr !important; grid-template-rows: none !important; flex: none; } .bfm:not(.is-full) .bfm-list { flex: none; overflow: visible; } .bfm-tmr2 { flex-direction: column; align-items: flex-start; } .bfm-tk { flex-wrap: wrap; white-space: normal; } .bfm:not(.is-full) .bfm-notice, .bfm:not(.is-full) .bfm-notice * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; } }
+    @media (max-aspect-ratio: 1/1) and (min-width: 760px) { .bfm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } .bfm { font-size: calc(0.75vh + 0.6vw); } }
     .bn-extra-box { margin: 4px 0 10px; padding: 10px; border: 1px dashed #f59e0b; border-radius: 10px; background: rgba(245, 158, 11, .08); display: flex; flex-direction: column; gap: 8px; }
     .bn-extra-title { font-weight: 800; font-size: 13px; color: #b45309; }
     .bn-extra-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -7433,23 +7449,32 @@
           </div>
           <div class="bf-updated" id="bfWUpdated"></div>
         </div>
-        <button type="button" class="bf-meet-btn" id="bfMeetBtn" onclick="openBfMeet()" title="아침 회의용: 전체 화면 한 장으로 보기">⛶ 회의 모드</button>
+        <button type="button" class="bf-meet-btn" id="bfMeetBtn" onclick="openBfMeet()" title="메뉴를 숨기고 TV에 꽉 차게 (Esc로 돌아옴)">⛶ 전체 화면</button>
         <div class="bf-switch" role="tablist">
           <button type="button" id="bfTabToday" class="active" onclick="setBfTab('today')">오늘</button>
           <button type="button" id="bfTabWeek" onclick="setBfTab('week')">주간</button>
         </div>
       </div>
       <div class="bf-pane" id="bfPaneToday">
-      <div class="bf-notice" id="bfNotice"></div>
-      <div class="bf-kpis" id="bfKpis"></div>
-      <div class="bf-alerts" id="bfAlerts"></div>
-      <div class="bf-grid bf-grid5">
-        <section class="bf-card bf-c bf-a-vol" id="bfCardFill"><header class="bf-ch"><span class="bf-no n1">1</span><div class="bf-ct"><h3>오늘 주입 일정</h3><small>전일 추출분 · 용량별 수량 (개)</small></div><div class="bf-cm" id="bfMetaFill"></div></header><div id="bfVolChart"></div></section>
-        <section class="bf-card bf-c bf-a-equip" id="bfCardExtract"><header class="bf-ch"><span class="bf-no n2">2</span><div class="bf-ct"><h3>오늘 추출 일정</h3><small>장비별 원두 투입량 (kg)</small></div><div class="bf-cm" id="bfMetaExtract"></div></header><div id="bfEquipChart"></div></section>
-        <section class="bf-card bf-c bf-a-bottle" id="bfCardBottle"><header class="bf-ch"><span class="bf-no n3">3</span><div class="bf-ct"><h3>보틀 재고</h3><small>오늘 주입 후 남는 양 · 점선은 안전재고</small></div><div class="bf-cm" id="bfMetaBottle"></div></header><div id="bfBottleChart"></div></section>
-        <section class="bf-card bf-c bf-a-cold" id="bfCardCold"><header class="bf-ch"><span class="bf-no n4">4</span><div class="bf-ct"><h3>냉장창고 재고</h3><small>제품 · 용량별 (개)</small></div><div class="bf-cm" id="bfMetaCold"></div></header><div id="bfColdChart"></div></section>
+      <!-- v7.15.2 브리핑 '오늘' = 아침 회의 화면 한 장 (전체 화면 버튼은 메뉴만 숨김) -->
+      <div class="bfm" id="bfMeet">
+        <div class="bfm-head">
+          <div class="bfm-brand"><span class="bfm-logo">B-Works</span><span class="bfm-kind">아침 회의</span></div>
+          <div class="bfm-date" id="bfmDate">-</div>
+          <div class="bfm-tags" id="bfmTags"></div>
+          <div class="bfm-clock"><b id="bfmClock">--:--</b><small id="bfmUpd"></small></div>
+          <button type="button" class="bfm-x" onclick="closeBfMeet()" title="전체 화면 끝내기 (Esc)" aria-label="전체 화면 끝내기">✕</button>
+        </div>
+        <div class="bfm-notice" id="bfmNotice"></div>
+        <div class="bfm-grid">
+          <section class="bfm-col c1" id="bfmFill"></section>
+          <section class="bfm-col c2" id="bfmExtract"></section>
+          <section class="bfm-col c3" id="bfmBottle"></section>
+          <section class="bfm-col c4" id="bfmCold"></section>
+        </div>
+        <div class="bfm-foot" id="bfmFoot"></div>
       </div>
-      </div>
+          </div>
       <div class="bf-pane" id="bfPaneWeek" style="display:none;">
         <div class="bf-kpis" id="bfWKpis"></div>
         <div class="bf-alerts" id="bfWAlerts"></div>
@@ -7463,24 +7488,6 @@
     </div>
   </section>
 
-  <!-- v7.15.0 회의 모드: 아침 조회용 전체 화면 한 장 (스크롤 없음) -->
-  <div class="bfm" id="bfMeet" hidden>
-    <div class="bfm-head">
-      <div class="bfm-brand"><span class="bfm-logo">B-Works</span><span class="bfm-kind">아침 회의</span></div>
-      <div class="bfm-date" id="bfmDate">-</div>
-      <div class="bfm-tags" id="bfmTags"></div>
-      <div class="bfm-clock"><b id="bfmClock">--:--</b><small id="bfmUpd"></small></div>
-      <button type="button" class="bfm-x" onclick="closeBfMeet()" title="회의 모드 끝내기 (Esc)" aria-label="회의 모드 끝내기">✕</button>
-    </div>
-    <div class="bfm-notice" id="bfmNotice"></div>
-    <div class="bfm-grid">
-      <section class="bfm-col c1" id="bfmFill"></section>
-      <section class="bfm-col c2" id="bfmExtract"></section>
-      <section class="bfm-col c3" id="bfmBottle"></section>
-      <section class="bfm-col c4" id="bfmCold"></section>
-    </div>
-    <div class="bfm-foot" id="bfmFoot"></div>
-  </div>
 
   <section class="view-panel" id="view_calendar">
     <div class="cal-wrap">
@@ -18095,7 +18102,7 @@ ${overLabels.join(', ')}
       const cached = loadCache(cacheKey);
       if (cached) renderBriefing(cached, true);
       setSyncStatus('loading', '브리핑 불러오는 중...');
-      const need = [today.slice(0, 7)];
+      const need = Array.from(new Set([today.slice(0, 7), addDaysStr(today, 1).slice(0, 7)]));   // v7.15.2 내일 추출 요약
       const jobs = need.map(ym => apiGet({ action: 'month', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) }).then(r => ({ kind: 'month', ym, r })));
       jobs.push(apiGet({ action: 'filling', date: today }).then(r => ({ kind: 'filling', r })));
       jobs.push(apiGet({ action: 'cold', force: '0' }).then(r => ({ kind: 'cold', r })));
@@ -18346,7 +18353,6 @@ ${overLabels.join(', ')}
 
     function renderBriefing(d, isCached) {
       bfLastData = d; bfLastCached = !!isCached;
-      if (bfMeetOpen) { try { renderBfMeet(d, isCached); } catch (e) { console.error(e); } }
       const today = d.date || getTodayStr();
       const entry = (d.days || {})[today] || null;
       document.getElementById('bfDate').textContent = formatDisplayDate(today);
@@ -18354,71 +18360,7 @@ ${overLabels.join(', ')}
       if (entry && entry.summary) String(entry.summary).split(/[·,]/).map(x => x.trim()).filter(Boolean).forEach(t => tags.push(`<span class="bf-tag">${escapeHtml(t)}</span>`));
       document.getElementById('bfTags').innerHTML = tags.join('');
       document.getElementById('bfUpdated').textContent = (isCached ? '저장된 화면 · ' : '') + '갱신 ' + formatTime12(new Date(d.at || Date.now())) + (d.partial ? ' (일부 불러오기 실패)' : '');
-      const nb = document.getElementById('bfNotice');
-      if (entry && entry.notice) { nb.innerHTML = `<span class="bf-notice-tag">특이사항</span><span>${escapeHtml(entry.notice).replace(/\n/g, '<br>')}</span>`; nb.style.display = ''; }
-      else nb.style.display = 'none';
-
-      // 추출
-      const lines = bfEntryLines(entry);
-      const kgTotal = lines.reduce((a, l) => a + l.kg, 0);
-      const activeEquip = new Set(lines.map(l => l.def.id)).size;
-      const prodCnt = new Set(lines.map(l => l.name)).size;
-      // 주입
-      const f = d.filling || {};
-      const fItems = (f && f.found !== false) ? expandSlotItemsForBoard(f.items || []) : [];
-      const fActive = fItems.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
-      const totals = { '500ml': 0, '1L': 0, '2L': 0, '캔': 0, '기타보틀': 0 };
-      fActive.forEach(it => { const k = getVolKey(it.vol); if (k && k in totals) totals[k] += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0; });
-      const fillTotal = Object.values(totals).reduce((a, b) => a + b, 0);
-      const fillDone = fActive.filter(it => isExpandedItemDone(it, f.fillDoneList || [])).length;
-      const bottles = parseBottleExtras(f.bottles);
-      // 보틀 재고
-      const inv = { bottle: bfBottleSource(d.inv) };
-      const bRows = inv.bottle.map(it => {
-        const vol = bfBottleVolKey(it.name);
-        return { name: it.name || '(이름 없음)', vol, stock: Number(it.stockQty) || 0, safety: Number(it.safetyQty) || 0, use: vol ? (totals[vol] || 0) : 0 };
-      }).sort((a, b) => (['500ml', '1L', '2L', '캔', ''].indexOf(a.vol) - ['500ml', '1L', '2L', '캔', ''].indexOf(b.vol)));
-      const bShort = bRows.filter(r => r.stock - r.use < 0);
-      const bLow = bRows.filter(r => r.stock - r.use >= 0 && r.safety > 0 && r.stock - r.use < r.safety);
-      // 냉장
-      const c = d.cold || {};
-      const lots = buildUnifiedLots(c.stock || []);
-      const stockTotal = lots.reduce((a, l) => a + l.totalQty, 0);
-      const canTotal = lots.filter(l => getVolKey(l.vol) === '캔').reduce((a, l) => a + l.totalQty, 0);
-      const expired = lots.filter(l => l.expStatus === 'expired' && l.totalQty > 0);
-      const near = lots.filter(l => (l.expStatus === 'danger' || l.expStatus === 'warn') && l.totalQty > 0);
-
-      const kpi = [
-        { n: 1, go: 'bfCardFill', k: '오늘 주입', v: fillTotal ? `${fillTotal.toLocaleString()}<small>개</small>` : '-', s: fActive.length ? `전일 추출분 ${fActive.length}건 · 완료 ${fillDone}/${fActive.length}` : '주입할 전일 추출분 없음', cls: 'orange' },
-        { n: 2, go: 'bfCardExtract', k: '오늘 추출 원두', v: kgTotal ? `${(Math.round(kgTotal * 10) / 10).toLocaleString()}<small>kg</small>` : '-', s: lines.length ? `제품 ${prodCnt}종 · 장비 ${activeEquip}/${EQUIP_DEFS.length}대 가동` : '오늘 추출 일정 없음', cls: 'blue' },
-        { n: 3, go: 'bfCardBottle', k: '보틀 재고', v: !bRows.length ? '-' : (bShort.length ? `부족 <small>${bShort.length}종</small>` : (bLow.length ? `발주 <small>${bLow.length}종</small>` : '충분')), s: !bRows.length ? '재고관리 보틀 미등록' : (bShort.length ? bShort.map(r => r.name).join(' · ') : (bLow.length ? bLow.map(r => r.name).join(' · ') + ' 안전재고 미만' : '오늘 주입 후에도 안전재고 이상')), cls: bShort.length ? 'red' : (bLow.length ? 'amber' : 'green') },
-        { n: 4, go: 'bfCardCold', k: '냉장 재고', v: `${stockTotal.toLocaleString()}<small>개</small>`, s: `보틀 ${(stockTotal - canTotal).toLocaleString()} · 캔 ${canTotal.toLocaleString()}${expired.length ? ` · 기한 지남 ${expired.length}` : ''}`, cls: expired.length ? 'red' : (near.length ? 'amber' : 'slate') }
-      ];
-      document.getElementById('bfKpis').innerHTML = kpi.map(x => `<button type="button" class="bf-kpi ${x.cls}" data-go="${x.go}"><div class="bf-kpi-k"><span class="bf-no n${x.n}">${x.n}</span>${x.k}</div><div class="bf-kpi-v">${x.v}</div><div class="bf-kpi-s">${escapeHtml(x.s)}</div></button>`).join('');
-      document.querySelectorAll('#bfKpis .bf-kpi').forEach(b => b.onclick = () => { const el = document.getElementById(b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-      const meta = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-      const pill = (cls, t) => `<span class="bf-pill ${cls}">${t}</span>`;
-      meta('bfMetaFill', fillTotal ? `<b>${fillTotal.toLocaleString()}</b>개 · 완료 ${fillDone}/${fActive.length}` : '');
-      meta('bfMetaExtract', kgTotal ? `<b>${(Math.round(kgTotal * 10) / 10).toLocaleString()}</b>kg · ${activeEquip}대` : '');
-      meta('bfMetaBottle', !bRows.length ? '' : (bShort.length ? pill('bad', `부족 ${bShort.length}종`) : (bLow.length ? pill('warn', `발주 ${bLow.length}종`) : pill('ok', '충분'))));
-      meta('bfMetaCold', `<b>${stockTotal.toLocaleString()}</b>개` + (expired.length ? ' ' + pill('bad', `기한 지남 ${expired.length}`) : (near.length ? ' ' + pill('warn', `임박 ${near.length}`) : '')));
-
-      const alerts = [];
-      [['500ml', bottles.b500], ['1L', bottles.b1000], ['2L', bottles.b2000]].forEach(([k, ins]) => {
-        if (ins > 0 && ins < totals[k]) alerts.push({ lv: 'danger', t: `보틀 ${k} 투입 지시 부족 −${(totals[k] - ins).toLocaleString()} (주입 ${totals[k].toLocaleString()} · 지시 ${ins.toLocaleString()})` });
-      });
-      bShort.forEach(r => alerts.push({ lv: 'danger', t: `${r.name} 재고 부족 −${(r.use - r.stock).toLocaleString()}` }));
-      if (expired.length) alerts.push({ lv: 'danger', t: `소비기한 지난 LOT ${expired.length}건 (${expired.slice(0, 2).map(l => `${stripVolSuffixFromProduct(l.product)} ${l.vol}`).join(', ')})` });
-      if (near.length) alerts.push({ lv: 'warn', t: `소비기한 임박 LOT ${near.length}건 (${near.slice(0, 2).map(l => `${stripVolSuffixFromProduct(l.product)} ${l.vol} D-${l.dDay}`).join(', ')})` });
-      const ab = document.getElementById('bfAlerts');
-      ab.innerHTML = alerts.map(a => `<span class="bf-chip ${a.lv}">${escapeHtml(a.t)}</span>`).join('');
-      ab.style.display = alerts.length ? '' : 'none';
-
-      const eqEl = document.getElementById('bfEquipChart');
-      eqEl.innerHTML = bfSvgEquip(lines, eqEl.clientWidth);
-      document.getElementById('bfVolChart').innerHTML = bfSvgVolDonut(totals, bottles) + bfFillProducts(fActive, f.fillDoneList || []);
-      document.getElementById('bfBottleChart').innerHTML = bfSvgBottleGauge(bRows);
-      document.getElementById('bfColdChart').innerHTML = bfSvgColdStack(lots);
+      renderBfMeet(d, isCached);
       if (!isCached) setSyncStatus('ok', `브리핑 갱신 ${formatTime12(new Date())}`);
     }
     document.getElementById('calModalBackdrop').addEventListener('input', e => { if (e.target && e.target.classList) e.target.classList.remove('cal-missing'); });
@@ -18433,7 +18375,7 @@ ${overLabels.join(', ')}
       const el = document.getElementById('bfMeet');
       if (!el) return;
       bfMeetOpen = true;
-      el.hidden = false;
+      el.classList.add('is-full');
       document.body.classList.add('bfm-on');
       try {
         const de = document.documentElement;
@@ -18446,12 +18388,14 @@ ${overLabels.join(', ')}
       if (bfTab !== 'today') setBfTab('today');
       else if (bfLastData && bfLastData.date === getTodayStr()) renderBfMeet(bfLastData, bfLastCached);
       else fetchBriefing();
+      requestAnimationFrame(bfMeetFit);
     }
     function closeBfMeet() {
       const el = document.getElementById('bfMeet');
       bfMeetOpen = false;
-      if (el) el.hidden = true;
+      if (el) el.classList.remove('is-full');
       document.body.classList.remove('bfm-on');
+      requestAnimationFrame(bfMeetFit);
       clearInterval(bfMeetClockT);
       if (bfMeetFs && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
       bfMeetFs = false;
@@ -18465,33 +18409,37 @@ ${overLabels.join(', ')}
     }
     document.addEventListener('keydown', e => { if (bfMeetOpen && e.key === 'Escape') { e.preventDefault(); closeBfMeet(); } });
     document.addEventListener('fullscreenchange', () => { if (bfMeetOpen && bfMeetFs && !document.fullscreenElement) { bfMeetFs = false; closeBfMeet(); } });
-    window.addEventListener('resize', () => { if (bfMeetOpen) bfMeetFit(); });
+    window.addEventListener('resize', () => { if (activeMode === 'briefing') bfMeetFit(); });
 
-    /* 목록이 칸을 넘으면 아래부터 숨기고 '외 N개' (아래 '챙길 것' 줄은 '+N건') */
+    /* v7.15.2 목록은 모두 보여 줌: 칸에 넘치면 그 칸 글씨를 조금씩 줄여 맞추고(최소 72%),
+       그래도 넘치면 판 전체를 아래로 늘림(숨기지 않음). 화면 안에서는 남은 화면 높이에 맞춤 */
     function bfMeetFit() {
-      const ab = document.querySelector('#bfMeet .bfm-alerts');
-      if (ab) {
-        const o = ab.querySelector('.bfm-chip.more'); if (o) o.remove();
-        const chips = Array.from(ab.querySelectorAll('.bfm-chip'));
-        chips.forEach(c => { c.hidden = false; });
-        let hid = 0, more = null;
-        while (ab.scrollWidth > ab.clientWidth + 1 && hid < chips.length - 1) {
-          chips[chips.length - 1 - hid].hidden = true; hid++;
-          if (!more) { more = document.createElement('span'); more.className = 'bfm-chip more'; ab.appendChild(more); }
-          more.textContent = `+${hid}건`;
-        }
+      const el = document.getElementById('bfMeet');
+      if (!el || !el.offsetParent && !el.classList.contains('is-full')) return;
+      el.classList.remove('grow');
+      if (window.innerWidth < 760 && !el.classList.contains('is-full')) {   // 휴대폰: 한 줄로 쌓고 모두 펼침
+        el.style.height = '';
+        el.querySelectorAll('.bfm-list').forEach(ul => { ul.style.fontSize = ''; ul.classList.remove('two'); });
+        return;
       }
-      document.querySelectorAll('#bfMeet .bfm-list').forEach(ul => {
-        const old = ul.querySelector('.bfm-more'); if (old) old.remove();
-        const items = Array.from(ul.children);
-        items.forEach(li => { li.hidden = false; });
-        let hid = 0, more = null;
-        while (ul.scrollHeight > ul.clientHeight + 1 && hid < items.length) {
-          items[items.length - 1 - hid].hidden = true; hid++;
-          if (!more) { more = document.createElement('li'); more.className = 'bfm-more'; ul.appendChild(more); }
-          more.textContent = `외 ${hid}개 더 있음`;
+      if (el.classList.contains('is-full')) el.style.height = '';
+      else {
+        const top = el.getBoundingClientRect().top + (window.scrollY || 0);
+        el.style.height = Math.max(560, Math.floor(window.innerHeight - top - 14)) + 'px';
+      }
+      let over = false;
+      const fits = ul => ul.scrollHeight <= ul.clientHeight + 1;
+      const shrink = (ul, min, start) => { let sc = start || 1; ul.style.fontSize = start ? start + 'em' : ''; while (!fits(ul) && sc > min) { sc = Math.round((sc - 0.04) * 100) / 100; ul.style.fontSize = sc + 'em'; } };
+      el.querySelectorAll('.bfm-list').forEach(ul => {
+        ul.classList.remove('two');
+        shrink(ul, 0.84);                                  // 1) 글씨 조금 줄이기
+        if (!fits(ul) && ul.children.length > 5) {         // 2) 두 줄로 나눠 놓기
+          ul.classList.add('two');
+          shrink(ul, 0.68, 0.8);                           //    두 줄일 땐 글씨를 작게 시작해 이름이 잘리지 않게
         }
+        if (!fits(ul)) over = true;                        // 3) 그래도 넘치면 판을 아래로 늘림
       });
+      if (over) { el.classList.add('grow'); if (!el.classList.contains('is-full')) el.style.height = ''; }
     }
 
     function renderBfMeet(d, isCached) {
@@ -18581,24 +18529,16 @@ ${overLabels.join(', ')}
       set('bfmCold', head(4, '냉장 재고', num(stockTotal), '개', `보틀 ${num(stockTotal - canTotal)} · 캔 ${num(canTotal)}${expired.length ? ` · <span class="t-bad">기한 지남 ${expired.length}</span>` : ''}${near.length ? ` · <span class="t-warn">임박 ${near.length}</span>` : ''}`)
         + (cRows.length ? `<ul class="bfm-list">${cRows.map(r => `<li class="bfm-row bar"><span class="bfm-nm"><b>${escapeHtml(r.name)}</b><span class="bfm-bar stack">${vOrder.filter(k => r.v[k]).map(k => `<i style="width:${(r.v[k] / cMax * 100).toFixed(1)}%;background:${BF_VOL_COLOR[k]}" title="${k} ${num(r.v[k])}"></i>`).join('')}</span></span><span class="bfm-val">${num(r.total)}<small>개</small></span>${r.exp ? `<span class="bfm-st bad">기한 ${r.exp}</span>` : (r.near ? `<span class="bfm-st warn">임박 ${r.near}</span>` : '')}</li>`).join('')}</ul>` : empty('냉장창고 재고가 없습니다')));
 
-      /* 아래 줄: 챙길 것 + 내일 */
-      const bottles = parseBottleExtras(f.bottles);
-      const al = [];
-      [['500ml', bottles.b500], ['1L', bottles.b1000], ['2L', bottles.b2000]].forEach(([k, ins]) => { if (ins > 0 && ins < totals[k]) al.push({ lv: 'bad', t: `보틀 ${k} 투입 지시 ${num(totals[k] - ins)}개 모자람` }); });
-      bShort.forEach(r => al.push({ lv: 'bad', t: `${r.name} ${num(r.use - r.stock)}개 부족` }));
-      bLow.forEach(r => al.push({ lv: 'warn', t: `${r.name} 발주 필요` }));
-      const beans = (d.inv && d.inv.bean && Array.isArray(d.inv.bean.products)) ? d.inv.bean.products : [];
-      /* 원두는 한 칸으로 묶음 (종류가 많으면 아래 줄이 넘침) */
-      const bNeed = beans.filter(p => { const l = computeLedgerBeanStatus(p).label; return l === '원두부족' || l === '입고대기'; });
-      if (bNeed.length) al.push({ lv: 'bad', t: `원두 부족 · 입고 대기 ${bNeed.length}종: ${bNeed.slice(0, 2).map(p => p.product).join(', ')}${bNeed.length > 2 ? ` 외 ${bNeed.length - 2}` : ''}` });
-      if (expired.length) al.push({ lv: 'bad', t: `소비기한 지난 LOT ${expired.length}건` });
-      if (near.length) al.push({ lv: 'warn', t: `소비기한 임박 LOT ${near.length}건 (${near.slice(0, 2).map(l => `${stripVolSuffixFromProduct(l.product)} D-${l.dDay}`).join(', ')})` });
+      /* 아래 줄: 내일 추출 요약 (v7.15.2 챙길 것은 뺌 → 칸마다 상태로) */
       const tm = addDaysStr(today, 1);
-      const tl = bfEntryLines((d.days || {})[tm] || null);
+      const tEntry = (d.days || {})[tm] || null;
+      const tl = bfEntryLines(tEntry);
       const tKg = tl.reduce((a, l) => a + l.kg, 0);
-      const tQty = lines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
-      const tomorrow = `<div class="bfm-tmr"><span class="bfm-fk">내일 ${md(tm)}</span><span>주입 <b>${tQty ? num(tQty) + '개' : '-'}</b></span><span>추출 <b>${tl.length ? `${new Set(tl.map(l => l.name)).size}종 · ${kgS(tKg)}kg` : (((d.days || {})[tm]) ? '없음' : '미정')}</b></span></div>`;
-      set('bfmFoot', `<div class="bfm-alerts"><span class="bfm-fk">챙길 것</span>${al.length ? al.map(a => `<span class="bfm-chip ${a.lv}">${escapeHtml(a.t)}</span>`).join('') : '<span class="bfm-chip ok">특별히 챙길 것 없음</span>'}</div>${tomorrow}`);
+      const byT = {};
+      tl.forEach(l => { const r = byT[l.name] = byT[l.name] || { name: l.name, kg: 0, eq: [], g: l.def.group }; r.kg += l.kg; r.eq.push(l.label); });
+      const tRows = Object.values(byT).sort((a, b) => b.kg - a.kg);
+      set('bfmFoot', `<div class="bfm-tmr2"><div class="bfm-tk"><span class="bfm-fk">내일 추출</span><b>${md(tm)}</b><span class="bfm-tsum">${tl.length ? `제품 <b>${tRows.length}</b>종 · 원두 <b>${kgS(tKg)}</b>kg · 장비 <b>${new Set(tl.map(l => l.def.id)).size}</b>대` : (tEntry ? '추출 일정 없음' : '아직 스케줄 없음')}</span></div>`
+        + (tRows.length ? `<div class="bfm-tchips">${tRows.map(r => `<span class="bfm-tchip" style="--c:${BF_GRP_COLOR[r.g] || '#3b82f6'}"><b>${escapeHtml(r.name)}</b> ${r.kg ? kgS(r.kg) + 'kg' : ''}<small>${escapeHtml(r.eq.join('·'))}</small></span>`).join('')}</div>` : '') + `</div>`);
       requestAnimationFrame(bfMeetFit);
     }
 

@@ -18,31 +18,24 @@ async function open(page, app, tab) {
   await page.waitForTimeout(800);
 }
 
-test('오늘 브리핑: 제목·특이사항·추출 원두 합계·주입 합계·보틀 부족·냉장 원형 그래프', async ({ page, app }) => {
+test('오늘 브리핑 = 회의 화면 한 장: 특이사항·주입·추출·보틀·냉장·내일 추출 (v7.15.2)', async ({ page, app }) => {
   seed(app.gas);
   await open(page, app, 'today');
   await expect(page.locator('#bfH1')).toHaveText('오늘 생산일정 및 관리 브리핑');
-  expect(await page.evaluate(() => document.body.classList.contains('theme-light') === (cfg.theme === 'light'))).toBe(true);   // 앱 테마를 따름
-  await expect(page.locator('#bfNotice')).toContainText('오후 2시 설비 점검');
-  const k = page.locator('#bfKpis .bf-kpi');
-  await expect(k).toHaveCount(4);                        // 1 주입 · 2 추출 · 3 보틀 · 4 냉장
-  await expect(k.nth(0)).toContainText('596');           // 주입 480 + 20 + 16 + 80
-  await expect(k.nth(1)).toContainText('94');            // 추출 60 + 10 + 4 + 20 kg
-  await expect(k.nth(2)).toContainText('부족');           // 500ml 보틀 300 < 사용 480
-  await expect(k.nth(3)).toContainText('냉장 재고');
-  await expect(page.locator('#bfBeanChart')).toHaveCount(0);   // 원두 재고 카드는 없음
-  await expect(page.locator('#bfVolChart svg.bf-pie')).toHaveCount(1);       // 주입 도넛
-  await expect(page.locator('#bfVolChart .bf-pie-legend')).toContainText('부족 −30');   // 500ml 주입 480 > 지시 450
-  const fl = page.locator('#bfVolChart .bf-fill-list li');                  // 주입 제품명 목록
-  await expect(fl.first()).toContainText('빈브 블랙');
-  await expect(fl.first()).toContainText('480');
-  await expect(page.locator('#bfVolChart .bf-fill-list')).toContainText('하우스 블렌드');
-  await expect(page.locator('#bfVolChart .bf-fill-list')).toContainText('디카페인');
-  await expect(page.locator('#bfBottleChart .bf-gauge')).toHaveCount(2);     // 보틀 게이지
-  await expect(page.locator('#bfAlerts')).toContainText('500ml 보틀 재고 부족 −180');
-  await expect(page.locator('#bfColdChart svg')).toContainText('하우스 블렌드');   // 냉장 누적 막대
-  await expect(page.locator('#bfColdChart svg')).toContainText('디카페인');
-  await expect(page.locator('#bfEquipChart')).toContainText('하우스 블렌드');
+  const m = page.locator('#bfPaneToday #bfMeet');
+  await expect(m).toBeVisible();                                     // 버튼 없이 바로 보임
+  await expect(page.locator('#bfmNotice')).toContainText('오후 2시 설비 점검');
+  await expect(page.locator('#bfmFill .bfm-big')).toContainText('596');      // 주입 480 + 20 + 16 + 80
+  await expect(page.locator('#bfmFill')).toContainText('빈브 블랙');
+  await expect(page.locator('#bfmExtract .bfm-big')).toContainText('94');    // 60 + 10 + 4 + 20 kg
+  await expect(page.locator('#bfmBottle')).toContainText('부족');
+  await expect(page.locator('#bfmCold')).toContainText('하우스 블렌드');
+  await expect(page.locator('#bfmFoot')).toContainText('내일 추출');        // 아래 줄 = 내일 추출 요약
+  await expect(page.locator('#bfmFoot')).not.toContainText('챙길 것');
+  await expect(page.locator('#bfmFoot .bfm-tchip').first()).toContainText('빈브 블랙');
+  await expect(page.locator('#bfmFoot')).toContainText('원두 94kg');
+  for (const id of ['bfKpis', 'bfAlerts', 'bfVolChart', 'bfBottleChart', 'bfColdChart', 'bfEquipChart']) await expect(page.locator('#' + id)).toHaveCount(0);   // 예전 카드는 없음
+  await expect(page.locator('#bfMeetBtn')).toContainText('전체 화면');
   expect(await page.evaluate(() => document.querySelector('#view_briefing').scrollWidth <= document.querySelector('#view_briefing').clientWidth + 2)).toBe(true);
 });
 
@@ -78,7 +71,7 @@ test('오늘/주간 전환은 기억되고, 브리핑도 다크 설정을 따른
   await expect(page.locator('body')).toHaveClass(/theme-light/);
 });
 
-test('v7.15.0 회의 모드: 한 화면(스크롤 없음)에 주입 · 추출 · 보틀 · 냉장 + 챙길 것 · 내일, 길면 \'외 N개\', Esc로 닫힘', async ({ page, app }) => {
+test('v7.15.2 전체 화면: 한 화면(스크롤 없음)에 주입 · 추출 · 보틀 · 냉장 + 내일 추출, 길어도 모두 표시, Esc로 돌아옴', async ({ page, app }) => {
   const g = app.gas, t = todayStr(0);
   const IDS = ['large1', 'large2', 'large3', 'large4', 'large5_1', 'large5_2', 'large5_3', 'large6_1', 'large6_2', 'large6_3', 'giga1', 'giga2', 'giga3'];
   g.post({ action: 'saveDaySchedule', payload: { date: t, summary: '대량 납품', slots: Object.fromEntries(IDS.map((id, i) => [id, { bean: `제품${i + 1} ${10 + i}kg`, vol: '1L', qty: '100' }])), notice: '오후 2시 설비 점검' } });
@@ -92,16 +85,20 @@ test('v7.15.0 회의 모드: 한 화면(스크롤 없음)에 주입 · 추출 ·
     await expect(m).toBeVisible();
     await expect(page.locator('#bfmNotice')).toContainText('오후 2시 설비 점검');
     await expect(page.locator('#bfmExtract .bfm-big')).toContainText('208');           // 10+11+…+22
-    await expect(page.locator('#bfmExtract .bfm-more')).toContainText(/외 \d+개/);       // 13대는 한 칸에 다 안 들어감
+    await expect(page.locator('#bfmExtract .bfm-row')).toHaveCount(13);                 // v7.15.2 길어도 모두 표시
+    await expect(page.locator('#bfmExtract .bfm-more')).toHaveCount(0);
+    for (let i = 0; i < 13; i++) await expect(page.locator('#bfmExtract .bfm-row').nth(i)).toBeInViewport();
     await expect(page.locator('#bfmFill .bfm-row').first()).toBeVisible();
-    await expect(page.locator('#bfmFoot')).toContainText('챙길 것');
-    await expect(page.locator('#bfmFoot')).toContainText('내일');
+    await expect(page.locator('#bfmFoot')).not.toContainText('챙길 것');
+    await expect(page.locator('#bfmFoot')).toContainText('내일 추출');
     const box = await page.evaluate(() => { const el = document.getElementById('bfMeet'); return { sh: el.scrollHeight, h: innerHeight, sw: el.scrollWidth, w: innerWidth, lists: [...el.querySelectorAll('.bfm-list')].every(u => u.scrollHeight <= u.clientHeight + 1) }; });
     expect(box.sh).toBeLessThanOrEqual(box.h);
     expect(box.sw).toBeLessThanOrEqual(box.w);
     expect(box.lists).toBe(true);
+    await expect(m).toHaveClass(/is-full/);
     await page.keyboard.press('Escape');
-    await expect(m).toBeHidden();
+    await expect(m).not.toHaveClass(/is-full/);
+    await expect(m).toBeVisible();                                                    // 브리핑 화면 안으로 돌아옴
   }
   expect(app.errors).toEqual([]);
 });
