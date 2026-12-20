@@ -6801,6 +6801,7 @@
     .qc-pc-sec { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; padding: 2px 2px 0; }
     .qc-pc-sec b { font-size: 14px; font-weight: 900; }
     .qc-pc-sec span { font-size: 12.5px; font-weight: 700; opacity: .75; }
+    .qc-pc-sec .qc-pc-sec-src { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: rgba(14,165,233,.12); color: #0369a1; }
     .qc-pc-tags { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
     .qc-pc-today { font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
     .qc-pc-today.todo { background: rgba(245, 158, 11, .18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, .5); }
@@ -7887,15 +7888,15 @@
         <!-- 1) 당일 추출 스케줄 원터치 불러오기 -->
         <div class="qc-panel sched-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">⚡ 추출 스케줄 원터치 불러오기 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(칩 터치 시 제품·장비·제조일 자동 입력)</span></div>
+            <div class="qc-panel-title">⚡ 주입 스케줄 원터치 불러오기 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(주입일 기준 · 전날 추출분 · 칩 터치 시 제품·장비·제조일 자동 입력)</span></div>
             <div class="qc-head-right">
-              <input type="date" id="qc_schedDate" class="qc-input" style="width:auto;min-height:34px;padding:4px 9px;font-size:13px;" onchange="onQcSchedDateChange()" title="불러올 추출 스케줄 날짜">
-              <button type="button" class="btn" style="min-height:34px;padding:5px 10px;font-size:12.5px;" onclick="setQcSchedToday()">오늘 스케줄</button>
-              <button type="button" class="btn" style="min-height:34px;padding:5px 10px;font-size:12.5px;" onclick="setQcSchedYesterday()">전일 스케줄</button>
+              <input type="date" id="qc_schedDate" class="qc-input" style="width:auto;min-height:34px;padding:4px 9px;font-size:13px;" onchange="onQcSchedDateChange()" title="주입일 (전날 추출한 제품을 불러옵니다)">
+              <button type="button" class="btn" style="min-height:34px;padding:5px 10px;font-size:12.5px;" onclick="setQcSchedToday()">오늘 주입</button>
+              <button type="button" class="btn" style="min-height:34px;padding:5px 10px;font-size:12.5px;" onclick="setQcSchedYesterday()">전일 주입</button>
             </div>
           </div>
           <div class="qc-sched-chips" id="qcSchedChips">
-            <div class="qc-sched-empty">추출 스케줄을 불러오는 중...</div>
+            <div class="qc-sched-empty">주입 스케줄을 불러오는 중...</div>
           </div>
         </div>
 
@@ -11607,7 +11608,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.17.0';
+    const APP_VERSION = 'v7.17.1';
 
     function loadConfig() {
       let saved = {};
@@ -20073,7 +20074,10 @@ ${overLabels.join(', ')}
     let qualityData = null;
     let qcSubTab = 'conc'; // 'conc' | 'hygiene'
     let qcFetchSeq = 0;
-    let qcSchedDateStr = '';
+    let qcSchedDateStr = '';   // v7.17.1 주입일(품질 '오늘 생산'은 주입 기준)
+    /* v7.17.1 주입 화면과 같은 규칙: 주입일의 제품 = 전날 추출 스케줄. 서버에는 추출일로 물어봄 */
+    function qcExtractDateStr(fillDate) { return addDaysStr(fillDate || qcSchedDateStr || getTodayStr(), -1); }
+    function qcMdStr(d) { return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; }
     let qcEditingId = '';
     let qcSelectedSourceKey = '';
     let qcLastCalcSource = 'tds'; // 'tds' | 'brix'
@@ -20169,10 +20173,9 @@ ${overLabels.join(', ')}
       if (!tCards.length) { box.innerHTML = cards.map(c => c.html).join(''); return; }   // 스케줄 없는 날은 전체
       const others = cards.filter(c => !c.today);
       if (others.some(c => c.sel)) qcProdMoreOpen = true;   // 접힌 쪽 카드를 골라 걸러 보는 중이면 펼친 채로
-      const md = `${Number(sd.slice(5, 7))}/${Number(sd.slice(8))}`;
-      const head = sd === getTodayStr() ? '오늘 생산' : `${md} 생산`;
+      const head = sd === getTodayStr() ? '오늘 주입' : `${qcMdStr(sd)} 주입`;
       const done = tCards.filter(c => c.measured).length;
-      box.innerHTML = `<div class="qc-pc-sec"><b>${head}</b><span>${tCards.length}개 · 측정 ${done}/${tCards.length}</span></div>`
+      box.innerHTML = `<div class="qc-pc-sec"><b>${head}</b><small class="qc-pc-sec-src">${qcMdStr(qcExtractDateStr(sd))} 추출분</small><span>${tCards.length}개 · 측정 ${done}/${tCards.length}</span></div>`
         + tCards.map(c => c.html).join('')
         + (others.length ? `<details class="qc-pc-more"${qcProdMoreOpen ? ' open' : ''} ontoggle="qcProdMoreOpen=this.open"><summary>다른 제품 ${others.length}개 ${qcProdMoreOpen ? '접기' : '보기'}</summary><div class="qc-prod-cards">${others.map(c => c.html).join('')}</div></details>` : '');
       const det = box.querySelector('.qc-pc-more');
@@ -20252,9 +20255,9 @@ ${overLabels.join(', ')}
       if (!insp) { const el = document.getElementById('hygTodayInspector'); el.focus(); showToast('점검자 이름을 먼저 입력하세요.'); return; }
       setSyncStatus('loading', '위생점검 저장 중...');
       try {
-        const res = await apiPost({ action: 'saveHygiene', scheduleDate: qcSchedDateStr || getTodayStr(), payload: { id: '', checkDate: getTodayStr(), category: p.category, area: p.area, item: p.item, result: '적합', inspector: insp, memo: p.memo || '' } });
+        const res = await apiPost({ action: 'saveHygiene', scheduleDate: qcExtractDateStr(), payload: { id: '', checkDate: getTodayStr(), category: p.category, area: p.area, item: p.item, result: '적합', inspector: insp, memo: p.memo || '' } });
         if (!res || !res.ok) throw new Error((res && res.error) || '저장 실패');
-        if (res.state) { saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state); renderQuality(res.state, false); } else await fetchQuality(true);
+        if (res.state) { saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state); renderQuality(res.state, false); } else await fetchQuality(true);
         showToast(`${p.category} 적합 기록됨`);
       } catch (err) { showToast('저장 실패: ' + err.message); setSyncStatus('error', '저장 오류'); }
     }
@@ -20423,7 +20426,7 @@ ${overLabels.join(', ')}
       document.getElementById('qcEditBanner').classList.remove('show');
       document.getElementById('qcSaveBtn').textContent = '💾 농도 · pH 기록 저장';
 
-      document.getElementById('qc_mfgDate').value = item.date || qcSchedDateStr || getTodayStr();
+      document.getElementById('qc_mfgDate').value = qcSchedDateStr || getTodayStr();   // v7.17.1 제조일 = 주입일
       setQcProductValue(item.rawProduct || '');
       const eqSel = document.getElementById('qc_equip');
       if (eqSel) {
@@ -20527,10 +20530,10 @@ ${overLabels.join(', ')}
       initQualityControls();
       const seq = ++qcFetchSeq;
       const targetDate = qcSchedDateStr || getTodayStr();
-      const cacheKey = 'quality_v2_' + targetDate;
+      const cacheKey = 'quality_v3_' + targetDate;
       setSyncStatus('loading', '품질 데이터 동기화 중...');
       try {
-        const data = await apiGet({ action: 'quality', date: targetDate, force: force ? '1' : '0' });
+        const data = await apiGet({ action: 'quality', date: qcExtractDateStr(), force: force ? '1' : '0' });
         if (seq !== qcFetchSeq) return;
         if (!data || !data.ok) throw new Error((data && data.error) || '품질 API 응답 오류 (서버 Code.gs v4.8 배포 확인)');
         saveCache(cacheKey, data);
@@ -20568,7 +20571,7 @@ ${overLabels.join(', ')}
       try {
         const res = await apiPost({
           action: 'saveQuality',
-          scheduleDate: qcSchedDateStr || getTodayStr(),
+          scheduleDate: qcExtractDateStr(),
           payload: {
             id: qcEditingId || '',
             mfgDate, product, equip,
@@ -20585,7 +20588,7 @@ ${overLabels.join(', ')}
         const wasEdit = Boolean(qcEditingId);
         resetQcForm();
         if (res.state) {
-          saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state);
+          saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state);
           renderQuality(res.state, false);
         } else {
           await fetchQuality(true);
@@ -20608,12 +20611,12 @@ ${overLabels.join(', ')}
         const res = await apiPost({
           action: 'deleteQuality',
           id: id,
-          scheduleDate: qcSchedDateStr || getTodayStr()
+          scheduleDate: qcExtractDateStr()
         });
         if (!res || !res.ok) throw new Error((res && res.error) || '삭제 실패');
         if (qcEditingId === id) resetQcForm();
         if (res.state) {
-          saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state);
+          saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state);
           renderQuality(res.state, false);
         } else {
           await fetchQuality(true);
@@ -20630,7 +20633,8 @@ ${overLabels.join(', ')}
       if (!box) return;
       const list = (qualityData && Array.isArray(qualityData.todaySchedule)) ? qualityData.todaySchedule : [];
       if (list.length === 0) {
-        box.innerHTML = `<div class="qc-sched-empty">${escapeHtml(qcSchedDateStr || getTodayStr())}에 등록된 추출 스케줄이 없습니다.</div>`;
+        const fd = qcSchedDateStr || getTodayStr();
+        box.innerHTML = `<div class="qc-sched-empty">${qcMdStr(fd)} 주입할 제품이 없습니다. (전날 ${qcMdStr(qcExtractDateStr(fd))} 추출 스케줄 없음)</div>`;
         return;
       }
       const recBySource = {};
@@ -20906,14 +20910,14 @@ ${overLabels.join(', ')}
       try {
         const res = await apiPost({
           action: 'saveHygiene',
-          scheduleDate: qcSchedDateStr || getTodayStr(),
+          scheduleDate: qcExtractDateStr(),
           payload: { id: hygEditingId || '', checkDate, category, area, item, result, inspector, memo }
         });
         if (!res || !res.ok) throw new Error((res && res.error) || '저장 실패');
         const wasEdit = Boolean(hygEditingId);
         resetHygieneForm();
         if (res.state) {
-          saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state);
+          saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state);
           renderQuality(res.state, false);
         } else {
           await fetchQuality(true);
@@ -20939,7 +20943,7 @@ ${overLabels.join(', ')}
       try {
         const res = await apiPost({
           action: 'saveHygieneBatch',
-          scheduleDate: qcSchedDateStr || getTodayStr(),
+          scheduleDate: qcExtractDateStr(),
           payload: {
             checkDate,
             inspector,
@@ -20948,7 +20952,7 @@ ${overLabels.join(', ')}
         });
         if (!res || !res.ok) throw new Error((res && res.error) || '일괄 등록 실패');
         if (res.state) {
-          saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state);
+          saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state);
           renderQuality(res.state, false);
         } else {
           await fetchQuality(true);
@@ -20968,12 +20972,12 @@ ${overLabels.join(', ')}
         const res = await apiPost({
           action: 'deleteHygiene',
           id: id,
-          scheduleDate: qcSchedDateStr || getTodayStr()
+          scheduleDate: qcExtractDateStr()
         });
         if (!res || !res.ok) throw new Error((res && res.error) || '삭제 실패');
         if (hygEditingId === id) resetHygieneForm();
         if (res.state) {
-          saveCache('quality_v2_' + (qcSchedDateStr || getTodayStr()), res.state);
+          saveCache('quality_v3_' + (qcSchedDateStr || getTodayStr()), res.state);
           renderQuality(res.state, false);
         } else {
           await fetchQuality(true);
