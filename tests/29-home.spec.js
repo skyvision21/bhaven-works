@@ -62,3 +62,19 @@ test('모든 기기(현장 고정 기기 포함)는 홈부터, 새로고침하�
   await dev.locator('#lockHomeBtn').click();                           // 홈 버튼으로 돌아옴
   await expect(dev.locator('#view_home')).toBeVisible();
 });
+
+test('홈: 컬러 네모 타일 — 화면마다 다른 아이콘 · 색, 타일 안에 영문 제목 · 이름 (v7.16.5)', async ({ page, app }) => {
+  await app.open({ mode: 'home' });
+  const tiles = page.locator('.hm-tile');
+  await expect(tiles).toHaveCount(8);
+  expect(await page.locator('.hm-tile .hm-eb').allTextContents()).toEqual(['SCHEDULE', 'EXTRACT', 'FILLING', 'WAREHOUSE', 'COLD', 'BRIEFING', 'QUALITY', 'INVENTORY']);
+  const info = await tiles.evaluateAll(bs => bs.map(b => ({ c: b.style.getPropertyValue('--c'), ico: b.querySelector('.hm-ico svg').innerHTML, w: b.offsetWidth, h: b.offsetHeight })));
+  expect(new Set(info.map(x => x.c)).size).toBe(8);      // 색 겹침 없음 (예전엔 스케줄 · 품질 보라 겹침)
+  expect(new Set(info.map(x => x.ico)).size).toBe(8);    // 그림 겹침 없음 (예전엔 주입 · 품질 플라스크 겹침)
+  info.forEach(x => expect(Math.abs(x.w - x.h)).toBeLessThanOrEqual(1));   // 네모 타일
+  for (const vp of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    const over = await page.locator('.hm-tile .hm-label').evaluateAll(ls => ls.filter(l => l.scrollWidth > l.parentElement.clientWidth - 8).length);
+    expect(over, `${vp.width}px 글자 넘침`).toBe(0);
+  }
+});

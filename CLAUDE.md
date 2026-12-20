@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.16.4** / 서버 Code.gs **v4.17.0** (자동 테스트 145개 통과).
+- **현재 버전**: 앱 **v7.16.5** / 서버 Code.gs **v4.17.0** (자동 테스트 146개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -66,7 +66,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(스케줄만 화이트 고정, 브리핑은 v7.14.0부터 다크 설정을 따름).
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
-- 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES` + `homeVisibleTiles()`(권한 none 제외).
+- 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES`(색 · 영문 제목) + 타일 전용 그림 `HOME_ICO` + `homeVisibleTiles()`(권한 none 제외). v7.16.5부터 컬러 네모 타일.
 - 자주 쓰는 도우미: `getVolKey`, `splitBeanAndKg`, `buildUnifiedLots`, `computeInvStatus`, `computeBeanStatus`, `stripVolSuffixFromProduct`, `formatDisplayDate`.
 
 ## 7. 업무 지식 (현장에서 확인된 사실)
