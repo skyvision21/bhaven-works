@@ -4,7 +4,8 @@ const { test, expect } = require('./harness');
 async function makeCode(page, name, mode) {
   await page.evaluate(() => { openPairModal(); });
   await page.fill('#pair_name', name);
-  await page.selectOption('#pair_mode', mode);
+  await expect(page.locator('#pair_mode')).toHaveValue('home');   // v7.17.3 시작 화면은 홈 고정
+  await expect(page.locator('#pair_mode')).toBeDisabled();
   await page.click('#pairMakeBtn');
   await expect(page.locator('#pair_qr svg')).toHaveCount(1);
   const code = (await page.locator('#pair_code').textContent()).replace(/\D/g, '');
@@ -31,7 +32,7 @@ test('관리자: QR 만들기 → 새 기기가 QR 링크로 연결 → 기기 �
   const cfg2 = await pg2.evaluate(() => cfg);
   expect(cfg2.apiToken.startsWith('dv_')).toBe(true);
   expect(cfg2.deviceName).toBe('추출실 태블릿');
-  expect(cfg2.defaultMode).toBe('extract');
+  await expect(pg2.locator('#join_checks')).toContainText('시작 화면: 홈');
   // 같은 코드 다시 쓰기 → 실패
   const again = app.gas.post({ action: 'devicePairRedeem', code });
   expect(again.ok).toBe(false);
@@ -54,6 +55,7 @@ test('기기 관리: 목록, 차단하면 그 기기만 막힘, 해제하면 다
   await page.evaluate(() => openDevModal());
   await expect(page.locator('#dev_tbody tr')).toHaveCount(1);
   await expect(page.locator('#dev_tbody')).toContainText('주입 라인');
+  await expect(page.locator('#dev_tbody tr').first().locator('td').nth(1)).toHaveText('홈');   // v7.17.3
   await page.locator('#dev_tbody button[data-dev-act="block"]').click();
   await expect(page.locator('#dev_tbody')).toContainText('차단됨');
   const blocked = app.gas.get({ action: 'ping', token: r.token });

@@ -8490,19 +8490,16 @@
       </div>
       <div class="modal-body">
         <div id="pairStepForm" class="dv-step">
-          <div class="dv-lead">연결할 기기의 이름과 시작 화면을 정하면 <b>10분 동안 한 번만 쓸 수 있는 QR코드</b>가 만들어집니다. QR에는 서버 열쇠(토큰)가 들어 있지 않아, 사진이 남아도 안전합니다.</div>
+          <div class="dv-lead">연결할 기기의 이름과 권한을 정하면 <b>10분 동안 한 번만 쓸 수 있는 QR코드</b>가 만들어집니다. QR에는 서버 열쇠(토큰)가 들어 있지 않아, 사진이 남아도 안전합니다.</div>
           <div class="dv-grid">
             <div class="field-row"><label>기기 이름 <span class="dv-req">필수</span></label><input type="text" id="pair_name" maxlength="30" placeholder="예: 추출실 태블릿"></div>
             <div class="field-row"><label>시작 화면</label>
-              <select id="pair_mode">
-                <option value="briefing">생산 브리핑</option><option value="calendar">생산스케줄</option>
-                <option value="extract" selected>추출</option><option value="filling">주입</option>
-                <option value="warehouse">일반창고</option><option value="cold">냉장</option>
-                <option value="quality">품질</option><option value="inventory">재고</option>
+              <select id="pair_mode" disabled title="v7.16.1부터 모든 기기가 홈에서 시작합니다">
+                <option value="home" selected>홈 (모든 기기 공통)</option>
               </select>
             </div>
           </div>
-          <div class="dv-note">처음 켤 때 고른 화면이 열리고, 화면마다 할 수 있는 일은 아래 권한을 따릅니다.</div>
+          <div class="dv-note">모든 기기는 <b>홈</b>에서 시작합니다. 홈에는 아래 권한으로 쓸 수 있는 화면 아이콘만 보이고, 화면마다 할 수 있는 일도 권한을 따릅니다.</div>
           <div class="field-row" id="pair_roleRow"><label>권한 <button type="button" class="dv-inline-link" onclick="closePairModal(); openRolesModal();">권한 설정 보기</button></label><select id="pair_role"></select></div>
           <label class="checkbox-label"><input type="checkbox" id="pair_admin" onchange="document.getElementById('pair_roleRow').style.display = this.checked ? 'none' : ''"><span>관리자 기기 (모든 화면 입력·수정 + 새 기기 연결·기기 관리)</span></label>
           <div class="field-row" id="pair_pinRow" style="display:none;"><label>관리자 PIN</label><input type="password" id="pair_pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="설정에 등록한 관리자 PIN"></div>
@@ -11608,7 +11605,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.17.2';
+    const APP_VERSION = 'v7.17.3';
 
     function loadConfig() {
       let saved = {};
@@ -17609,7 +17606,7 @@ ${overLabels.join(', ')}
     }
 
     /* ===== v7.9.8 새 기기 연결 · 기기 관리 ===== */
-    const DEV_MODE_LABEL = { briefing: '생산 브리핑', calendar: '생산스케줄', extract: '추출', filling: '주입', warehouse: '일반창고', cold: '냉장', quality: '품질', inventory: '재고' };
+    const DEV_MODE_LABEL = { home: '홈', briefing: '생산 브리핑', calendar: '생산스케줄', extract: '추출', filling: '주입', warehouse: '일반창고', cold: '냉장', quality: '품질', inventory: '재고' };
     let pairState = null;      // { code, link, exp, name, timer, poll, startCount }
     let joinState = null;      // { code, api }
 
@@ -17656,7 +17653,7 @@ ${overLabels.join(', ')}
       document.getElementById('pairStepForm').style.display = '';
       document.getElementById('pairStepQr').style.display = 'none';
       document.getElementById('pair_name').value = '';
-      document.getElementById('pair_mode').value = 'extract';
+      document.getElementById('pair_mode').value = 'home';
       document.getElementById('pair_admin').checked = false;
       document.getElementById('pair_roleRow').style.display = '';
       const rsel = document.getElementById('pair_role');
@@ -17675,7 +17672,7 @@ ${overLabels.join(', ')}
       const name = document.getElementById('pair_name').value.trim();
       if (!name) { pairErr('기기 이름을 입력해 주세요.'); document.getElementById('pair_name').focus(); return; }
       if (cfg.pin && !(await verifyPinValue(document.getElementById('pair_pin').value, cfg.pin))) { pairErr('관리자 PIN이 맞지 않습니다.'); return; }
-      const mode = document.getElementById('pair_mode').value;
+      const mode = 'home';   /* v7.17.3 모든 기기 홈에서 시작 (예전 서버는 'calendar'로 저장하지만 앱은 쓰지 않음) */
       const admin = document.getElementById('pair_admin').checked;
       const mk = document.getElementById('pairMakeBtn'); mk.disabled = true; mk.textContent = '만드는 중...';
       try {
@@ -17709,7 +17706,7 @@ ${overLabels.join(', ')}
       document.getElementById('pair_code').textContent = pairState.code.slice(0, 3) + ' ' + pairState.code.slice(3);
       document.getElementById('pair_forName').textContent = pairState.name;
       const roleNm = pairState.admin ? '관리자 (전체)' : (((rolesData && rolesData.roles) || []).find(r => r.id === pairState.role) || {}).name || '';
-      document.getElementById('pair_forMode').textContent = '시작 화면: ' + (DEV_MODE_LABEL[pairState.mode] || pairState.mode) + (roleNm ? ' · 권한: ' + roleNm : '');
+      document.getElementById('pair_forMode').textContent = '시작 화면: 홈' + (roleNm ? ' · 권한: ' + roleNm : '');
       document.getElementById('pair_done').style.display = 'none';
       document.getElementById('pairMakeBtn').style.display = 'none';
       document.getElementById('pairCancelBtn').textContent = '코드 취소하고 닫기';
@@ -17810,7 +17807,7 @@ ${overLabels.join(', ')}
           `서버 연결 확인 (${escapeHtml(ping.version || '')})`,
           `기기 등록: <b>${escapeHtml(r.device.name)}</b>${r.device.admin ? ' · 관리자' : ''}`,
           `앱 버전: ${escapeHtml(appVer)}`,
-          `시작 화면: <b>${escapeHtml(DEV_MODE_LABEL[r.device.mode] || r.device.mode)}</b>`,
+          `시작 화면: <b>홈</b>`,
           `권한: <b>${escapeHtml((ping.device && ping.device.roleName) || r.device.roleName || '전체')}</b>`
         ].map(t => `<li>✓ ${t}</li>`).join('');
         document.getElementById('join_install').innerHTML = installGuideHtml();
@@ -17882,7 +17879,7 @@ ${overLabels.join(', ')}
         const blocked = d.status === '차단';
         return `<tr class="${blocked ? 'blocked' : ''}">
           <td><b>${escapeHtml(d.name)}</b>${me ? ' <span class="dv-badge me">이 기기</span>' : ''}<div class="dv-sub">${escapeHtml(d.id)} · 등록 ${escapeHtml((d.createdAt || '').slice(0, 10))}</div></td>
-          <td>${escapeHtml(DEV_MODE_LABEL[d.mode] || d.mode || '-')}</td>
+          <td>홈</td>
           <td>${d.admin ? '<span class="dv-badge adm">관리자</span> <span class="dv-sub">전체</span>' : `<select class="dv-role-sel" data-dev-role="${escapeHtml(d.id)}">${roleOptionsHtml(d.role || 'full')}</select>`}</td>
           <td>${escapeHtml(d.lastSeen || '-')}</td>
           <td>${blocked ? '<span class="dv-badge blk">차단됨</span>' : '<span class="dv-badge on">사용 중</span>'}</td>
