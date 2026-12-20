@@ -9,7 +9,7 @@ const GAS_FILE = path.resolve(process.env.GAS_FILE || (fs.existsSync(path.join(_
 const API_URL = 'https://script.google.com/macros/s/TEST_DEPLOYMENT/exec';
 const CFG_KEY = 'bhaven_pwa_cfg_v1';
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 function todayStr(offsetDays = 0) {
   return formatDate(new Date(Date.now() + offsetDays * 86400000), 'Asia/Seoul', 'yyyy-MM-dd');
