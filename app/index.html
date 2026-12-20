@@ -1561,6 +1561,10 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.45);
       z-index: 400;
       display: none;
+      width: max-content;                  /* v7.18.0 휴대폰에서 짧은 안내가 두 줄로 쪼개지지 않게 */
+      max-width: calc(100vw - 32px);
+      word-break: keep-all;
+      text-align: center;
     }
     .toast.show { display: block; }
 
@@ -11605,7 +11609,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.17.3';
+    const APP_VERSION = 'v7.18.0';
 
     function loadConfig() {
       let saved = {};
@@ -12391,6 +12395,7 @@ var qrcode = function() {
 
     function switchMode(mode) {
       if (!MODE_LABELS[mode]) return;
+      if (typeof bwNoteModeChange === 'function') bwNoteModeChange(activeMode, mode);   // v7.18.0 뒤로가기용 화면 기록
       activeMode = mode;
       try { sessionStorage.setItem(LAST_MODE_KEY, mode); } catch (e) {}
       document.title = `B-Haven Works · ${MODE_LABELS[mode]}`;
@@ -18552,6 +18557,83 @@ ${overLabels.join(', ')}
     document.addEventListener('keydown', e => { if (bfMeetOpen && e.key === 'Escape') { e.preventDefault(); closeBfMeet(); } });
     document.addEventListener('fullscreenchange', () => { if (bfMeetOpen && bfMeetFs && !document.fullscreenElement) { bfMeetFs = false; closeBfMeet(); } });
     window.addEventListener('resize', () => { if (activeMode === 'briefing') bfMeetFit(); });
+
+    /* ===== v7.18.0 스마트폰 뒤로가기 (안드로이드 뒤로 버튼·제스처, PC 브라우저 뒤로) =====
+       - 열린 팝업이 있으면 맨 위 팝업부터 닫음
+       - 없으면 바로 전에 보던 화면으로, 더 없으면 홈으로
+       - 홈에서는 "한 번 더 누르면 종료" 안내 → 2초 안에 다시 누르면 앱이 닫힘
+       방법: 기록에 [기본, 지킴이] 두 칸만 둠. 뒤로 누르면 기본 칸으로 내려오고(popstate),
+       할 일을 한 뒤 history.forward()로 지킴이 칸에 되돌아감 → 기록이 쌓이지 않음.
+       지킴이 칸은 첫 터치(사용자 동작) 때 만듦: 동작 없이 만든 칸은 크롬이 뒤로가기 때 건너뜀. */
+    const BW_NAV_MAX = 30;
+    let bwNavStack = [];          // 지나온 화면 (홈에서 새로 시작)
+    let bwNavBacking = false;     // 뒤로가기로 화면을 바꾸는 중이면 기록하지 않음
+    let bwExitArmed = false, bwExitT = 0;
+    function bwNoteModeChange(from, to) {
+      if (bwNavBacking || !from || from === to) return;
+      if (to === 'home') { bwNavStack = []; return; }
+      bwNavStack.push(from);
+      if (bwNavStack.length > BW_NAV_MAX) bwNavStack.shift();
+    }
+    function bwTopModalBackdrop() {
+      let best = null, bestZ = -Infinity;
+      document.querySelectorAll('.modal-backdrop.open').forEach(el => {
+        const z = parseInt(getComputedStyle(el).zIndex, 10) || 0;
+        if (z >= bestZ) { best = el; bestZ = z; }        // 같으면 나중에 있는(위에 그려지는) 것
+      });
+      return best;
+    }
+    /* 닫을 것이 있으면 닫고 true */
+    function bwCloseTopOverlay() {
+      if (document.getElementById('btDlg')) { closeBottleDefectDialog(); return true; }
+      const bd = bwTopModalBackdrop();
+      if (bd) {
+        const x = bd.querySelector('.modal-close');
+        if (x) x.click(); else bd.classList.remove('open');
+        return true;
+      }
+      if (typeof bfMeetOpen !== 'undefined' && bfMeetOpen) { closeBfMeet(); return true; }
+      const tm = document.getElementById('toolMenuWrap');
+      if (tm && tm.classList.contains('open')) { closeToolMenu(); return true; }
+      return false;
+    }
+    /* 뒤로가기 한 번의 동작. 앱 안에서 처리했으면 true, 종료 단계로 넘기면 false */
+    function bwHandleBack() {
+      if (bwCloseTopOverlay()) return true;
+      if (activeMode !== 'home') {
+        let prev = null;
+        while (bwNavStack.length) {
+          const m = bwNavStack.pop();
+          if (m !== activeMode && MODE_LABELS[m] && (m === 'home' || typeof permLevel !== 'function' || permLevel(m) !== 'none')) { prev = m; break; }
+        }
+        bwNavBacking = true;
+        try { switchMode(prev || 'home'); } finally { bwNavBacking = false; }
+        return true;
+      }
+      return false;
+    }
+    function bwGuardOn() { return !!(history.state && history.state.bwGuard); }
+    function bwArmGuard() {
+      if (bwGuardOn()) return;
+      try { history.pushState({ bwGuard: true }, '', location.href); } catch (e) {}
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(t => document.addEventListener(t, bwArmGuard, { capture: true, passive: true }));
+    window.addEventListener('popstate', () => {
+      if (bwGuardOn()) return;                 // 지킴이 칸으로 되돌아온 것 (우리가 부른 forward)
+      if (bwHandleBack()) {
+        bwExitArmed = false;
+        try { history.forward(); } catch (e) {}
+        return;
+      }
+      if (bwExitArmed) return;                 // 이미 안내했고 기본 칸에 있음 → 다음 뒤로에서 앱 종료
+      bwExitArmed = true;
+      showToast('한 번 더 누르면 앱이 닫힙니다');
+      clearTimeout(bwExitT);
+      bwExitT = setTimeout(() => {             // 2초 지나면 다시 지킴이 칸으로
+        bwExitArmed = false;
+        if (!bwGuardOn()) { try { history.forward(); } catch (e) {} }
+      }, 2000);
+    });
 
     /* v7.15.2 목록은 모두 보여 줌: 칸에 넘치면 그 칸 글씨를 조금씩 줄여 맞추고(최소 72%),
        그래도 넘치면 판 전체를 아래로 늘림(숨기지 않음). 화면 안에서는 남은 화면 높이에 맞춤 */
