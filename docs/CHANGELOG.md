@@ -2,6 +2,22 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.17.2
+
+```
+B-Haven Works v7.17.2 (앱만, 서버는 v4.17.0 그대로)
+
+[품질 · 농도 화면: 제조일(LOT)은 추출일]
+- 목록은 그대로 주입 기준: 오늘 측정 = 오늘 주입하는 제품(어제 추출분)
+- 원터치 칩을 누르면 제조일(LOT)이 추출일로 채워짐 (v7.17.1은 주입일이었음)
+- 측정 완료/전 표시도 추출일 LOT 기록으로 판단
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  KoPubWorld-Dotum-Medium.woff2, BithumbGothic-Original.woff2
+[테스트] 자동 테스트 150개 모두 통과
+```
+
 ## v7.17.1
 
 ```

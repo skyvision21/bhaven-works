@@ -84,7 +84,7 @@ test('제품별 카드: 같은 날 여러 장비에서 잰 같은 제품·용량
 test('v7.14.5 제품별 카드: 오늘 스케줄 제품만 위에(측정 전 먼저), 나머지는 \'다른 제품 N개 보기\'로 접는다', async ({ page, app }) => {
   const t = todayStr(0), g = app.gas;
   g.post({ action: 'saveDaySchedule', payload: { date: todayStr(-1), slots: { large1: { bean: '하우스 블렌드 20kg', vol: '1L', qty: '60' }, large2: { bean: '새 원두 10kg', vol: '500ml', qty: '50' }, large3: { bean: '' }, giga1: { bean: '' } } } });
-  g.post({ action: 'saveQuality', payload: { mfgDate: t, product: '하우스 블렌드', equip: '대형 1호기', vol: '1L', ratio: '3', brix: 4.0, tds: 3.6, ph: 5.0, temp: 20 } });
+  g.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-1), product: '하우스 블렌드', equip: '대형 1호기', vol: '1L', ratio: '3', brix: 4.0, tds: 3.6, ph: 5.0, temp: 20 } });
   g.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-3), product: '싱글 오리진', equip: '대형 3호기', vol: '500ml', ratio: '5', brix: 2.5, tds: 2.1, ph: 5.2, temp: 20 } });
   g.post({ action: 'saveQuality', payload: { mfgDate: todayStr(-2), product: '디카페인', equip: '대형 2호기', vol: '1L', ratio: '3', brix: 3.5, tds: 3.0, ph: 5.1, temp: 20 } });
   g.clearCache();
