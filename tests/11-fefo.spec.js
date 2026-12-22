@@ -82,3 +82,8 @@ test('넓은 화면은 재고카드가 한 줄에 3개, 휴대폰은 1개', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await cols()).toBe(1);
 });
+
+test('재고카드의 용량 표시는 크게 보인다', async ({ page, app }) => {
+  await app.open({ mode: 'cold' });
+  await expect(page.locator('.fefo-group-head .cold-badge').first()).toHaveCSS('font-size', '24px');
+});
