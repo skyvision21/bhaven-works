@@ -69,11 +69,11 @@ test('서버: 불량·실사 조정·안전재고', async ({ gas }) => {
   expect([it.stock, it.safety, it.supplier, it.badMonth]).toEqual([190, 50, '박스공급사', 3]);
 });
 
-test('재고 > 종이박스: 탭 순서, 카드 9개, 기초 재고 등록, 안전재고, 목록 보기', async ({ page, app }) => {
+test('재고 > 박스: 탭 순서, 카드 9개, 기초 재고 등록, 안전재고, 목록 보기', async ({ page, app }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await app.open({ mode: 'inventory' });
   await page.evaluate(() => { switchMode('inventory'); setInvSubTab('paper'); });
-  await expect(page.locator('.inv-subtab')).toHaveText(['보틀', '원두', '종이박스', '장비 · 부품']);
+  await expect(page.locator('.inv-subtab')).toHaveText(['보틀', '원두', '박스', '장비 · 부품']);
   await expect(page.locator('#pbList .inv-card')).toHaveCount(9);
   await expect(page.locator('#bottleArea')).toBeHidden();
   await page.selectOption('#pb_key', 'can235');

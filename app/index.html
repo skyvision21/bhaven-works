@@ -8254,7 +8254,7 @@
         <div class="inv-subtabs" role="tablist" aria-label="재고관리 기준 분류">
           <button type="button" class="inv-subtab active" id="invTabBottle" onclick="setInvSubTab('bottle')">보틀</button>
           <button type="button" class="inv-subtab" id="invTabBean" onclick="setInvSubTab('bean')">원두</button>
-          <button type="button" class="inv-subtab" id="invTabPaper" onclick="setInvSubTab('paper')">종이박스</button>
+          <button type="button" class="inv-subtab" id="invTabPaper" onclick="setInvSubTab('paper')">박스</button>
           <button type="button" class="inv-subtab" id="invTabEquip" onclick="setInvSubTab('equip')">장비 · 부품</button>
         </div>
       </div>
@@ -8343,7 +8343,7 @@
           <div class="qc-main">
             <div class="inv-panel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📦 종이박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
+                <div class="qc-panel-title">📦 박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
                 <div class="qc-head-right"><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div id="pbList"></div>
@@ -8363,7 +8363,7 @@
           </div>
           <div class="qc-side">
             <div class="inv-panel" id="pbEntryPanel">
-              <div class="qc-panel-head"><div class="qc-panel-title">📦 종이박스 · 아이스박스 입고 · 불량 등록</div></div>
+              <div class="qc-panel-head"><div class="qc-panel-title">📦 박스 입고 · 불량 등록</div></div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label for="pb_key">종류</label><select id="pb_key" class="qc-select"></select></div>
                 <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-pb-kind="입고" onclick="setPaperKind('입고')">📦 입고</button><button type="button" data-pb-kind="기초재고" onclick="setPaperKind('기초재고')">⚖ 기초 재고</button><button type="button" data-pb-kind="불량" onclick="setPaperKind('불량')">🗑 불량</button></div><div class="bn-muted" id="pbKindHint"></div></div>
@@ -16762,7 +16762,7 @@ var qrcode = function() {
     function paperToast(result) {
       const p = result && result.paper;
       if (!p) return '';
-      if (p.error) return ' ⚠️ 종이박스 재고는 반영하지 못했습니다. 재고 > 종이박스에서 확인해 주세요.';
+      if (p.error) return ' ⚠️ 박스 재고는 반영하지 못했습니다. 재고 > 박스에서 확인해 주세요.';
       return (p.changes || []).map(c => ` · ${c.name} ${c.qty > 0 ? '+' : '−'}${Math.abs(c.qty).toLocaleString()}장`).join('');
     }
 
@@ -22675,7 +22675,7 @@ ${overLabels.join(', ')}
       const asList = syncInvViewSw('pbView');
       if (!paperState) {
         document.getElementById('pbSummary').innerHTML = '';
-        box.innerHTML = '<div class="qc-sched-empty">종이박스 재고를 불러오는 중입니다… (서버 Code.gs v4.18.0 이상 필요)</div>';
+        box.innerHTML = '<div class="qc-sched-empty">박스 재고를 불러오는 중입니다… (서버 Code.gs v4.18.0 이상 필요)</div>';
         return;
       }
       const items = paperItems().map(it => Object.assign({ st: paperStatus(it) }, it));
@@ -22719,7 +22719,7 @@ ${overLabels.join(', ')}
       document.getElementById('pbDateRow').style.display = bad ? 'none' : '';
       document.getElementById('pbSupplierRow').style.display = kind === '입고' ? '' : 'none';
       document.getElementById('pbDateLbl').textContent = op ? '실사일' : '입고일';
-      document.getElementById('pbKindHint').textContent = bad ? '찢어지거나 젖어서 못 쓰는 장수' : (op ? '처음 한 번: 지금 창고에 있는 장수를 세어 넣습니다' : '공급처에서 받은 종이박스');
+      document.getElementById('pbKindHint').textContent = bad ? '찢어지거나 젖어서 못 쓰는 장수' : (op ? '처음 한 번: 지금 창고에 있는 장수를 세어 넣습니다' : '공급처에서 받은 박스');
       const btn = document.getElementById('pbSaveBtn');
       btn.textContent = bad ? '🗑 불량 등록' : (op ? '⚖ 기초 재고 등록' : '📥 입고 등록');
       btn.classList.toggle('bt-danger', bad);
@@ -22732,7 +22732,7 @@ ${overLabels.join(', ')}
       const v = id => document.getElementById(id).value.trim();
       const qty = Math.round(Number(v('pb_qty')) || 0), kind = paperKind;
       const it = paperItems().find(x => x.key === v('pb_key'));
-      if (!it) { showToast('종이박스 종류를 골라 주세요.'); return; }
+      if (!it) { showToast('박스 종류를 골라 주세요.'); return; }
       if (!(qty > 0)) { showToast('수량(장)을 입력해 주세요.'); return; }
       if (kind === '불량' && !paperReason) { showToast('불량 사유를 골라 주세요.'); return; }
       const btn = document.getElementById('pbSaveBtn');
@@ -22743,7 +22743,7 @@ ${overLabels.join(', ')}
         ['pb_qty', 'pb_memo'].forEach(id => { document.getElementById(id).value = ''; });
         setPaperReason('');
         showToast(`${it.name} ${btNum(qty)}장 ${btKindLabel(kind)} 등록`);
-      } catch (err) { alert('종이박스 저장 실패: ' + err.message); }
+      } catch (err) { alert('박스 저장 실패: ' + err.message); }
       finally { btn.disabled = false; }
     }
     function openPaperSetting(key) {
@@ -22780,7 +22780,7 @@ ${overLabels.join(', ')}
         const res = await apiPost({ action: 'paperSaveSetting', payload: { key: paperSelKey, safety: document.getElementById('pb_set_safety').value, supplier: document.getElementById('pb_set_supplier').value.trim() } });
         applyInvState(res.state);
         closePaperSetting();
-        showToast('종이박스 설정을 저장했습니다.');
+        showToast('박스 설정을 저장했습니다.');
       } catch (err) { alert('설정 저장 실패: ' + err.message); }
     }
     async function savePaperAdjust() {
@@ -22806,13 +22806,13 @@ ${overLabels.join(', ')}
     }
     function exportPaperLedgerCsv() {
       const hist = (paperState && paperState.history) || [];
-      if (!hist.length) { showToast('내보낼 종이박스 기록이 없습니다.'); return; }
+      if (!hist.length) { showToast('내보낼 박스 기록이 없습니다.'); return; }
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const rows = [['일시', '구분', '종류', '변동(장)', '제품', '거래처', '공급처', '사유', '내용', '기록기기']]
         .concat(hist.map(h => [h.at, btKindLabel(h.kind), h.name, h.qty, h.product, h.customer, h.supplier, h.reason, h.memo, h.device]));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `B-Haven_종이박스입출고_${getTodayStr()}.csv`;
+      a.download = `B-Haven_박스입출고_${getTodayStr()}.csv`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     }
@@ -22927,13 +22927,13 @@ ${overLabels.join(', ')}
     function syncInvNavButtons() {
       const isBean = invSubTab === 'bean', isBottle = invSubTab === 'bottle', isPaper = invSubTab === 'paper', isLedger = isBean || isBottle || isPaper;
       const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      set('invNavAdd', isBean ? '+ 원두 입고' : (isBottle ? '+ 보틀·캡 입고' : (isPaper ? '+ 종이박스 입고' : '+ 기준 항목 추가')));
+      set('invNavAdd', isBean ? '+ 원두 입고' : (isBottle ? '+ 보틀·캡 입고' : (isPaper ? '+ 박스 입고' : '+ 기준 항목 추가')));
       set('invNavCsv', isLedger ? '📥 입고·사용 기록 CSV' : '📥 현재 기준 CSV');
       set('invNavReset', isLedger ? '⚖ 실사 조정' : '↺ 샘플 포맷 복원');
       const wrap = document.querySelector('#view_inventory .inv-wrap');
       if (wrap) { wrap.classList.toggle('bean-mode', isBean); wrap.classList.toggle('bottle-mode', isBottle); wrap.classList.toggle('paper-mode', isPaper); wrap.classList.toggle('equip-mode', invSubTab === 'equip'); }
       const fp = document.querySelector('#view_inventory .inv-format-pill');
-      if (fp) fp.textContent = isBean ? "📐 원두: 시트 '원두_입출고' 장부 (입고 − 사용 자동 계산)" : (isBottle ? "📐 보틀·캡: 시트 '보틀_입출고' 장부 (입고 − 사용 − 불량 자동 계산)" : (isPaper ? "📐 종이박스: 시트 '박스_입출고' 장부 (입고 − 냉장 출고 − 불량 자동 계산)" : "📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)"));
+      if (fp) fp.textContent = isBean ? "📐 원두: 시트 '원두_입출고' 장부 (입고 − 사용 자동 계산)" : (isBottle ? "📐 보틀·캡: 시트 '보틀_입출고' 장부 (입고 − 사용 − 불량 자동 계산)" : (isPaper ? "📐 박스: 시트 '박스_입출고' 장부 (입고 − 냉장 출고 − 불량 자동 계산)" : "📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)"));
     }
 
     function setInvSubTab(tab) {
