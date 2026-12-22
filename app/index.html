@@ -16533,6 +16533,13 @@ var qrcode = function() {
     /* --- v7.19.0 냉장 출고 → 종이박스 차감 안내 (서버 v4.18.0 이상일 때만 표시) --- */
     let coldOutBox = { key: '', count: null };   // count: null = 출고 박스 수를 그대로 따라감
     function coldPaper() { const p = coldData && coldData.paper; return p && Array.isArray(p.items) ? p : null; }
+    /* 캔 크기 기억: 서버는 재고에서 빠진 출고만 기억하므로, 종이박스 재고를 넣기 전에는 이 기기에 적어 둠 */
+    const CAN_PICK_KEY = 'bhaven_can_box_v1';
+    function loadCanPicks() { try { return JSON.parse(localStorage.getItem(CAN_PICK_KEY)) || {}; } catch (e) { return {}; } }
+    function rememberCanPick(product, sel) {
+      if (!/^can/.test(sel.key)) return;
+      try { localStorage.setItem(CAN_PICK_KEY, JSON.stringify({ ...loadCanPicks(), [product]: sel.key })); } catch (e) {}
+    }
     /* 처음 고른 상태: 용량에 맞는 종이박스. 캔은 이름의 숫자나 지난번 크기, 기타보틀은 '박스 안 씀' */
     function paperDefaultBox(lot) {
       const p = coldPaper();
@@ -16540,7 +16547,11 @@ var qrcode = function() {
       let key = { '500ml': 'p500', '1L': 'p1000', '2L': 'p2000' }[v] || 'none';
       if (p && v === '캔') {
         const m = `${lot.vol} ${lot.product}`.match(/(235|330)/);
-        key = m ? 'can' + m[1] : ((p.lastCan || {})[lot.product] || '');
+        key = m ? 'can' + m[1] : ((p.lastCan || {})[lot.product] || loadCanPicks()[lot.product] || '');
+        if (!key) {   // 처음 쓰는 제품: 재고를 넣은 캔 박스가 한 종류뿐이면 그것으로
+          const have = p.items.filter(it => /^can/.test(it.key) && it.started);
+          if (have.length === 1) key = have[0].key;
+        }
       }
       return { key, count: null };
     }
@@ -16848,6 +16859,7 @@ var qrcode = function() {
           action: 'coldOutbound',
           payload: { type: coldOutType, product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate, location: lot.location, perBox: pb, boxes: b, pcs: p, customer, memo, ...(coldOutType === '출고' ? paperPayload(coldOutBox, b) : {}) }
         });
+        if (coldOutType === '출고') rememberCanPick(lot.product, coldOutBox);
         if (customer) unhideCustomer(customer);
         applyColdStateFromPost(res.state);
         closeColdOutModal();
@@ -17120,6 +17132,7 @@ ${overLabels.join(', ')}
         if (res && res.state) lastState = res.state;
         doneCnt = validRows.length;
         sumQty = validRows.reduce((t, it) => t + it.qty, 0);
+        if (coldMultiOutType === '출고') validRows.forEach(v => rememberCanPick(v.entry.product, v.row.box));
         if (customer) unhideCustomer(customer);
         if (lastState) applyColdStateFromPost(lastState);
         selectedColdLotKeys.clear();
