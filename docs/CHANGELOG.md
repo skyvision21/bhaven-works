@@ -2,6 +2,23 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.18.1
+
+```
+B-Haven Works v7.18.1 (앱만, 서버는 v4.17.0 그대로)
+
+[홈 글꼴 바꿈]
+- 홈(바탕화면) 글꼴: 빗썸고딕 Original → 나눔스퀘어라운드 (굵은 글씨 Bold · ExtraBold)
+- 다른 화면은 그대로 KoPubWorld돋움체 Medium
+- 글꼴 파일은 앱에 함께 들어 있어 오프라인 현장 기기에서도 보임
+
+[배포] 워커에 파일 10개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  KoPubWorld-Dotum-Medium.woff2, NanumSquareRoundB.woff2 (새 파일), NanumSquareRoundEB.woff2 (새 파일)
+  ※ BithumbGothic-Original.woff2는 이제 안 씀 (워커에 새로 올리면 자동으로 빠짐)
+[테스트] 자동 테스트 154개 모두 통과
+```
+
 ## v7.18.0
 
 ```

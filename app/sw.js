@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bhaven-works-v7.18.0';
+const CACHE_NAME = 'bhaven-works-v7.18.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,8 @@ const APP_SHELL = [
   './icon-512.png',
   './apple-touch-icon.png',
   './KoPubWorld-Dotum-Medium.woff2',
-  './BithumbGothic-Original.woff2'
+  './NanumSquareRoundB.woff2',
+  './NanumSquareRoundEB.woff2'
 ];
 
 self.addEventListener('install', (event) => {
