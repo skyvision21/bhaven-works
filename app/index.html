@@ -6182,101 +6182,53 @@
       .cold-row-dates-line .mfg-sub { display: block; margin-left: 0 !important; }
     }
   
-    /* ===== v7.7.3: 선입선출 — 제품·용량별 묶음 + 임박도 색 띠 (넓은 화면은 2열) ===== */
-    #coldStockGrid.cold-stock-grid { display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important; align-items: start !important; }
-    .fefo-group { background: var(--surface); border: 1px solid var(--border); border-left: 6px solid #10b981; border-radius: 12px; overflow: hidden; min-width: 0; }
-    .fefo-group.urg-warn    { border-left-color: #f59e0b; }
-    .fefo-group.urg-danger  { border-left-color: #ef4444; }
-    .fefo-group.urg-expired { border-left-color: #7f1d1d; }
-    .fefo-group.is-expired-block { background: rgba(127, 29, 29, 0.22); border-color: #b91c1c; }
-    .fefo-group-head { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-    .fefo-group-head .cold-badge { font-size: 16px; font-weight: 900; padding: 3px 10px; border-radius: 7px; }
-    .fefo-group-name { font-size: 22px; font-weight: 900; color: var(--text); letter-spacing: -0.3px; }
-    .fefo-group-total { margin-left: auto; font-size: 15px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-    .fefo-group-total b { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+    /* ===== 선입선출 재고카드 (시안 B 한눈형, 사용자 확인 전) ===== */
+    #coldStockGrid.cold-stock-grid{--fl:rgba(148,163,184,.16);--fm:#94a3b8;--fc:#131d30;--fh:#f8fafc;--red:#f87171;--amb:#fbbf24;--grn:#34d399;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+    body.theme-light #coldStockGrid.cold-stock-grid{--fl:#e6eaf0;--fm:#5b6779;--fc:#fff;--fh:#0f172a;--red:#dc2626;--amb:#b45309;--grn:#047857}
+    .fefo-group{background:var(--fc);border:1px solid var(--fl);border-radius:16px;overflow:hidden;min-width:0;container-type:inline-size}
+    body.theme-light .fefo-group{border-color:#d5dce6;box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.05)}
+    .fefo-group .urg-danger{--u:var(--red);--ub:rgba(239,68,68,.14)}.fefo-group .urg-warn{--u:var(--amb);--ub:rgba(245,158,11,.14)}.fefo-group .urg-ok{--u:var(--grn);--ub:rgba(16,185,129,.11)}.fefo-group .urg-expired{--u:var(--red);--ub:rgba(239,68,68,.2)}
+    .fefo-group-name{font-size:21px;font-weight:900;color:var(--fh);letter-spacing:-.4px;min-width:0;word-break:keep-all}
+    .fefo-group-head .cold-badge{font-size:14px;font-weight:800;padding:4px 10px;border-radius:999px}
+    .fefo-group-total{color:var(--fm);font-weight:700;font-size:15px;white-space:nowrap}
+    .fefo-group-total b{font-weight:900;color:var(--fh);font-variant-numeric:tabular-nums;letter-spacing:-.6px;margin-right:2px}
+    .fefo-row{display:grid;align-content:center;align-items:center;border-top:1px solid var(--fl);grid-template-columns:24px 74px minmax(0,1fr) auto 196px;grid-template-areas:"chk dd when qty act";gap:12px;padding:12px 16px}
+    .fefo-row.is-selected{background:rgba(56,189,248,.12)}
+    .fefo-chk{grid-area:chk;display:flex;align-items:center;justify-content:center;align-self:stretch;cursor:pointer}.fefo-chk input{width:20px;height:20px;accent-color:#0891b2;cursor:pointer}
+    .fefo-dday{grid-area:dd;text-align:center;font-size:17px;font-weight:900;color:var(--u);background:var(--ub);border-radius:10px;padding:9px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+    .fefo-when{grid-area:when;min-width:0;display:flex;flex-direction:column;gap:3px}
+    .fefo-exp{font-size:17px;font-weight:800;color:var(--fh);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .fefo-when-sub{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.fefo-mfg{font-size:13px;font-weight:600;color:var(--fm);white-space:nowrap}
+    .fefo-when-sub .cold-inv-badge,.fefo-when-sub .cold-state-chip{font-size:12px;padding:1px 7px;border-radius:999px}
+    .fefo-row-prod{font-size:16px;font-weight:900;color:var(--fh)}.fefo-row-prod .cold-badge{font-size:12px;padding:2px 8px;border-radius:999px;margin-right:4px}
+    .fefo-qty-col{grid-area:qty;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.1}
+    .fefo-qty{font-size:14px;font-weight:700;color:var(--fm);white-space:nowrap}.fefo-qty b{font-size:27px;font-weight:900;color:var(--fh);letter-spacing:-.8px;font-variant-numeric:tabular-nums;margin-right:2px}
+    .fefo-box{font-size:13px;font-weight:600;color:var(--fm);white-space:nowrap}
+    .fefo-act-col{grid-area:act;display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
+    #coldStockGrid .cold-act-btn{min-height:44px;font-size:14.5px;border-radius:10px;padding:6px 2px;background:transparent;border:1px solid var(--fl);color:var(--fm);font-weight:800;display:block;width:auto}
+    body.theme-light #coldStockGrid .cold-act-btn{border-color:#cfd7e2;color:#334155;background:#fff}
+    #coldStockGrid .cold-act-btn:hover{border-color:var(--fm);color:var(--fh)}
+    #coldStockGrid .fefo-row .cold-act-btn.cold-act-out{background:#ea580c;border-color:#ea580c;color:#fff;font-size:15.5px}
+    #coldStockGrid .is-expired-block .cold-act-btn.cold-act-out{background:#dc2626;border-color:#dc2626}
+    #coldStockGrid .is-expired-block{border-color:rgba(239,68,68,.55);background:rgba(127,29,29,.2)}body.theme-light #coldStockGrid .is-expired-block{background:#fff5f5;border-color:#fca5a5}
+    .is-expired-block .fefo-group-name{color:var(--red)}
+    @media(min-width:1340px){#coldStockGrid.cold-stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#coldStockGrid .is-expired-block{grid-column:1/-1}}
+    @container (max-width:560px){.fefo-row{grid-template-columns:24px 70px minmax(0,1fr) auto;grid-template-areas:"chk dd when qty" ". act act act";gap:10px;padding:12px}.fefo-exp{font-size:15.5px}.fefo-qty b{font-size:24px}}
+    #coldStockGrid .is-expired-block{grid-column:1/-1}
+    #coldStockGrid.cold-stock-grid{--br:#f87171;--bw:#fbbf24;--bo:#34d399;--fl2:rgba(148,163,184,.34)}
+    body.theme-light #coldStockGrid.cold-stock-grid{--br:#ef4444;--bw:#f59e0b;--bo:#10b981}
+    .fefo-bar .urg-danger{background:var(--br)!important}.fefo-bar .urg-warn{background:var(--bw)!important}.fefo-bar .urg-ok{background:var(--bo)!important}
+    body:not(.theme-light) #coldStockGrid .cold-act-st,body:not(.theme-light) #coldStockGrid .cold-act-adj{border-color:var(--fl2);color:#cbd5e1}
+    @container (max-width:560px){.is-expired-block .fefo-group-head{display:flex!important;flex-wrap:wrap;gap:2px 10px}.is-expired-block .fefo-group-total{margin-left:0;text-align:left;flex-basis:100%}.is-expired-block .fefo-group-total b{font-size:20px!important}}
+    .fefo-group-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:16px 18px 14px}
+    .fefo-group-name{font-size:23px}
+    .fefo-group-total{text-align:right;line-height:1.1}.fefo-group-total b{font-size:36px;letter-spacing:-1.2px}.fefo-group-total small{display:block;font-size:13.5px;margin-top:3px}
+    .fefo-bar{grid-column:1/-1;display:flex;gap:3px;height:10px;margin-top:8px}.fefo-bar i{background:var(--u);border-radius:3px;min-width:6px;flex-basis:0}.fefo-bar i:first-child{border-radius:6px 3px 3px 6px}.fefo-bar i:last-child{border-radius:3px 6px 6px 3px}.fefo-bar i:only-child{border-radius:6px}
+    .fefo-row{border-top:0;padding-top:9px;padding-bottom:9px}.fefo-row:last-child{padding-bottom:16px}.fefo-row+.fefo-row{border-top:1px solid var(--fl)}
+    .fefo-qty b{font-size:24px}
+    .is-expired-block .fefo-group-head{grid-template-columns:minmax(0,1fr) auto}.is-expired-block .fefo-group-total b{font-size:24px}
+    @container (max-width:560px){.fefo-group-head{padding:14px 12px 10px}.fefo-group-name{font-size:20px}.fefo-group-total b{font-size:29px}}
 
-    #coldStockGrid .cold-card.fefo-row {
-      display: grid !important;
-      grid-template-columns: 28px minmax(0, 1fr) 168px 236px !important;
-      grid-template-areas: "chk when qty act" !important;
-      grid-template-rows: auto !important;
-      align-items: center; gap: 10px !important;
-      padding: 7px 12px 7px 8px !important; margin: 0 !important;
-      border: 0 !important; border-radius: 0 !important; border-top: 1px solid var(--border) !important;
-      border-left: 5px solid transparent !important; background: transparent !important; box-shadow: none !important;
-      min-height: 0 !important;
-    }
-    #coldStockGrid .fefo-group-head + .cold-card.fefo-row { border-top: 0 !important; }
-    #coldStockGrid .cold-card.fefo-row.urg-ok      { border-left-color: rgba(16, 185, 129, 0.55) !important; }
-    #coldStockGrid .cold-card.fefo-row.urg-warn    { border-left-color: #f59e0b !important; }
-    #coldStockGrid .cold-card.fefo-row.urg-danger  { border-left-color: #ef4444 !important; }
-    #coldStockGrid .cold-card.fefo-row.urg-expired { border-left-color: #991b1b !important; }
-    #coldStockGrid .cold-card.fefo-row.is-selected { background: rgba(56, 189, 248, 0.14) !important; }
-    .fefo-chk { grid-area: chk; display: flex; align-items: center; justify-content: center; }
-    .fefo-chk input { width: 20px; height: 20px; }
-    .fefo-when { grid-area: when; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .fefo-when-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .fefo-when-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-    #coldStockGrid .fefo-when .cold-dday { font-size: 15px; padding: 3px 10px; }
-    .fefo-exp { font-size: 18px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .fefo-mfg { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-    .fefo-when-sub .cold-inv-badge, .fefo-when-sub .cold-state-chip { font-size: 12.5px; }
-    .fefo-row-prod { font-size: 15px; font-weight: 900; color: var(--text); }
-    .fefo-row-prod .cold-badge { font-size: 12.5px; padding: 1px 6px; }
-    .fefo-qty-col { grid-area: qty; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
-    .fefo-qty { font-size: 17px; font-weight: 800; color: #22d3ee; white-space: nowrap; }
-    .fefo-qty b { font-size: 32px; font-weight: 900; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
-    .fefo-box { font-size: 14.5px; font-weight: 800; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .fefo-act-col { grid-area: act; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 5px; }
-    #coldStockGrid .fefo-act-col .cold-act-btn { min-height: 46px; font-size: 14px; padding: 6px 3px; }
-    #coldStockGrid .fefo-act-col .cold-act-out { font-size: 16px; }
-    body.theme-light .fefo-qty { color: #0284c7; }
-    body.theme-light .fefo-group.is-expired-block { background: #fef2f2; }
-
-    /* 제품 묶음 구분 강화: 두꺼운 테두리 · 머리줄 배경 · 묶음 사이 간격 */
-    #coldStockGrid.cold-stock-grid { gap: 16px !important; }
-    .fefo-group { border: 2px solid #475569; border-left-width: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); background: #0b1222; }
-    .fefo-group-head { background: linear-gradient(180deg, #23324a, #1b273b); border-bottom: 2px solid #475569; padding: 9px 14px; }
-    .fefo-group-name { font-size: 23px; }
-    .fefo-group.urg-ok      { border-left-color: #10b981; }
-    .fefo-group.urg-warn    { border-left-color: #f59e0b; }
-    .fefo-group.urg-danger  { border-left-color: #ef4444; }
-    .fefo-group.is-expired-block { border-color: #dc2626; }
-    .fefo-group.is-expired-block .fefo-group-head { background: linear-gradient(180deg, #5b1a1a, #451414); border-bottom-color: #dc2626; }
-    body.theme-light .fefo-group { border-color: #94a3b8; background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12); }
-    body.theme-light .fefo-group.urg-ok     { border-left-color: #10b981; }
-    body.theme-light .fefo-group.urg-warn   { border-left-color: #f59e0b; }
-    body.theme-light .fefo-group.urg-danger { border-left-color: #ef4444; }
-    body.theme-light .fefo-group.is-expired-block { border-color: #dc2626; }
-    body.theme-light .fefo-group-head { background: linear-gradient(180deg, #e2e8f0, #d5dde8); border-bottom-color: #94a3b8; }
-    body.theme-light .fefo-group.is-expired-block .fefo-group-head { background: #fee2e2; border-bottom-color: #dc2626; }
-
-    @media (min-width: 1340px) {
-      #coldStockGrid.cold-stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      #coldStockGrid .fefo-group.is-expired-block { grid-column: 1 / -1; }
-      #coldStockGrid .cold-card.fefo-row { grid-template-columns: 26px minmax(0, 1fr) 150px 206px !important; gap: 8px !important; }
-      .fefo-when-top { flex-wrap: nowrap; }
-      #coldStockGrid .fefo-act-col .cold-act-btn { font-size: 13.5px; }
-      #coldStockGrid .fefo-act-col .cold-act-out { font-size: 15.5px; }
-    }
-    @media (min-width: 1700px) {
-      #coldStockGrid .cold-card.fefo-row { grid-template-columns: 28px minmax(0, 1fr) 168px 236px !important; gap: 10px !important; }
-    }
-
-    @media (max-width: 680px) {
-      .fefo-group-head { padding: 7px 10px; gap: 7px; }
-      .fefo-group-name { font-size: 19px; }
-      .fefo-group-total { margin-left: 0; flex-basis: 100%; font-size: 13.5px; }
-      .fefo-group-total b { font-size: 17px; }
-      #coldStockGrid .cold-card.fefo-row {
-        grid-template-columns: 26px minmax(0, 1fr) auto !important;
-        grid-template-areas: "chk when qty" "act act act" !important;
-        padding: 8px 10px 9px 6px !important; gap: 6px 8px !important;
-      }
-      .fefo-qty b { font-size: 28px; }
-      #coldStockGrid .fefo-act-col .cold-act-btn { font-size: 15px; }
-    }
-  
     /* ===== v7.8: 상단 줄 정리 (이동 탭 7개 한 줄 · 작업 버튼은 페이지별 · 설정은 ⚙️ 하나) ===== */
     .topbar { flex-wrap: nowrap; }
     .topbar .topbar-left { order: 1; flex: 0 0 auto; }
@@ -16073,7 +16025,7 @@ var qrcode = function() {
         //         소비기한이 지난 LOT 는 맨 위 경고 묶음으로 따로 모음 (출고 금지)
         const URG_ORDER = { expired: 0, danger: 1, warn: 2, ok: 3 };
         const urgOf = (lot) => (lot.dDay != null && lot.dDay < 0) ? 'expired' : (lot.expStatus || 'ok');
-        const ddayText = (lot) => lot.dDay == null ? '기한 미지정' : (lot.dDay < 0 ? `만료 ${Math.abs(lot.dDay)}일 경과` : (lot.dDay === 0 ? '오늘 만료' : `D-${lot.dDay}`));
+        const ddayText = (lot) => lot.dDay == null ? '기한 없음' : (lot.dDay < 0 ? `${Math.abs(lot.dDay)}일 지남` : (lot.dDay === 0 ? '오늘' : `D-${lot.dDay}`));
 
         const statusHtml = (lot) => {
           const etcStates = lot.activeStates.filter(st => st !== '가용');
@@ -16101,18 +16053,19 @@ var qrcode = function() {
             ? `<span class="fefo-row-prod"><span class="cold-badge ${formatColdVolClass(lot.vol)}">${escapeHtml(lot.vol)}</span> ${escapeHtml(lot.product)}</span>`
             : '';
           const st = statusHtml(lot);
-          return `<div class="cold-card fefo-row urg-${urg} ${isSelected ? 'is-selected' : ''}">
+          return `<div class="fefo-row urg-${urg} ${isSelected ? 'is-selected' : ''}">
             <label class="fefo-chk"><input type="checkbox" data-select-lot-key="${escapeHtml(lot.key)}" ${isSelected ? 'checked' : ''} title="다중출고 선택"></label>
+            <span class="fefo-dday">${escapeHtml(ddayText(lot))}</span>
             <div class="fefo-when">
               ${prodHtml}
-              <div class="fefo-when-top"><span class="cold-dday ${lot.expStatus}">${escapeHtml(ddayText(lot))}</span><span class="fefo-exp">~${escapeHtml(lot.expDate || '-')}</span></div>
+              <span class="fefo-exp">~${escapeHtml(lot.expDate || '-')}</span>
               <div class="fefo-when-sub"><span class="fefo-mfg">제조 ${escapeHtml((lot.mfgDate || '-').slice(2))}</span>${st}</div>
             </div>
             <div class="fefo-qty-col"><span class="fefo-qty"><b>${qty.toLocaleString()}</b>개</span><span class="fefo-box">${escapeHtml(formatBoxPcs(qty, lot.perBox))} · ${lot.perBox}입</span></div>
             <div class="fefo-act-col">
-              <button type="button" class="cold-act-btn cold-act-out" data-out-lot="${lotIdx}" data-out-type="${isExpiredBlock ? '폐기' : '출고'}">${isExpiredBlock ? '🗑 폐기' : '📤 출고'}</button>
-              <button type="button" class="cold-act-btn cold-act-st" data-out-lot="${lotIdx}" data-out-type="상태" title="상태 변경">🔄 상태</button>
-              <button type="button" class="cold-act-btn cold-act-adj" data-out-lot="${lotIdx}" data-out-type="조정" title="실사 조정">🔧 조정</button>
+              <button type="button" class="cold-act-btn cold-act-out" data-out-lot="${lotIdx}" data-out-type="${isExpiredBlock ? '폐기' : '출고'}">${isExpiredBlock ? '폐기' : '출고'}</button>
+              <button type="button" class="cold-act-btn cold-act-st" data-out-lot="${lotIdx}" data-out-type="상태" title="상태 변경">상태</button>
+              <button type="button" class="cold-act-btn cold-act-adj" data-out-lot="${lotIdx}" data-out-type="조정" title="실사 조정">조정</button>
             </div>
           </div>`;
         };
@@ -16132,7 +16085,7 @@ var qrcode = function() {
           const eq = expired.reduce((t, l) => t + getLotDisplayQtyForFilter(l), 0);
           html += `<section class="fefo-group urg-expired is-expired-block">
             <div class="fefo-group-head">
-              <span class="fefo-group-name">⚠️ 소비기한 지남 · 출고 금지</span>
+              <span class="fefo-group-name">소비기한 지남 · 출고 금지</span>
               <span class="fefo-group-total"><b>${eq.toLocaleString()}</b>개 · LOT ${expired.length} · 폐기 또는 조정 필요</span>
             </div>
             ${expired.map(l => rowHtml(l, 0, true)).join('')}
@@ -16146,7 +16099,8 @@ var qrcode = function() {
             <div class="fefo-group-head">
               <span class="cold-badge ${formatColdVolClass(g.vol)}">${escapeHtml(g.vol)}</span>
               <span class="fefo-group-name">${escapeHtml(g.product)}</span>
-              <span class="fefo-group-total">합계 <b>${q.toLocaleString()}</b>개 · ${bx.toLocaleString()}박스${pc ? ' + ' + pc.toLocaleString() + '개' : ''} · LOT ${g.lots.length}</span>
+              <span class="fefo-group-total"><b>${q.toLocaleString()}</b>개<small>${bx.toLocaleString()}박스${pc ? ' + ' + pc.toLocaleString() + '개' : ''} · LOT ${g.lots.length}</small></span>
+              <div class="fefo-bar" aria-hidden="true">${g.lots.map(l => `<i class="urg-${urgOf(l)}" style="flex-grow:${Math.max(1, getLotDisplayQtyForFilter(l))}"></i>`).join('')}</div>
             </div>
             ${g.lots.map((l, i) => rowHtml(l, i, false)).join('')}
           </section>`;
