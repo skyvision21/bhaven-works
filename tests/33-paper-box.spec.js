@@ -137,3 +137,28 @@ test('냉장 출고 화면: 박스 종류와 장수를 고르면 그 박스가 �
   await expect(page.locator('#toast')).toContainText('일괄 출고 완료');
   expect([stock(app.gas).can330, stock(app.gas).p1000, stock(app.gas).ice3]).toEqual([37, 100, 8]);
 });
+
+test('냉장 출고 화면: 종이박스 재고를 넣기 전이라도 캔은 한 번 고르면 다음부터 미리 골라지고, 재고 있는 캔 박스가 하나뿐이면 그것을 고른다', async ({ page, app }) => {
+  seedCan(app.gas);
+  app.gas.clearCache();
+  await app.open({ mode: 'cold' });
+  await page.evaluate(() => switchMode('cold'));
+  await page.waitForFunction(() => coldUnifiedLots.length === 3);
+  const openCan = () => page.evaluate(() => openColdOutModal(coldUnifiedLots.findIndex(l => l.vol === '캔'), '출고'));
+  const pick = page.locator('#co_paper [data-box-pick]');
+  await openCan();
+  await expect(pick).toHaveValue('');
+  await pick.selectOption('can235');
+  await page.fill('#co_boxes', '1');
+  await page.click('#co_saveBtn');
+  await expect(page.locator('#coldOutModalBackdrop')).not.toHaveClass(/open/);
+  await openCan();
+  await expect(pick).toHaveValue('can235');
+  await page.evaluate(() => { closeColdOutModal(); localStorage.removeItem('bhaven_can_box_v1'); });
+  open_(app.gas, 'can330', 40);
+  app.gas.clearCache();
+  await page.evaluate(() => fetchCold(true));
+  await page.waitForFunction(() => coldData.paper.items.some(i => i.key === 'can330' && i.started));
+  await openCan();
+  await expect(pick).toHaveValue('can330');
+});
