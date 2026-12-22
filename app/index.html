@@ -6176,7 +6176,7 @@
       .cold-row-dates-line .mfg-sub { display: block; margin-left: 0 !important; }
     }
   
-    /* ===== 선입선출 재고카드 (3단 시안, 사용자 확인 전) ===== */
+    /* ===== v7.22.0 선입선출 재고카드 (PC 3단 · 태블릿 2단 · 휴대폰 1단) ===== */
     #coldStockGrid.cold-stock-grid{--fl:rgba(148,163,184,.16);--fm:#94a3b8;--fc:#131d30;--fh:#f8fafc;--red:#f87171;--amb:#fbbf24;--grn:#34d399;display:grid;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;align-items:stretch!important}
     body.theme-light #coldStockGrid.cold-stock-grid{--fl:#e6eaf0;--fm:#5b6779;--fc:#fff;--fh:#0f172a;--red:#dc2626;--amb:#b45309;--grn:#047857}
     .fefo-group{background:var(--fc);border:1px solid var(--fl);border-radius:16px;overflow:hidden;min-width:0;container-type:inline-size}
@@ -11732,7 +11732,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.21.1';
+    const APP_VERSION = 'v7.22.0';
 
     function loadConfig() {
       let saved = {};
@@ -16069,7 +16069,7 @@ var qrcode = function() {
       return lot.totalQty;
     }
 
-    /* 냉장 재고 보기 방식: 카드 / 목록 (기기마다 기억) */
+    /* v7.22.0 냉장 재고 보기 방식: 카드 / 목록 (기기마다 기억) */
     let coldView = 'cards';
     try { if (localStorage.getItem('bhaven_cold_view') === 'table') coldView = 'table'; } catch (e) {}
     function setColdView(v) {
