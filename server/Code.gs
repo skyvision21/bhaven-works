@@ -8,8 +8,9 @@
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
 
    v4.18.0 변경 사항
-   - 종이박스 재고 장부: '박스_기준'(안전재고·공급처) · '박스_입출고' 시트 자동 생성 (500ml · 1L · 2L · 캔 235ml · 캔 330ml, 단위: 장)
-   - 냉장 '출고' 때 박스 수만큼 그 용량의 종이박스 차감, 출고 기록을 취소하면 되돌림 (샘플·폐기·낱개는 차감 없음)
+   - 종이박스 재고 장부: '박스_기준'(안전재고·공급처) · '박스_입출고' 시트 자동 생성 (500ml · 1L · 2L · 캔 235ml · 캔 330ml · 아이스박스 1~4번, 단위: 장)
+   - 냉장 '출고' 때 고른 박스(box)를 장수(boxCount)만큼 차감, 출고 기록을 취소하면 되돌림 (샘플·폐기는 차감 없음)
+     박스를 고르지 않으면 용량에 맞는 종이박스를 박스 수만큼 차감
    - 처음 재고(기초 재고 또는 입고)를 넣은 종류부터 차감 시작
    - 냉장 상태에 paper(종류별 남은 장수, 캔 제품이 마지막에 쓴 박스) 추가
 
@@ -1742,7 +1743,7 @@ function saveColdOutboundOrAdjust_(payload, auth) {
       recordColdCustomerUsage_(customer, nowStr.slice(0, 10));
     }
 
-    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, canBox: payload.canBox, customer }], auth) : null;
+    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, box: payload.box, boxCount: payload.boxCount, customer }], auth) : null;
     invalidateColdCache_();
     return paper ? { id, deltaQty, paper } : { id, deltaQty };
   } finally { lock.releaseLock(); }
@@ -1839,7 +1840,7 @@ function saveColdOutboundBatch_(payload, auth) {
       perBox, boxes, pcs, -mag,
       customer, memo, ''
     ]);
-    paperLines.push({ id, product, vol, boxes, canBox: it.canBox, customer });
+    paperLines.push({ id, product, vol, boxes, box: it.box, boxCount: it.boxCount, customer });
     totalQty += mag;
 
     const key = lotKeyOf_(product, vol, mfgDate, expDate, location);
@@ -3681,8 +3682,8 @@ function bottleWarehouseInfo_(extractDate) {
 /* =====================================================================
 10. 종이박스 재고 장부 (v4.18.0) — 냉장창고에서 출고할 때 쓰는 포장용 종이박스 (단위: 장)
    시트 '박스_기준': 종류별 안전재고·공급처 / 시트 '박스_입출고': 한 줄 = 한 번의 변동 (지우지 않고 반대 줄로 되돌림)
-   - 냉장 '출고'의 박스 수 = 종이박스 장수. 연동키 'CO|냉장 기록ID'
-   - 냉장 장부는 캔을 '캔'으로만 적으므로 235ml/330ml 는 앱이 보낸 canBox → 이름의 숫자 → 그 제품이 마지막에 쓴 박스 순으로 정함
+   - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼. 연동키 'CO|냉장 기록ID'
+   - 냉장 장부는 캔을 '캔'으로만 적으므로 235ml/330ml 는 앱이 고른 박스 → 이름의 숫자 → 그 제품이 마지막에 쓴 박스 순으로 정함
    ===================================================================== */
 const PAPER_SET_SHEET = '박스_기준';
 const PAPER_SET_HEADERS = ['품목키', '품목명', '안전재고', '공급처', '수정일시'];
@@ -3694,7 +3695,11 @@ const PAPER_ITEMS = [
   { key: 'p1000',  name: '종이박스 1L' },
   { key: 'p2000',  name: '종이박스 2L' },
   { key: 'can235', name: '종이박스 캔 235ml' },
-  { key: 'can330', name: '종이박스 캔 330ml' }
+  { key: 'can330', name: '종이박스 캔 330ml' },
+  { key: 'ice1',   name: '아이스박스 1번' },
+  { key: 'ice2',   name: '아이스박스 2번' },
+  { key: 'ice3',   name: '아이스박스 3번' },
+  { key: 'ice4',   name: '아이스박스 4번' }
 ];
 const PAPER_DEFECT_REASONS = ['찢어짐·젖음', '인쇄·규격 불량', '기타'];
 const PAPER_HISTORY_MAX = 300;
@@ -3853,12 +3858,12 @@ function savePaperSetting_(payload) {
 
 /* 냉장 용량 → 종이박스 종류. 정할 수 없으면 '' */
 function paperKeyForLine_(line, lastCan) {
+  if (line.box) return paperItemOf_(line.box).key;
   const vol = normalizeVol_(line.vol);
   if (vol === '500ml') return 'p500';
   if (vol === '1L') return 'p1000';
   if (vol === '2L') return 'p2000';
   if (!/캔|^can/i.test(vol)) return '';
-  if (line.canBox === 'can235' || line.canBox === 'can330') return line.canBox;
   const m = (vol + ' ' + line.product).match(/(235|330)/);
   return m ? 'can' + m[1] : (lastCan[line.product] || '');
 }
@@ -3871,8 +3876,9 @@ function applyPaperForOutbound_(lines, auth) {
     const at = nowStr_(), dev = deviceLabel_(auth);
     const rows = [], sum = {}, skipped = [];
     lines.forEach(l => {
-      const n = Math.floor(Number(l.boxes) || 0);
-      if (!(n > 0)) return;
+      const given = l.boxCount !== undefined && l.boxCount !== null && l.boxCount !== '';
+      const n = Math.floor(Number(given ? l.boxCount : l.boxes) || 0);
+      if (l.box === 'none' || !(n > 0) || n > 100000) return;
       const key = paperKeyForLine_(l, lastCan);
       if (!key) { skipped.push({ product: l.product, vol: l.vol, why: 'kind' }); return; }
       if (!st[key].started) { skipped.push({ product: l.product, vol: l.vol, why: 'notStarted', name: paperItemOf_(key).name }); return; }
