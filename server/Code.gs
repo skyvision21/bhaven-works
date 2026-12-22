@@ -1,11 +1,14 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.19.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.20.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.20.0 변경 사항
+   - 버 교체 발주 알림: 누적 50톤부터. '발주' · '발주취소' 기록, 홈 화면용 가벼운 조회 GET grinder
 
    v4.19.0 변경 사항
    - 그라인더 버 교체주기: 마지막 교체일 다음 날부터 스케줄 원두량을 더해 60톤(버 1개 20톤 × 3대)과 비교 ('그라인더_버' 시트)
@@ -89,7 +92,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.19.0';
+const API_VERSION = 'v4.20.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -644,6 +647,7 @@ function doGet(e) {
       if (p.action === 'warehouse') return jsonOut_(getWarehouseData(p.date || ''));
       if (p.action === 'cold')      return jsonOut_(getColdState_(p.force === '1'));
       if (p.action === 'quality')   return jsonOut_(getQualityState_(p.force === '1', p.date || ''));
+      if (p.action === 'grinder')   return jsonOut_(getGrinderState_());
       if (p.action === 'inventory') return jsonOut_(getInventoryState_());
       if (p.action === 'bottleCatalog') return jsonOut_(getBottleCatalogPublic_());
       if (p.action === 'month') {
@@ -3924,15 +3928,18 @@ function restorePaperForOutbound_(txIds, auth) {
 /* =====================================================================
 11. 그라인더 버 교체주기 (v4.19.0)
    버 1개당 원두 20톤 × 그라인더 3대 = 60톤을 갈면 교체.
-   시트 '그라인더_버': 한 줄 = 한 번의 기록. 맨 아래 줄이 지금 기준 (줄은 지우지 않음)
+   시트 '그라인더_버': 한 줄 = 한 번의 기록. 맨 아래 기준 · 교체 줄이 지금 기준 (줄은 지우지 않음)
    - 기준: 마지막 교체일과 그때까지 이미 간 양을 맞춤 (처음 시작 · 고치기)
    - 교체: 버를 바꾼 날. 누적이 0부터 다시 시작
+   - 발주 · 발주취소: 새 버를 주문했다는 표시 (알림 끄기). 누적 계산에는 영향 없음
    누적 = 이미 간 양 + 교체일 다음 날부터 스케줄 원두량 합계 (오늘은 일반창고에서 투입 완료한 칸만)
    ===================================================================== */
 const GRINDER_SHEET = '그라인더_버';
 const GRINDER_HEADERS = ['기록ID', '일시', '구분', '교체일', '이미 간 양(kg)', '이전 버 누적(kg)', '비고', '기록기기'];
 const GRINDER_COUNT = 3;
 const BURR_LIMIT_KG = 20000;
+const BURR_ORDER_KG = 50000;            // 누적이 이만큼 되면 새 버 발주 알림
+const GRINDER_KINDS = ['기준', '교체', '발주', '발주취소'];
 const GRINDER_AVG_DAYS = 28;
 const GRINDER_MAX_DAYS = 1830;         // 교체일은 최대 5년 전까지
 const CACHE_KEY_GRIND = 'BHAVEN_GRIND_V1_';
@@ -3952,7 +3959,18 @@ function readGrinderRows_() {
       date: formatDateCell_(r[3], tz), carryKg: roundKg_(r[4]), prevKg: r[5] === '' ? null : roundKg_(r[5]),
       memo: String(r[6] || '').trim(), device: String(r[7] || '').trim()
     }))
-    .filter(r => r.id && (r.kind === '기준' || r.kind === '교체') && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+    .filter(r => r.id && GRINDER_KINDS.indexOf(r.kind) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+}
+
+function grinderBase_(rows) {
+  const list = rows.filter(r => r.kind === '기준' || r.kind === '교체');
+  return list.length ? list[list.length - 1] : null;
+}
+/* 지금 버를 쓰는 동안 넣은 발주 날짜 ('' = 아직). 교체하면 지난 발주는 끝난 것으로 봄 */
+function grinderOrderDate_(rows, base) {
+  const list = rows.filter(r => r.kind !== '기준');
+  const last = list.length ? list[list.length - 1] : null;
+  return base && last && last.kind === '발주' && last.date > base.date ? last.date : '';
 }
 
 /* 한 달치 날짜별 원두량(kg). 지난 달은 잘 안 바뀌므로 6시간 기억 (앱에서 그 달 스케줄을 저장하면 지움) */
@@ -4007,7 +4025,7 @@ function getGrinderState_() {
   try {
     const todayStr = nowStr_().slice(0, 10);
     const rows = readGrinderRows_();
-    const base = rows.length ? rows[rows.length - 1] : null;
+    const base = grinderBase_(rows);
     const avgFrom = shiftDateStr_(todayStr, -GRINDER_AVG_DAYS);
     const daily = grindDaily_(base && base.date < avgFrom ? base.date : avgFrom, todayStr);
     const limitKg = BURR_LIMIT_KG * GRINDER_COUNT;
@@ -4017,7 +4035,8 @@ function getGrinderState_() {
     const avgKg = days.length ? roundKg_(days.reduce((s, d) => s + daily[d], 0) / diffDaysStr_(days[0], todayStr)) : 0;
     const daysLeft = base && avgKg > 0 ? Math.ceil(Math.max(0, limitKg - usedKg) / avgKg) : null;
     return {
-      ok: true, count: GRINDER_COUNT, burrKg: BURR_LIMIT_KG, limitKg: limitKg,
+      ok: true, count: GRINDER_COUNT, burrKg: BURR_LIMIT_KG, limitKg: limitKg, orderKg: BURR_ORDER_KG,
+      orderDate: grinderOrderDate_(rows, base),
       started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg,
       daysLeft: daysLeft, dueDate: daysLeft !== null && daysLeft <= 3650 ? shiftDateStr_(todayStr, daysLeft) : '',
       history: rows.slice(-20).reverse()
@@ -4029,15 +4048,19 @@ function getGrinderState_() {
 
 function saveGrinderRecord_(payload, auth) {
   const p = payload || {};
-  const kind = p.kind === '교체' ? '교체' : '기준';
+  const kind = GRINDER_KINDS.indexOf(p.kind) >= 0 ? p.kind : '기준';
   const todayStr = nowStr_().slice(0, 10);
   assertValidDateStr_(p.date, '교체일');
   if (p.date > todayStr) throw new Error('교체일은 오늘까지만 넣을 수 있습니다.');
   if (diffDaysStr_(p.date, todayStr) > GRINDER_MAX_DAYS) throw new Error('교체일이 너무 오래되었습니다 (5년 이내).');
   const rows = readGrinderRows_();
-  const base = rows.length ? rows[rows.length - 1] : null;
+  const base = grinderBase_(rows);
   let carryKg = 0, prevKg = '';
-  if (kind === '교체') {
+  if (kind === '발주' || kind === '발주취소') {
+    if (!base) throw new Error('먼저 마지막 교체일을 넣어 주세요.');
+    if (kind === '발주' && p.date <= base.date) throw new Error('마지막 교체일(' + base.date + ') 뒤의 날짜를 골라 주세요.');
+    if (Boolean(grinderOrderDate_(rows, base)) === (kind === '발주')) return { kind: kind, date: p.date, already: true };
+  } else if (kind === '교체') {
     if (!base) throw new Error('먼저 마지막 교체일을 넣어 주세요.');
     if (p.date <= base.date) throw new Error('마지막 교체일(' + base.date + ') 뒤의 날짜를 골라 주세요.');
     prevKg = roundKg_(base.carryKg + sumGrind_(grindDaily_(base.date, todayStr), base.date, p.date));

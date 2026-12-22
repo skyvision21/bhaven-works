@@ -56,7 +56,7 @@ test('재고 > 장비·부품: 교체일 넣기 → 막대가 차오름 → 교�
   await page.fill('#gr_carry', '50');
   await page.click('#grSaveBtn');
   await expect(page.locator('#grUsed')).toHaveText('50.4');
-  await expect(page.locator('#grBadge')).toHaveText('교체 준비');
+  await expect(page.locator('#grBadge')).toHaveText('버 발주 필요');
   expect(await page.locator('.gr-tank i').evaluate(e => e.style.height)).toBe('84%');
   await page.click('#grSwapBtn');
   await page.click('#grSaveBtn');
@@ -72,4 +72,41 @@ test('보기 전용 기기는 막대만 보이고 교체 버튼이 없다', asyn
   await expect(page.locator('#grBadge')).toHaveText('교체 필요');
   await expect(page.locator('.gr-tank')).toBeVisible();
   await expect(page.locator('.gr-acts')).toHaveCount(0);
+});
+
+test('v7.21.0 50톤 발주 알림: 홈에 뜨고, 누르면 버 화면, 발주하면 꺼지고 취소하면 다시, 60톤이면 교체 알림', async ({ page, app }) => {
+  const at = kg => ok(save(app.gas, { kind: '기준', date: todayStr(-6), carryKg: kg }));
+  at(49900);
+  await app.open({ mode: 'home' });
+  await page.waitForFunction(() => grinderState && grinderState.usedKg === 49900);
+  await expect(page.locator('#hmBurr')).toBeHidden();
+  at(50000);
+  await page.reload();
+  await expect(page.locator('#hmBurr')).toContainText('새 버를 발주해 주세요');
+  await page.click('#hmBurr');
+  await expect(page.locator('#grBadge')).toHaveText('버 발주 필요');
+  await page.click('#grOrderBtn');
+  await expect(page.locator('#grBadge')).toHaveText('발주함 · 교체 대기');
+  await expect(page.locator('#grOrderBtn')).toHaveCount(0);
+  await page.evaluate(() => switchMode('home'));
+  await expect(page.locator('#hmBurr')).toBeHidden();
+  await page.evaluate(() => openGrinderFromHome());
+  await page.click('#grUnorderBtn');
+  await expect(page.locator('#grBadge')).toHaveText('버 발주 필요');
+  await page.click('#grOrderBtn');
+  await expect(page.locator('#grBadge')).toHaveText('발주함 · 교체 대기');
+  at(60500);                                                   // 교체일을 고쳐도 발주 표시는 남음
+  await page.reload();
+  await page.evaluate(() => switchMode('home'));
+  await expect(page.locator('#hmBurr')).toContainText('버를 교체해 주세요');
+  ok(save(app.gas, { kind: '교체', date: todayStr(0) }));       // 교체하면 지난 발주는 끝
+  expect(state(app.gas)).toMatchObject({ usedKg: 0, orderDate: '' });
+});
+
+test('v7.21.0 재고 화면이 숨김인 기기에는 홈 발주 알림이 없다', async ({ page, app }) => {
+  ok(save(app.gas, { kind: '기준', date: todayStr(-6), carryKg: 55000 }));
+  await app.open({ mode: 'home', cfg: { perms: { inventory: 'none' } } });
+  await page.evaluate(() => fetchHome());
+  await expect(page.locator('#hmBurr')).toBeHidden();
+  expect(app.net.calls.filter(c => c.action === 'grinder')).toHaveLength(0);
 });
