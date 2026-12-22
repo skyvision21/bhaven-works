@@ -11664,6 +11664,7 @@ var qrcode = function() {
     let coldOutType = '출고';
     let coldOutTargetInv = '가용';
     let editingDate = null;
+    let calBaseRev;   // 편집창을 열 때 본 일정의 지문 (예전 서버면 undefined)
 
     let wakeLockSentinel = null;
     let deferredInstallPrompt = null;
@@ -11706,7 +11707,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.21.0';
+    const APP_VERSION = 'v7.21.1';
 
     function loadConfig() {
       let saved = {};
@@ -12406,6 +12407,18 @@ var qrcode = function() {
       return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
     }
 
+    /* v7.21.1 '이 값으로 맞추기' 요청: 두 번 처리돼도 결과가 같아 매번 새 requestId 를 씀.
+       (응답을 못 받은 A → B → 다시 A 순서로 누르면, 옛 ID 를 다시 쓴 마지막 A 를 서버가 중복으로 보고 무시했음)
+       입고 · 출고처럼 더하고 빼는 요청은 지금처럼 같은 ID 로 중복을 막음 */
+    const REPEAT_SAFE_ACTIONS = new Set(['toggleDone', 'toggleFillingDone', 'toggleWarehouseDone', 'saveDaySchedule',
+      'beanAdjust', 'bottleAdjust', 'paperAdjust', 'bottleSaveSetting', 'paperSaveSetting',
+      'coldSaveCoffee', 'coldSaveCustomer', 'deviceUpdate', 'rolesSave']);
+    function isRepeatSafe(b) {
+      if (REPEAT_SAFE_ACTIONS.has(b.action)) return true;
+      if (b.action === 'saveQuality' || b.action === 'saveHygiene') return Boolean(b.payload && b.payload.id);   // 이미 있는 기록 고치기
+      return b.action === 'invSave' && Boolean(b.item && b.item.id);
+    }
+
     async function apiPost(bodyObj) {
       assertActionAllowed(bodyObj && bodyObj.action);
       if (bodyObj && bodyObj.action === 'saveDaySchedule' && bodyObj.payload && !bodyObj.payload.cid) bodyObj.payload.cid = myClientId();   // v7.15.1 누가 고쳤는지(이 기기인지) 서버에 남김
@@ -12413,8 +12426,9 @@ var qrcode = function() {
       if (!isAllowedApiUrl(cfg.apiUrl)) throw new Error('허용되지 않은 API 주소');
       const sig = JSON.stringify(bodyObj);
       const pend = loadPendingRids();
-      const rid = bodyObj.requestId || (pend[sig] && pend[sig].rid) || newRequestId();
-      if (!bodyObj.requestId) { pend[sig] = { rid, at: (pend[sig] && pend[sig].at) || Date.now() }; savePendingRids(pend); }
+      const reuse = !isRepeatSafe(bodyObj);
+      const rid = bodyObj.requestId || (reuse && pend[sig] && pend[sig].rid) || newRequestId();
+      if (!bodyObj.requestId && reuse) { pend[sig] = { rid, at: (pend[sig] && pend[sig].at) || Date.now() }; savePendingRids(pend); }
       const payload = { ...bodyObj, requestId: rid };
       if (cfg.apiToken) payload.token = cfg.apiToken;
       const res = await fetchJsonWithTimeout(cfg.apiUrl, {
@@ -12741,7 +12755,7 @@ var qrcode = function() {
     /* 저장 알림: '저장됨' + 자동으로 바뀐 것만 짧게 */
     function savedToastText(head, res, can) {
       const extra = [];
-      if (can) extra.push(`다음 날 '캔 생산일' ${can.removed ? '지움' : '붙임'}`);
+      if (can && !can.failed) extra.push(`다음 날 '캔 생산일' ${can.removed ? '지움' : '붙임'}`);
       const wr = (res && (res.whReset || (res.result && res.result.whReset))) || [];
       if (wr.length) extra.push(`투입 완료 ${wr.length}건 되돌림`);
       return head + (extra.length ? ' · ' + extra.join(' · ') : '');
@@ -12749,41 +12763,72 @@ var qrcode = function() {
     function removeCanSummaryText(existingSummary) {
       return String(existingSummary || '').split(/\s*·\s*/).map(x => x.trim()).filter(x => x && x !== '캔 생산일').join(' · ');
     }
-    /* v7.14.1 이 날 캔이 있으면 다음 날 요약에 '캔 생산일'을 붙이고, 없으면(캔 취소) 지움 */
+    /* 서버에서 방금 읽은 그 날짜의 일정 (없으면 null). 못 읽으면 오류를 그대로 던짐 → 부르는 쪽에서 저장을 멈춤 */
+    async function fetchDayEntry(dateStr) {
+      const [y, m] = dateStr.split('-').map(Number);
+      const month = await apiGet({ action: 'month', year: y, month: m });
+      return (month && month[dateStr]) || null;
+    }
+    /* 저장 전에 '내가 본 내용'을 함께 보냄 (서버 v4.20.1). 예전 서버가 준 일정에는 rev 가 없어 확인하지 않음 */
+    function baseRevOf(entry) { return entry ? entry.rev : ''; }
+
+    /* v7.14.1 이 날 캔이 있으면 다음 날 요약에 '캔 생산일'을 붙이고, 없으면(캔 취소) 지움
+       v7.21.1 다음 날은 한 줄 전체를 다시 저장하므로, 서버에서 방금 읽은 내용으로만 저장 (못 읽으면 건드리지 않고 failed) */
     async function syncNextDayCanSummaryIfNeeded(extractDateStr, slots) {
       const hasCan = hasCanInSlots(slots);
       const nextDate = addDaysStr(extractDateStr, 1);
       const [ny, nm] = nextDate.split('-').map(Number);
-      let nextEntry = null;
-      if (ny === curYear && nm === curMonth && monthData && monthData[nextDate]) {
-        nextEntry = monthData[nextDate];
-      } else {
-        try {
-          const nextMonthObj = await apiGet({ action: 'month', year: ny, month: nm });
-          nextEntry = (nextMonthObj && nextMonthObj[nextDate]) ? nextMonthObj[nextDate] : null;
-        } catch (e) {
-          nextEntry = null;
+      const inView = ny === curYear && nm === curMonth && monthData;
+      const nextSummaryOf = (entry) => {
+        const prev = String((entry && entry.summary) || '').trim();
+        const next = hasCan ? appendCanSummaryText(prev) : removeCanSummaryText(prev);
+        return next === prev ? null : next;
+      };
+      if (inView && monthData[nextDate] && nextSummaryOf(monthData[nextDate]) === null) return false;
+      try {
+        const nextEntry = await fetchDayEntry(nextDate);
+        const nextSummary = nextSummaryOf(nextEntry);
+        if (nextSummary === null) return false;
+        markOwnSave(nextDate);
+        const nextPayload = buildSavePayloadFromCalEntry(nextDate, nextEntry, nextSummary);
+        nextPayload.auto = '캔 생산일';
+        nextPayload.baseRev = baseRevOf(nextEntry);
+        await apiPost({ action: 'saveDaySchedule', payload: nextPayload });
+        if (inView) {
+          monthData[nextDate] = {
+            ...(nextEntry || {}),
+            summary: nextSummary,
+            slots: nextPayload.slots,
+            bottles: nextPayload.bottles,
+            notice: nextPayload.notice,
+            rev: undefined   // 다시 읽기 전까지는 지문을 모름
+          };
         }
+        return { date: nextDate, removed: !hasCan };
+      } catch (e) {
+        return hasCan ? { date: nextDate, failed: true } : false;
       }
-      const prevSummary = nextEntry ? String(nextEntry.summary || '').trim() : '';
-      if (!hasCan && !nextEntry) return false;
-      const nextSummary = hasCan ? appendCanSummaryText(prevSummary) : removeCanSummaryText(prevSummary);
-      if (nextSummary === prevSummary) return false;
-      markOwnSave(nextDate);
+    }
+    function warnCanSyncFailed(can) {
+      if (!can || !can.failed) return;
+      alert(`일정은 저장됐지만, 다음 날(${formatDisplayDate(can.date)}) 요약에 '캔 생산일'을 붙이지 못했습니다.\n다음 날 일정은 그대로 두었습니다. 인터넷 연결을 확인하고 그날 요약에 직접 적어 주세요.`);
+    }
 
-      const nextPayload = buildSavePayloadFromCalEntry(nextDate, nextEntry, nextSummary);
-      nextPayload.auto = '캔 생산일';
-      await apiPost({ action: 'saveDaySchedule', payload: nextPayload });
-      if (ny === curYear && nm === curMonth && monthData) {
-        monthData[nextDate] = {
-          ...(nextEntry || {}),
-          summary: nextSummary,
-          slots: nextPayload.slots,
-          bottles: nextPayload.bottles,
-          notice: nextPayload.notice
-        };
+    /* v7.21.1 편집창을 연 뒤 다른 기기가 같은 날을 고쳤으면 물어보고 저장. 취소하면 null */
+    function scheduleConflictText(err) {
+      const m = String((err && err.message) || '').match(/\[SCHEDULE_CONFLICT\]\s*(.*)/);
+      return m ? m[1] : '';
+    }
+    async function postScheduleChecked(payload, baseRev) {
+      const body = typeof baseRev === 'string' ? { ...payload, baseRev } : payload;
+      try {
+        return await apiPost({ action: 'saveDaySchedule', payload: body });
+      } catch (err) {
+        const why = scheduleConflictText(err);
+        if (!why) throw err;
+        if (!confirm(`⚠️ ${why}\n\n· 확인: 바뀐 내용을 지우고 지금 화면 내용으로 저장\n· 취소: 저장하지 않음 (창을 닫고 다시 열면 바뀐 내용이 보입니다)`)) return null;
+        return apiPost({ action: 'saveDaySchedule', payload });
       }
-      return { date: nextDate, removed: !hasCan };
     }
 
     /* ===== 공통 설비 카드 렌더러 (추출/주입) ===== */
@@ -13277,10 +13322,9 @@ var qrcode = function() {
           rawStr = rawStr.slice(0, tailParen.index).trim();
         }
         rawStr.split(/\r?\n/).forEach(rawLine => {
-          let line = rawLine.trim()
-            .replace(/\s*~\d{4}-\d{2}-\d{2}\s*$/, '')
-            .replace(/\s*\[[^\]]*\]\s*$/, '')
-            .trim();
+          const noExp = rawLine.trim().replace(/\s*~\d{4}-\d{2}-\d{2}\s*$/, '');
+          const lineVol = ((noExp.match(/\[([^\]]*)\]\s*$/) || [])[1] || '').split('/')[0].trim();   // 여러 종 칸: 줄마다 적힌 용량
+          let line = noExp.replace(/\s*\[[^\]]*\]\s*$/, '').trim();
           if (!line || line.toUpperCase() === 'X' || line === '휴무') return;
           let kg = 0;
           let name = line;
@@ -13294,7 +13338,8 @@ var qrcode = function() {
           if (!name) name = line;
           /* v7.13.0 제품 기준의 '쓰는 원두'로 묶음 (같은 제품이라도 용기마다 다른 원두일 수 있음) */
           const sb = data.beanInfo && data.beanInfo.slotBean && data.beanInfo.slotBean[bKey];
-          const mapped = sb && sb[name.replace(/\s+/g, '').toLowerCase()];
+          const nameKey = name.replace(/\s+/g, '').toLowerCase();
+          const mapped = sb && (sb[nameKey + '|' + lineVol.replace(/\s+/g, '').toLowerCase()] || sb[nameKey]);
           const prodName = name;
           if (mapped) name = mapped;
           const normKey = name.replace(/\s+/g, '').toLowerCase();
@@ -13303,7 +13348,7 @@ var qrcode = function() {
           }
           const rec = beanSumMap[normKey];
           if (mapped && prodName.replace(/\s+/g, '') !== name.replace(/\s+/g, '')) {
-            const vol = (String(j.text || '').match(/\(([^()]*)\)\s*$/) || [])[1];
+            const vol = lineVol || (String(j.text || '').match(/\(([^()]*)\)\s*$/) || [])[1];
             const pl = prodName + (vol ? ' ' + vol.split(' ')[0] : '');
             if (!rec.prods.includes(pl)) rec.prods.push(pl);
           }
@@ -14524,6 +14569,7 @@ var qrcode = function() {
       document.getElementById('bottleTargetHint').textContent = `당일 투입 (${dateStr}) → 익일 병입 (${nextStr})`;
 
       syncAllProductSelectOptions();
+      calBaseRev = baseRevOf(monthData[dateStr]);
       const entry = monthData[dateStr] || { summary: '', slots: {}, notice: '', bottles: {} };
       const slots = entry.slots || {};
       const b = parseBottleExtras(entry.bottles);
@@ -14906,10 +14952,12 @@ var qrcode = function() {
       btn.disabled = true; btn.textContent = '저장 중...';
       try {
         markOwnSave(targetDate);
-        const res = await apiPost({ action: 'saveDaySchedule', payload });
+        const res = await postScheduleChecked(payload, calBaseRev);
+        if (!res) { showToast('저장하지 않았습니다.'); return; }
         const can = await syncNextDayCanSummaryIfNeeded(targetDate, payload.slots);
         closeCalModal(true);
         showToast(savedToastText('저장됨', res, can));
+        warnCanSyncFailed(can);
         await fetchCalendar();
       } catch (err) {
         alert('저장 오류: ' + err.message);
@@ -14918,17 +14966,32 @@ var qrcode = function() {
       }
     }
 
+    /* 받을 날의 일정을 서버에서 확인 (달력에 안 불러온 달도). 못 읽으면 알리고 undefined */
+    async function lookupTargetDay(target, what) {
+      try { return await fetchDayEntry(target); }
+      catch (err) { alert(`${what} 날(${formatDisplayDate(target)})에 이미 일정이 있는지 확인하지 못해 멈췄습니다.\n인터넷 연결을 확인하고 다시 눌러 주세요.\n(${err.message})`); return undefined; }
+    }
+
     async function copyToDate() {
       const target = document.getElementById('copyTargetDate').value;
       if (!target) { alert('복사할 날짜를 선택하세요.'); return; }
-      if (!confirm(`현재 일정을 ${target} 날짜로 복사 저장할까요?`)) return;
+      const src = editingDate;
       const payload = collectCalPayload(target);
       payload.resetDone = true;
+      const cur = await lookupTargetDay(target, '복사할');
+      if (cur === undefined) return;
+      const hasTarget = buildDaySnapshotFromCalEntry(cur).found;
+      if (!confirm(hasTarget
+        ? `⚠️ ${target}에 이미 일정이 있습니다.\n\n복사하면 그 일정은 지워지고 이 내용으로 바뀝니다. (투입 완료했던 원두 · 보틀은 되돌림)\n그래도 복사할까요?`
+        : `현재 일정을 ${target} 날짜로 복사 저장할까요?`)) return;
       try {
         markOwnSave(target);
-        const res = await apiPost({ action: 'saveDaySchedule', payload });
+        const res = await postScheduleChecked(payload, baseRevOf(cur));
+        if (!res) { showToast('복사하지 않았습니다.'); return; }
+        if (target === src && editingDate === src) calBaseRev = undefined;   // 편집 중인 날에 그대로 저장함
         const can = await syncNextDayCanSummaryIfNeeded(target, payload.slots);
         showToast(savedToastText(`${Number(target.slice(5, 7))}/${Number(target.slice(8))}로 복사됨`, res, can));
+        warnCanSyncFailed(can);
         await fetchCalendar();
       } catch (err) {
         alert('복사 오류: ' + err.message);
@@ -14946,7 +15009,13 @@ var qrcode = function() {
       if (!target) { alert('옮길 날짜를 선택하세요.'); return; }
       if (target === src) { alert('같은 날짜로는 옮길 수 없습니다.'); return; }
       const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
-      const hasTarget = buildDaySnapshotFromCalEntry(monthData && monthData[target]).found;
+      const cur = await lookupTargetDay(target, '옮길');
+      if (cur === undefined) return;
+      const curSrc = await lookupTargetDay(src, '옮기기 전');
+      if (curSrc === undefined) return;
+      if (typeof calBaseRev === 'string' && calBaseRev !== baseRevOf(curSrc) &&
+        !confirm(`⚠️ 편집창을 연 뒤에 ${md(src)} 일정이 바뀌었습니다.\n\n· 확인: 지금 화면 내용으로 옮김 (바뀐 내용은 지워짐)\n· 취소: 옮기지 않음 (창을 닫고 다시 열면 바뀐 내용이 보입니다)`)) return;
+      const hasTarget = buildDaySnapshotFromCalEntry(cur).found;
       if (!confirm(`${md(src)} 일정을 ${md(target)}로 옮길까요?\n\n· ${md(target)}: ${hasTarget ? '이미 있는 일정이 이 내용으로 바뀝니다' : '이 내용이 저장됩니다'}\n· ${md(src)}: 비워집니다 (투입 완료했던 원두 · 보틀은 되돌림)`)) return;
       const payload = collectCalPayload(target);
       const srcSummary = payload.summary;
@@ -14957,12 +15026,13 @@ var qrcode = function() {
       if (btn) { btn.disabled = true; btn.textContent = '옮기는 중...'; }
       try {
         markOwnSave(target); markOwnSave(src);
-        await apiPost({ action: 'saveDaySchedule', payload });
+        if (!(await postScheduleChecked(payload, baseRevOf(cur)))) { showToast('옮기지 않았습니다.'); return; }
         const canT = await syncNextDayCanSummaryIfNeeded(target, payload.slots);
         const res = await apiPost({ action: 'saveDaySchedule', payload: empty });
         const canS = await syncNextDayCanSummaryIfNeeded(src, {});
         closeCalModal(true);
         showToast(savedToastText(`${md(target)}로 옮김`, res, canS || canT));
+        warnCanSyncFailed(canT);
         await fetchCalendar();
       } catch (err) {
         alert('옮기기 오류: ' + err.message);
