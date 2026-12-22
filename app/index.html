@@ -6236,6 +6236,52 @@
     #coldStockGrid .fefo-row .cold-act-btn.cold-act-out:hover{background:#ea580c;border-color:#ea580c;color:#fff}
     #coldStockGrid .is-expired-block .fefo-row .cold-act-btn.cold-act-out,body.theme-light #coldStockGrid .is-expired-block .fefo-row .cold-act-btn.cold-act-out{background:transparent;border-color:var(--red);color:var(--red)}
 
+    /* 목록 보기: LOT 한 건 = 한 줄 */
+    #coldStockGrid.cold-stock-grid.as-list{grid-template-columns:minmax(0,1fr)!important}
+    .cold-viewsw button{font-size:15px;padding:9px 16px;min-height:38px}
+    #view_cold .cold-viewsw button.active{background:#0891b2;color:#fff}
+    .cold-list{background:var(--fc);border:1px solid var(--fl);border-radius:16px;overflow:hidden}
+    body.theme-light .cold-list{border-color:#d5dce6}
+    .cold-list .urg-danger{--u:var(--red);--ub:rgba(239,68,68,.14)}.cold-list .urg-warn{--u:var(--amb);--ub:rgba(245,158,11,.14)}.cold-list .urg-ok{--u:var(--grn);--ub:rgba(16,185,129,.11)}.cold-list .urg-expired{--u:var(--red);--ub:rgba(239,68,68,.2)}
+    .cl-row{display:grid;grid-template-columns:24px minmax(150px,1.6fr) 72px 84px 116px 100px minmax(0,1fr) 92px 142px 190px;align-items:center;gap:6px 14px;padding:6px 16px;border-top:1px solid var(--fl)}
+    .cl-row.is-first{border-top-color:var(--fl2)}
+    .cl-head{border-top:0;padding:10px 16px;background:rgba(148,163,184,.1);color:var(--fm);font-size:14px;font-weight:800}
+    body.theme-light .cl-head{background:#eef2f7}
+    .cl-row.urg-expired{background:rgba(239,68,68,.1)}
+    .cl-row.is-selected{background:rgba(56,189,248,.14)}
+    .cl-chk{display:flex;align-items:center;justify-content:center;align-self:stretch;cursor:pointer}.cl-chk input{width:20px;height:20px;accent-color:#0891b2;cursor:pointer}
+    .cl-prod{font-size:20px;font-weight:900;color:var(--fh);letter-spacing:-.4px;line-height:1.2;word-break:keep-all;-webkit-text-stroke:.5px currentColor}
+    .cl-row:not(.is-first) .cl-prod{color:var(--fm);font-size:17px;-webkit-text-stroke:0}
+    #coldStockGrid .cl-vol .cold-badge{font-size:17px!important;padding:3px 10px!important}
+    .cl-dday{text-align:center;font-size:16px;font-weight:900;color:var(--u);background:var(--ub);border-radius:8px;padding:6px 2px;white-space:nowrap}
+    .cl-exp{font-size:16px;font-weight:800;color:var(--fh);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .cl-mfg,.cl-box{font-size:14px;font-weight:600;color:var(--fm);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .cl-st{display:flex;flex-wrap:wrap;gap:3px 5px}.cl-st .cold-inv-badge,.cl-st .cold-state-chip{font-size:12px;padding:1px 7px;border-radius:999px}
+    .cl-qty,.cl-r{text-align:right;white-space:nowrap}.cl-qty{font-size:13px;font-weight:700;color:var(--fm)}.cl-qty b{font-size:22px;font-weight:900;color:var(--fh);letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-right:2px}
+    .cl-act{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px}
+    #coldStockGrid .cl-row .cold-act-btn{min-height:38px;font-size:14px}
+    #coldStockGrid .cl-row .cold-act-btn.cold-act-out{background:rgba(148,163,184,.16);border-color:var(--fl2);color:var(--fh)}
+    body.theme-light #coldStockGrid .cl-row .cold-act-btn.cold-act-out{background:#e8edf4;border-color:#cfd7e2}
+    #coldStockGrid .cl-row .cold-act-btn.cold-act-out:hover{background:#ea580c;border-color:#ea580c;color:#fff}
+    #coldStockGrid .cl-row.urg-expired .cold-act-btn.cold-act-out,body.theme-light #coldStockGrid .cl-row.urg-expired .cold-act-btn.cold-act-out{background:transparent;border-color:var(--red);color:var(--red)}
+    body.pv-cold .cl-row{grid-template-columns:24px minmax(150px,1.6fr) 72px 84px 116px 100px minmax(0,1fr) 92px 142px 0}
+    @media(max-width:1179px){
+      .cl-row,body.pv-cold .cl-row{grid-template-columns:24px minmax(0,1fr) 68px 78px 108px 82px 176px;gap:4px 10px;padding:7px 12px}
+      .cl-mfg,.cl-box,.cl-head .cl-st{display:none}
+      .cl-row:not(.cl-head) .cl-st:not(:empty){grid-column:2/-1;grid-row:2}.cl-st:empty{display:none}
+    }
+    @media(max-width:760px){
+      .cl-head{display:none}
+      .cl-row,body.pv-cold .cl-row{grid-template-columns:22px 66px minmax(0,1fr) auto 50px;grid-template-areas:"chk prod prod vol act" "chk dd exp qty act";gap:5px 8px;padding:10px 10px}
+      .cl-row:first-of-type{border-top:0}
+      .cl-chk{grid-area:chk}.cl-prod{grid-area:prod}.cl-vol{grid-area:vol;text-align:right}.cl-dday{grid-area:dd;font-size:14px;padding:4px 0}.cl-exp{grid-area:exp;font-size:13.5px;letter-spacing:-.2px}.cl-qty{grid-area:qty}.cl-qty b{font-size:20px}
+      .cl-act{grid-area:act;grid-template-columns:1fr}.cl-act .cold-act-st,.cl-act .cold-act-adj{display:none!important}
+      #coldStockGrid .cl-row .cold-act-btn{min-height:48px}
+      .cl-row:not(.cl-head) .cl-st:not(:empty){grid-column:2/-1;grid-row:3}
+      .cl-row:not(.is-first) .cl-prod{font-size:18px}
+      #coldStockGrid .cl-vol .cold-badge{font-size:15px!important;padding:2px 8px!important}
+    }
+
     /* 상단: 그래프 대신 같은 모양의 숫자 타일 (용량별 → 캔) */
     #view_cold .cold-total-body{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin:8px 0 6px;align-items:stretch}
     #view_cold .cold-total-tiles,#view_cold .cold-vol-bars{display:contents}
@@ -7757,6 +7803,7 @@
             <span class="cold-ms-count" id="coldMultiSelectCount">선택된 LOT: 0건 (다중 출고 시 체크박스 선택)</span>
           </div>
           <div class="cold-ms-right">
+            <span class="inv-viewsw cold-viewsw" role="group" aria-label="보기 방식"><button type="button" id="coldViewC" onclick="setColdView('cards')">카드</button><button type="button" id="coldViewT" onclick="setColdView('table')">목록</button></span>
             <button type="button" class="btn-multi-out" id="coldMultiOutOpenBtn" onclick="openColdMultiOutModal()">🚚 선택 다중 출고 (0건)</button>
           </div>
         </div>
@@ -16022,6 +16069,15 @@ var qrcode = function() {
       return lot.totalQty;
     }
 
+    /* 냉장 재고 보기 방식: 카드 / 목록 (기기마다 기억) */
+    let coldView = 'cards';
+    try { if (localStorage.getItem('bhaven_cold_view') === 'table') coldView = 'table'; } catch (e) {}
+    function setColdView(v) {
+      coldView = v === 'table' ? 'table' : 'cards';
+      try { localStorage.setItem('bhaven_cold_view', coldView); } catch (e) {}
+      renderColdCurrentView();
+    }
+
     function renderColdCurrentView() {
       if (!coldData) return;
       if (coldSubTab === 'lot') {
@@ -16029,6 +16085,9 @@ var qrcode = function() {
         document.getElementById('coldFilterInfo').textContent = `표시: ${list.length} LOT`;
         updateColdMultiSelectBar();
         const grid = document.getElementById('coldStockGrid');
+        document.getElementById('coldViewC').classList.toggle('active', coldView !== 'table');
+        document.getElementById('coldViewT').classList.toggle('active', coldView === 'table');
+        grid.classList.toggle('as-list', coldView === 'table');
         if (list.length === 0) {
           grid.innerHTML = `<div class="cold-empty">${
             coldUnifiedLots.length === 0
@@ -16095,6 +16154,37 @@ var qrcode = function() {
           if (!gMap[k]) { gMap[k] = { product: lot.product, vol: lot.vol, lots: [] }; groups.push(gMap[k]); }
           gMap[k].lots.push(lot);
         });
+
+        if (coldView === 'table') {
+          // 목록: LOT 한 건이 한 줄. 순서는 카드와 같음 (소비기한 지남 → 제품·용량별 소비기한 순)
+          const lineHtml = (lot, isFirst, isExpired) => {
+            const lotIdx = coldUnifiedLots.indexOf(lot);
+            const qty = getLotDisplayQtyForFilter(lot);
+            const isSelected = selectedColdLotKeys.has(lot.key);
+            return `<div class="cl-row urg-${urgOf(lot)}${isFirst ? ' is-first' : ''}${isSelected ? ' is-selected' : ''}">
+              <label class="cl-chk"><input type="checkbox" data-select-lot-key="${escapeHtml(lot.key)}" ${isSelected ? 'checked' : ''} title="다중출고 선택"></label>
+              <span class="cl-prod">${escapeHtml(lot.product)}</span>
+              <span class="cl-vol"><span class="cold-badge ${formatColdVolClass(lot.vol)}">${escapeHtml(lot.vol)}</span></span>
+              <span class="cl-dday">${escapeHtml(ddayText(lot))}</span>
+              <span class="cl-exp">~${escapeHtml(lot.expDate || '-')}</span>
+              <span class="cl-mfg">${escapeHtml(lot.mfgDate || '-')}</span>
+              <span class="cl-st">${statusHtml(lot)}</span>
+              <span class="cl-qty"><b>${qty.toLocaleString()}</b>개</span>
+              <span class="cl-box">${escapeHtml(formatBoxPcs(qty, lot.perBox))} · ${lot.perBox}입</span>
+              <span class="cl-act">
+                <button type="button" class="cold-act-btn cold-act-out" data-out-lot="${lotIdx}" data-out-type="${isExpired ? '폐기' : '출고'}">${isExpired ? '폐기' : '출고'}</button>
+                <button type="button" class="cold-act-btn cold-act-st" data-out-lot="${lotIdx}" data-out-type="상태" title="상태 변경">상태</button>
+                <button type="button" class="cold-act-btn cold-act-adj" data-out-lot="${lotIdx}" data-out-type="조정" title="실사 조정">조정</button>
+              </span>
+            </div>`;
+          };
+          grid.innerHTML = `<div class="cold-list">
+            <div class="cl-row cl-head"><span></span><span>제품</span><span>용량</span><span>남은 날</span><span>소비기한</span><span class="cl-mfg">제조일</span><span class="cl-st">상태</span><span class="cl-r">수량</span><span class="cl-box">박스</span><span></span></div>
+            ${expired.map(l => lineHtml(l, true, true)).join('')}
+            ${groups.map(g => g.lots.map((l, i) => lineHtml(l, i === 0, false)).join('')).join('')}
+          </div>`;
+          return;
+        }
 
         let html = '';
         if (expired.length) {
