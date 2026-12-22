@@ -1,11 +1,17 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.18.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.20.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.20.0 변경 사항
+   - 버 교체 발주 알림: 누적 50톤부터. '발주' · '발주취소' 기록, 홈 화면용 가벼운 조회 GET grinder
+
+   v4.19.0 변경 사항
+   - 그라인더 버 교체주기: 마지막 교체일 다음 날부터 스케줄 원두량을 더해 60톤(버 1개 20톤 × 3대)과 비교 ('그라인더_버' 시트)
 
    v4.18.0 변경 사항
    - 종이박스 재고 장부: '박스_기준'(안전재고·공급처) · '박스_입출고' 시트 자동 생성 (500ml · 1L · 2L · 캔 235ml · 캔 330ml · 아이스박스 1~4번, 단위: 장)
@@ -86,7 +92,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.18.0';
+const API_VERSION = 'v4.20.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -513,6 +519,7 @@ const ACTION_PERMS_ = {
   beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
   bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleCreateItem: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
   paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'],
+  grinderSave: ['inventory', 'edit'],
   bottleDefect: ['warehouse', 'check']
 };
 const TAB_LABEL_ = { briefing: '브리핑', calendar: '생산스케줄', extract: '추출', filling: '주입', warehouse: '일반창고', cold: '냉장', quality: '품질', inventory: '재고' };
@@ -640,6 +647,7 @@ function doGet(e) {
       if (p.action === 'warehouse') return jsonOut_(getWarehouseData(p.date || ''));
       if (p.action === 'cold')      return jsonOut_(getColdState_(p.force === '1'));
       if (p.action === 'quality')   return jsonOut_(getQualityState_(p.force === '1', p.date || ''));
+      if (p.action === 'grinder')   return jsonOut_(getGrinderState_());
       if (p.action === 'inventory') return jsonOut_(getInventoryState_());
       if (p.action === 'bottleCatalog') return jsonOut_(getBottleCatalogPublic_());
       if (p.action === 'month') {
@@ -716,6 +724,7 @@ const WRITE_HANDLERS_ = {
   paperEntry:         { run: (b, auth) => savePaperEntry_(b.payload, auth),    kind: 'inventory', after: () => invalidateColdCache_() },
   paperAdjust:        { run: (b, auth) => savePaperAdjust_(b.payload, auth),   kind: 'inventory', after: () => invalidateColdCache_() },
   paperSaveSetting:   { run: b => savePaperSetting_(b.payload),                kind: 'inventory', after: () => invalidateColdCache_() },
+  grinderSave:        { run: (b, auth) => saveGrinderRecord_(b.payload, auth), kind: 'inventory' },
   bottleDefect: {      // 일반창고에서 불량 등록 (창고 완료 체크 권한)
     run: (b, auth) => {
       const r = saveBottleEntry_(Object.assign({}, b.payload, { kind: '불량', where: '일반창고' }), auth);
@@ -1254,7 +1263,7 @@ function saveDaySchedule(payload, auth) {
     sheet.getRange(nextRow, 22).setValue('');
     sheet.getRange(nextRow, 23).setValue('');
     return { ok: true, date: payload.date, sheet: sheet.getName(), createdSheet: target.created, mode: 'created' };
-  } finally { lock.releaseLock(); }
+  } finally { if (payload && payload.date) invalidateGrindMonth_(payload.date); lock.releaseLock(); }
 }
 
 /* v4.17.0 스케줄 수정 기록: 날짜 → { at: 'yyyy-MM-dd HH:mm:ss', n: 저장 횟수, by: 기기 이름, c: 앱 기기 id, auto: 앱이 대신 고친 이유 }
@@ -2526,6 +2535,7 @@ function getInventoryState_() {
     bean: getBeanState_(false),
     bottle: getBottleState_(false),
     paper: getPaperState_(),
+    grinder: getGrinderState_(),
     updatedAt: Utilities.formatDate(new Date(), 'Asia/Seoul', 'HH:mm:ss')
   };
 }
@@ -3912,4 +3922,159 @@ function restorePaperForOutbound_(txIds, auth) {
   } catch (e) {
     return { changes: [], error: e.message };
   }
+}
+
+
+/* =====================================================================
+11. 그라인더 버 교체주기 (v4.19.0)
+   버 1개당 원두 20톤 × 그라인더 3대 = 60톤을 갈면 교체.
+   시트 '그라인더_버': 한 줄 = 한 번의 기록. 맨 아래 기준 · 교체 줄이 지금 기준 (줄은 지우지 않음)
+   - 기준: 마지막 교체일과 그때까지 이미 간 양을 맞춤 (처음 시작 · 고치기)
+   - 교체: 버를 바꾼 날. 누적이 0부터 다시 시작
+   - 발주 · 발주취소: 새 버를 주문했다는 표시 (알림 끄기). 누적 계산에는 영향 없음
+   누적 = 이미 간 양 + 교체일 다음 날부터 스케줄 원두량 합계 (오늘은 일반창고에서 투입 완료한 칸만)
+   ===================================================================== */
+const GRINDER_SHEET = '그라인더_버';
+const GRINDER_HEADERS = ['기록ID', '일시', '구분', '교체일', '이미 간 양(kg)', '이전 버 누적(kg)', '비고', '기록기기'];
+const GRINDER_COUNT = 3;
+const BURR_LIMIT_KG = 20000;
+const BURR_ORDER_KG = 50000;            // 누적이 이만큼 되면 새 버 발주 알림
+const GRINDER_KINDS = ['기준', '교체', '발주', '발주취소'];
+const GRINDER_AVG_DAYS = 28;
+const GRINDER_MAX_DAYS = 1830;         // 교체일은 최대 5년 전까지
+const CACHE_KEY_GRIND = 'BHAVEN_GRIND_V1_';
+
+function getOrCreateGrinderSheet_() { return makeSheet_(GRINDER_SHEET, GRINDER_HEADERS, [150, 140, 60, 90, 110, 120, 240, 110], '#334155'); }
+function invalidateGrindMonth_(dateStr) {
+  try { CacheService.getScriptCache().remove(CACHE_KEY_GRIND + String(dateStr).slice(0, 7)); } catch (e) {}
+}
+function readGrinderRows_() {
+  const sheet = getOrCreateGrinderSheet_();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const tz = getSheetTz_();
+  return sheet.getRange(2, 1, last - 1, GRINDER_HEADERS.length).getValues()
+    .map(r => ({
+      id: String(r[0] || '').trim(), at: formatDateTimeCell_(r[1], tz), kind: String(r[2] || '').trim(),
+      date: formatDateCell_(r[3], tz), carryKg: roundKg_(r[4]), prevKg: r[5] === '' ? null : roundKg_(r[5]),
+      memo: String(r[6] || '').trim(), device: String(r[7] || '').trim()
+    }))
+    .filter(r => r.id && GRINDER_KINDS.indexOf(r.kind) >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+}
+
+function grinderBase_(rows) {
+  const list = rows.filter(r => r.kind === '기준' || r.kind === '교체');
+  return list.length ? list[list.length - 1] : null;
+}
+/* 지금 버를 쓰는 동안 넣은 발주 날짜 ('' = 아직). 교체하면 지난 발주는 끝난 것으로 봄 */
+function grinderOrderDate_(rows, base) {
+  const list = rows.filter(r => r.kind !== '기준');
+  const last = list.length ? list[list.length - 1] : null;
+  return base && last && last.kind === '발주' && last.date > base.date ? last.date : '';
+}
+
+/* 한 달치 날짜별 원두량(kg). 지난 달은 잘 안 바뀌므로 6시간 기억 (앱에서 그 달 스케줄을 저장하면 지움) */
+function grindMonth_(ymStr, todayStr) {
+  const past = ymStr < todayStr.slice(0, 7);
+  const cache = CacheService.getScriptCache();
+  if (past) {
+    try { const hit = cache.get(CACHE_KEY_GRIND + ymStr); if (hit) return JSON.parse(hit); } catch (e) {}
+  }
+  const out = {};
+  const sheet = findSheetForRead_(Number(ymStr.slice(0, 4)), Number(ymStr.slice(5, 7)));
+  if (sheet && sheet.getLastRow() >= 2) {
+    const tz = getSheetTz_();
+    const readCols = Math.min(sheet.getMaxColumns(), Math.max(sheet.getLastColumn(), SHEET_HEADERS.length));
+    sheet.getRange(2, 1, sheet.getLastRow() - 1, readCols).getValues().forEach(row => {
+      const d = formatDateCell_(row[0], tz);
+      if (!d || d.slice(0, 7) !== ymStr || d > todayStr || out[d] !== undefined) return;
+      const whDone = d === todayStr ? parseCsvList_(row[COL.WH_DONE - 1]) : null;
+      let kg = 0;
+      EQUIPMENT_DEFS.forEach(def => {
+        if (whDone && whDone.indexOf('bean_' + def.short) < 0) return;
+        String(parseSlotCell_(row[def.colIdx]).bean || '').split(/\r?\n/).forEach(line => {
+          if (/^\s*\d+(?:\.\d+)?\s*(?:kg|g|키로|킬로)\s*$/i.test(line)) return;   // 제품 없이 원두량만 남은 칸
+          const p = parseBeanLine_(line);
+          if (p) kg += p.kg;
+        });
+      });
+      out[d] = roundKg_(kg);
+    });
+  }
+  if (past) putCacheIfSmall_(cache, CACHE_KEY_GRIND + ymStr, out, 21600);
+  return out;
+}
+function grindDaily_(fromStr, todayStr) {
+  const out = {};
+  let y = Number(fromStr.slice(0, 4)), m = Number(fromStr.slice(5, 7));
+  for (;;) {
+    const ym = formatYearMonthName_(y, m);
+    if (ym > todayStr.slice(0, 7)) break;
+    Object.assign(out, grindMonth_(ym, todayStr));
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+/* after < 날짜 <= until 합계 */
+function sumGrind_(daily, after, until) {
+  return roundKg_(Object.keys(daily).reduce((s, d) => s + (d > after && d <= until ? daily[d] : 0), 0));
+}
+
+/* 재고 화면 전체가 이 계산 때문에 멈추지 않도록 오류는 ok:false 로 돌려줌 */
+function getGrinderState_() {
+  try {
+    const todayStr = nowStr_().slice(0, 10);
+    const rows = readGrinderRows_();
+    const base = grinderBase_(rows);
+    const avgFrom = shiftDateStr_(todayStr, -GRINDER_AVG_DAYS);
+    const daily = grindDaily_(base && base.date < avgFrom ? base.date : avgFrom, todayStr);
+    const limitKg = BURR_LIMIT_KG * GRINDER_COUNT;
+    const usedKg = base ? roundKg_(base.carryKg + sumGrind_(daily, base.date, todayStr)) : 0;
+    /* 하루 평균: 최근 28일 (쉬는 날 포함, 오늘 제외). 기록이 그보다 짧으면 첫 기록일부터 */
+    const days = Object.keys(daily).filter(d => d >= avgFrom && d < todayStr && daily[d] > 0).sort();
+    const avgKg = days.length ? roundKg_(days.reduce((s, d) => s + daily[d], 0) / diffDaysStr_(days[0], todayStr)) : 0;
+    const daysLeft = base && avgKg > 0 ? Math.ceil(Math.max(0, limitKg - usedKg) / avgKg) : null;
+    return {
+      ok: true, count: GRINDER_COUNT, burrKg: BURR_LIMIT_KG, limitKg: limitKg, orderKg: BURR_ORDER_KG,
+      orderDate: grinderOrderDate_(rows, base),
+      started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg,
+      daysLeft: daysLeft, dueDate: daysLeft !== null && daysLeft <= 3650 ? shiftDateStr_(todayStr, daysLeft) : '',
+      history: rows.slice(-20).reverse()
+    };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+function saveGrinderRecord_(payload, auth) {
+  const p = payload || {};
+  const kind = GRINDER_KINDS.indexOf(p.kind) >= 0 ? p.kind : '기준';
+  const todayStr = nowStr_().slice(0, 10);
+  assertValidDateStr_(p.date, '교체일');
+  if (p.date > todayStr) throw new Error('교체일은 오늘까지만 넣을 수 있습니다.');
+  if (diffDaysStr_(p.date, todayStr) > GRINDER_MAX_DAYS) throw new Error('교체일이 너무 오래되었습니다 (5년 이내).');
+  const rows = readGrinderRows_();
+  const base = grinderBase_(rows);
+  let carryKg = 0, prevKg = '';
+  if (kind === '발주' || kind === '발주취소') {
+    if (!base) throw new Error('먼저 마지막 교체일을 넣어 주세요.');
+    if (kind === '발주' && p.date <= base.date) throw new Error('마지막 교체일(' + base.date + ') 뒤의 날짜를 골라 주세요.');
+    if (Boolean(grinderOrderDate_(rows, base)) === (kind === '발주')) return { kind: kind, date: p.date, already: true };
+  } else if (kind === '교체') {
+    if (!base) throw new Error('먼저 마지막 교체일을 넣어 주세요.');
+    if (p.date <= base.date) throw new Error('마지막 교체일(' + base.date + ') 뒤의 날짜를 골라 주세요.');
+    prevKg = roundKg_(base.carryKg + sumGrind_(grindDaily_(base.date, todayStr), base.date, p.date));
+  } else {
+    carryKg = roundKg_(p.carryKg);
+    if (!(carryKg >= 0) || carryKg > 1000000) throw new Error('이미 간 양을 0톤 이상 1,000톤 이하로 입력해 주세요.');
+  }
+  const sheet = getOrCreateGrinderSheet_();
+  const row = Math.max(sheet.getLastRow() + 1, 2);
+  ensureRows_(sheet, row);
+  sheet.getRange(row, 1, 1, 4).setNumberFormat('@');
+  sheet.getRange(row, 7, 1, 2).setNumberFormat('@');
+  sheet.getRange(row, 1, 1, GRINDER_HEADERS.length).setValues([safeRow_([
+    genBeanId_('GR'), nowStr_(), kind, p.date, carryKg, prevKg, cleanBeanText_(p.memo, 200), deviceLabel_(auth)
+  ])]);
+  return { kind: kind, date: p.date, prevKg: prevKg };
 }
