@@ -6962,8 +6962,11 @@
     #paperArea .inv-card.sel, #paperArea tr.sel { outline: 2px solid #d97706; outline-offset: 1px; }
     .paper-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; font-size: 13.5px; font-weight: 800; }
     .paper-line b { font-size: 15px; } .paper-line .low { color: #b91c1c; }
-    .paper-line button { min-height: 36px; padding: 6px 13px; border-radius: 9px; border: 1.5px solid #d97706; background: #fff; color: #92400e; font: inherit; cursor: pointer; }
-    .paper-line button.on { background: #b45309; border-color: #b45309; color: #fff; }
+    .paper-line label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; }
+    .paper-line select, .paper-line input { width: auto; min-height: 38px; padding: 6px 9px; border-radius: 9px; border: 1.5px solid #d97706; background: #fff; color: #78350f; font: inherit; }
+    .paper-line label { white-space: nowrap; }
+    .paper-line input[data-box-count] { width: 74px !important; flex: none; text-align: center; }
+    #pbList .pb-grp { grid-column: 1 / -1; font-size: 13px; font-weight: 900; color: #94a3b8; margin: 2px 0 -2px; }
     @media (max-width: 680px) { #view_inventory .inv-subtabs { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } #view_inventory .inv-subtab { font-size: 14px !important; padding: 10px 2px !important; white-space: nowrap; } }
     /* v7.20.0 그라인더 버 교체주기 */
     .inv-wrap:not(.equip-mode) #grinderArea { display: none !important; }
@@ -8313,7 +8316,7 @@
           <div class="qc-main">
             <div class="inv-panel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📦 종이박스 재고 <span class="bn-tag">냉장 출고 때 박스 수만큼 빠짐</span></div>
+                <div class="qc-panel-title">📦 종이박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
                 <div class="qc-head-right"><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div id="pbList"></div>
@@ -8333,7 +8336,7 @@
           </div>
           <div class="qc-side">
             <div class="inv-panel" id="pbEntryPanel">
-              <div class="qc-panel-head"><div class="qc-panel-title">📦 종이박스 입고 · 불량 등록</div></div>
+              <div class="qc-panel-head"><div class="qc-panel-title">📦 종이박스 · 아이스박스 입고 · 불량 등록</div></div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label for="pb_key">종류</label><select id="pb_key" class="qc-select"></select></div>
                 <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-pb-kind="입고" onclick="setPaperKind('입고')">📦 입고</button><button type="button" data-pb-kind="기초재고" onclick="setPaperKind('기초재고')">⚖ 기초 재고</button><button type="button" data-pb-kind="불량" onclick="setPaperKind('불량')">🗑 불량</button></div><div class="bn-muted" id="pbKindHint"></div></div>
@@ -8344,7 +8347,7 @@
                 <div class="qc-field bn-wide"><label for="pb_memo">비고</label><input type="text" id="pb_memo" class="qc-input"></div>
               </div>
               <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSaveBtn" onclick="savePaperEntry()">📥 입고 등록</button></div>
-              <div class="bn-note">• 처음에는 <b>기초 재고</b>로 지금 있는 장수를 넣으세요. 넣은 종류부터 출고 때 빠집니다.<br>• 냉장 <b>납품 출고</b>의 박스 수만큼 빠지고, 출고 기록을 취소하면 되돌아옵니다.<br>• 샘플 · 폐기 · 낱개 출고는 빠지지 않습니다.</div>
+              <div class="bn-note">• 처음에는 <b>기초 재고</b>로 지금 있는 장수를 넣으세요. 넣은 종류부터 출고 때 빠집니다.<br>• 냉장 <b>납품 출고</b>에서 고른 박스가 적은 장수만큼 빠지고, 출고 기록을 취소하면 되돌아옵니다.<br>• 샘플 · 폐기는 빠지지 않습니다.</div>
             </div>
             <div class="inv-panel" id="pbSetPanel" style="display:none;"></div>
           </div>
@@ -16563,39 +16566,56 @@ var qrcode = function() {
     }
 
     /* --- v7.19.0 냉장 출고 → 종이박스 차감 안내 (서버 v4.18.0 이상일 때만 표시) --- */
-    let coldOutCanBox = '';
+    let coldOutBox = { key: '', count: null };   // count: null = 출고 박스 수를 그대로 따라감
     function coldPaper() { const p = coldData && coldData.paper; return p && Array.isArray(p.items) ? p : null; }
-    function paperDefaultCan(lot) {
+    /* 처음 고른 상태: 용량에 맞는 종이박스. 캔은 이름의 숫자나 지난번 크기, 기타보틀은 '박스 안 씀' */
+    function paperDefaultBox(lot) {
       const p = coldPaper();
-      if (!p || !lot || getVolKey(lot.vol) !== '캔') return '';
-      const m = `${lot.vol} ${lot.product}`.match(/(235|330)/);
-      return m ? 'can' + m[1] : ((p.lastCan || {})[lot.product] || '');
-    }
-    function paperKeyOf(lot, canBox) {
       const v = getVolKey(lot.vol);
-      return v === '캔' ? canBox : ({ '500ml': 'p500', '1L': 'p1000', '2L': 'p2000' }[v] || '');
+      let key = { '500ml': 'p500', '1L': 'p1000', '2L': 'p2000' }[v] || 'none';
+      if (p && v === '캔') {
+        const m = `${lot.vol} ${lot.product}`.match(/(235|330)/);
+        key = m ? 'can' + m[1] : ((p.lastCan || {})[lot.product] || '');
+      }
+      return { key, count: null };
     }
-    function paperNeedsCan(lot, boxes, canBox) {
-      return Boolean(coldPaper()) && getVolKey(lot.vol) === '캔' && Math.floor(Number(boxes) || 0) > 0 && !canBox;
-    }
-    function paperLineHtml(lot, boxes, canBox, rowIdx) {
+    function paperCount(sel, boxes) { return Math.max(0, Math.floor(Number(sel.count === null ? boxes : sel.count) || 0)); }
+    function paperNeedsPick(sel, boxes) { return Boolean(coldPaper()) && !sel.key && paperCount(sel, boxes) > 0; }
+    function paperPayload(sel, boxes) { return coldPaper() && sel.key ? { box: sel.key, boxCount: paperCount(sel, boxes) } : {}; }
+    function paperPickHtml(sel, rowIdx) {
       const p = coldPaper();
       if (!p) return '';
-      const isCan = getVolKey(lot.vol) === '캔';
-      const it = p.items.find(x => x.key === paperKeyOf(lot, canBox));
-      if (!isCan && !it) return '';
-      const n = Math.max(0, Math.floor(Number(boxes) || 0));
-      const pick = isCan ? ['can235', 'can330'].map(k => `<button type="button" class="${k === canBox ? 'on' : ''}" aria-pressed="${k === canBox}" data-can-box="${k}" onclick="pickCanBox('${k}', '${rowIdx}')">캔 ${k.slice(3)}ml</button>`).join('') : '';
-      if (!it) return `<span>📦 종이박스 크기를 골라 주세요</span>${pick}`;
-      const left = it.stock - n;
-      const txt = it.started
-        ? `<span>📦 ${escapeHtml(it.name)} <b>${n.toLocaleString()}장</b> 빠짐</span><span class="${left < 0 ? 'low' : ''}">남는 재고 ${left.toLocaleString()}장</span>`
-        : `<span>📦 ${escapeHtml(it.name)}: 재고를 아직 넣지 않아 빠지지 않습니다</span>`;
-      return pick + txt;
+      const opt = it => `<option value="${it.key}"${it.key === sel.key ? ' selected' : ''}>${escapeHtml(it.name)}${it.started ? ` (${it.stock.toLocaleString()}장)` : ' (재고 미입력)'}</option>`;
+      const ice = it => it.key.startsWith('ice');
+      return `<label>📦 포장 박스 <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}')">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup><option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option></select></label>
+        <label data-box-count-wrap><input type="number" data-box-count min="0" step="1" inputmode="numeric" aria-label="포장 박스 장수" oninput="setPaperCount(this, '${rowIdx}')"> 장</label><span data-box-info></span>`;
     }
-    function pickCanBox(key, rowIdx) {
-      if (rowIdx === '') { coldOutCanBox = key; updateColdOutCalc(); return; }
-      if (coldMultiOutRows[rowIdx]) { coldMultiOutRows[rowIdx].canBox = key; updateColdMultiOutCalc(); }
+    function updatePaperPick(el, sel, boxes, show) {
+      if (!el) return;
+      const p = coldPaper();
+      el.style.display = show && p ? '' : 'none';
+      if (!p || !el.firstElementChild) return;
+      const inp = el.querySelector('[data-box-count]'), info = el.querySelector('[data-box-info]');
+      const n = paperCount(sel, boxes);
+      if (document.activeElement !== inp) inp.value = n;
+      el.querySelector('[data-box-count-wrap]').style.display = sel.key === 'none' ? 'none' : '';
+      const it = p.items.find(x => x.key === sel.key);
+      const left = it ? it.stock - n : 0;
+      info.className = it && it.started && left < 0 ? 'low' : '';
+      info.textContent = !it ? (sel.key ? '박스 재고에서 빠지지 않습니다' : '') : (it.started ? `빠짐 · 남는 재고 ${left.toLocaleString()}장` : '재고를 아직 넣지 않아 빠지지 않습니다');
+    }
+    function paperSelOf(rowIdx) { return rowIdx === '' ? coldOutBox : (coldMultiOutRows[rowIdx] || {}).box; }
+    function pickPaperBox(el, rowIdx) {
+      const sel = paperSelOf(rowIdx);
+      if (!sel || !el.value) return;
+      sel.key = el.value;
+      if (rowIdx === '') updateColdOutCalc(); else updateColdMultiOutCalc();
+    }
+    function setPaperCount(el, rowIdx) {
+      const sel = paperSelOf(rowIdx);
+      if (!sel) return;
+      sel.count = el.value === '' ? null : Number(el.value);
+      if (rowIdx === '') updateColdOutCalc(); else updateColdMultiOutCalc();
     }
     function paperToast(result) {
       const p = result && result.paper;
@@ -16652,7 +16672,8 @@ var qrcode = function() {
         if (ai >= 0) pickIdx = ai;
       }
       coldOutTargetLot = grp.rawEntries[pickIdx];
-      coldOutCanBox = paperDefaultCan(coldOutTargetLot);
+      coldOutBox = paperDefaultBox(coldOutTargetLot);
+      document.getElementById('co_paper').innerHTML = paperPickHtml(coldOutBox, '');
 
       const bucketRow = document.getElementById('co_sourceBucketRow');
       if (grp.rawEntries.length > 1) {
@@ -16783,10 +16804,7 @@ var qrcode = function() {
         preview.innerHTML = `<span>${escapeHtml(coldOutType)}: ${qty.toLocaleString()}개 (${escapeHtml(formatBoxPcs(qty, pb))})</span>` +
           `<span>${rem < 0 ? '⚠️ 현재고 초과!' : '잔여: ' + rem.toLocaleString() + '개'}</span>`;
       }
-      const pl = document.getElementById('co_paper');
-      const html = coldOutType === '출고' ? paperLineHtml(coldOutTargetLot, b, coldOutCanBox, '') : '';
-      pl.innerHTML = html;
-      pl.style.display = html ? '' : 'none';
+      updatePaperPick(document.getElementById('co_paper'), coldOutBox, b, coldOutType === '출고');
     }
 
     async function submitColdOutbound() {
@@ -16856,14 +16874,14 @@ var qrcode = function() {
       }
 
       if (qty <= 0) { alert(`${coldOutType} 수량을 1개 이상 입력하세요.`); return; }
-      if (coldOutType === '출고' && paperNeedsCan(lot, b, coldOutCanBox)) { alert('캔 종이박스 크기(235ml / 330ml)를 골라 주세요.'); return; }
+      if (coldOutType === '출고' && paperNeedsPick(coldOutBox, b)) { alert('포장 박스를 골라 주세요. (박스를 안 쓰면 "박스 안 씀")'); return; }
       if (qty > lot.qty && !confirm(`입력 수량(${qty}개)이 현재고(${lot.qty}개)보다 많습니다. 계속할까요?`)) return;
 
       btn.disabled = true; btn.textContent = '저장 중...';
       try {
         const res = await apiPost({
           action: 'coldOutbound',
-          payload: { type: coldOutType, product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate, location: lot.location, perBox: pb, boxes: b, pcs: p, customer, memo, canBox: coldOutCanBox || undefined }
+          payload: { type: coldOutType, product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate, location: lot.location, perBox: pb, boxes: b, pcs: p, customer, memo, ...(coldOutType === '출고' ? paperPayload(coldOutBox, b) : {}) }
         });
         if (customer) unhideCustomer(customer);
         applyColdStateFromPost(res.state);
@@ -16941,7 +16959,7 @@ var qrcode = function() {
         coldMultiOutRows.push({
           lotKey: lot.key,
           lot,
-          canBox: paperDefaultCan(entry),
+          box: paperDefaultBox(entry),
           entryIdx: pickIdx,
           perBox: Math.max(1, Number(entry.perBox) || lot.perBox || 24),
           boxes: 0,
@@ -17017,7 +17035,7 @@ var qrcode = function() {
             <div class="field-row"><label>추가 낱개</label><input type="number" min="0" value="${row.pcs}" data-cmo-pcs="${idx}"></div>
             <div class="cmo-item-sub" id="cmo_sub_${idx}">0개</div>
           </div>
-          <div class="paper-line" id="cmo_paper_${idx}" style="display:none;"></div>
+          <div class="paper-line" id="cmo_paper_${idx}" style="display:none;">${paperPickHtml(row.box, idx)}</div>
         </div>`;
       }).join('');
       updateColdMultiOutCalc();
@@ -17040,12 +17058,7 @@ var qrcode = function() {
           subEl.textContent = isOver ? `${qty.toLocaleString()}개 (초과!)` : `${qty.toLocaleString()}개`;
           if (isOver) anyOver = true;
         }
-        const pl = document.getElementById(`cmo_paper_${idx}`);
-        if (pl) {
-          const html = coldMultiOutType === '출고' ? paperLineHtml(entry, row.boxes, row.canBox, idx) : '';
-          pl.innerHTML = html;
-          pl.style.display = html ? '' : 'none';
-        }
+        updatePaperPick(document.getElementById(`cmo_paper_${idx}`), row.box, row.boxes, coldMultiOutType === '출고');
         if (qty > 0) {
           activeLines++;
           totalQty += qty;
@@ -17100,8 +17113,8 @@ var qrcode = function() {
         alert('출고할 품목의 박스 수 또는 낱개를 1개 이상 입력해 주세요.');
         return;
       }
-      const needCan = coldMultiOutType === '출고' ? validRows.filter(v => paperNeedsCan(v.entry, v.b, v.row.canBox)) : [];
-      if (needCan.length) { alert('캔 종이박스 크기(235ml / 330ml)를 골라 주세요: ' + needCan.map(v => v.row.lot.product).join(', ')); return; }
+      const needBox = coldMultiOutType === '출고' ? validRows.filter(v => paperNeedsPick(v.row.box, v.b)) : [];
+      if (needBox.length) { alert('포장 박스를 골라 주세요: ' + needBox.map(v => v.row.lot.product).join(', ')); return; }
       if (overLabels.length > 0 && !confirm(`다음 품목의 입력 수량이 현재고보다 많습니다:
 ${overLabels.join(', ')}
 
@@ -17135,7 +17148,7 @@ ${overLabels.join(', ')}
               perBox: item.pb,
               boxes: item.b,
               pcs: item.p,
-              canBox: item.row.canBox || undefined
+              ...(coldMultiOutType === '출고' ? paperPayload(item.row.box, item.b) : {})
             }))
           }
         });
@@ -22527,11 +22540,12 @@ ${overLabels.join(', ')}
       box.innerHTML = asList
         ? `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>종류</th><th>상태</th><th class="num">현재고</th><th class="num">안전재고</th><th class="num">이번 달 사용</th><th class="opt">공급처</th></tr></thead><tbody>${items.map(it =>
             `<tr class="inv-row ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')"><td><b>${escapeHtml(it.name)}</b></td><td><span class="inv-status-badge ${it.st.cls}">${it.st.label}</span></td><td class="num"><b>${btNum(it.stock)}</b></td><td class="num">${btNum(it.safety)}</td><td class="num">${btNum(it.usedMonth)}</td><td class="opt">${escapeHtml(it.supplier || '-')}</td></tr>`).join('')}</tbody></table></div>`
-        : `<div class="inv-cards">${items.map(it => {
+        : `<div class="inv-cards">${items.map((it, i) => {
+            const grp = it.key === 'ice1' ? '<div class="pb-grp">아이스박스</div>' : (i === 0 ? '<div class="pb-grp">종이박스</div>' : '');
             const max = Math.max(it.stock, it.safety * 1.6, 1);
             const w = Math.max(0, Math.min(100, it.stock / max * 100));
             const short = it.started && it.safety > it.stock ? it.safety - it.stock : 0;
-            return `<button type="button" class="inv-card ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')" title="누르면 안전재고 · 실사 조정">
+            return grp + `<button type="button" class="inv-card ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')" title="누르면 안전재고 · 실사 조정">
               <div class="inv-card-top"><b>${escapeHtml(it.name)}</b><span class="inv-status-badge ${it.st.cls}">${it.st.label}</span></div>
               <div class="inv-card-qty"><b>${btNum(it.stock)}</b><small>장</small>${short ? `<em>안전재고보다 −${btNum(short)}</em>` : ''}</div>
               <div class="inv-gauge"><i style="width:${w}%"></i>${it.safety > 0 ? `<u style="left:${it.safety / max * 100}%"></u>` : ''}</div>

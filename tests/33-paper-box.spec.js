@@ -1,4 +1,4 @@
-// v7.19.0 종이박스 재고: 500ml·1L·2L·캔 235ml·캔 330ml, 냉장 '출고' 때 박스 수만큼 차감, 기록 취소하면 되돌림
+// v7.19.0 종이박스 재고: 500ml·1L·2L·캔 235ml·캔 330ml·아이스박스 1~4번, 냉장 '출고' 때 고른 박스를 차감, 기록 취소하면 되돌림
 const { test, expect, todayStr } = require('./harness');
 
 const ok = r => { if (!r || r.ok === false) throw new Error(JSON.stringify(r)); return r; };
@@ -41,11 +41,21 @@ test('서버: 캔은 고른 크기에서 빠지고, 다음에는 그 제품이 �
   seedCan(gas); open_(gas, 'can235', 40); open_(gas, 'can330', 40);
   const can = { product: '빈브 캔', vol: '캔', perBox: 24, boxes: 2 };
   expect(out(gas, can).result.paper.skipped[0].why).toBe('kind');        // 크기를 모르면 빼지 않음
-  out(gas, Object.assign({ canBox: 'can330' }, can));
+  out(gas, Object.assign({ box: 'can330' }, can));
   out(gas, can);
   expect([stock(gas).can235, stock(gas).can330]).toEqual([40, 36]);
   out(gas, Object.assign({}, can, { product: '라떼 235ml' }));
   expect(stock(gas).can235).toBe(38);
+});
+
+test('서버: 고른 박스를 적은 장수만큼 빼고, 박스 안 씀이면 빼지 않는다', async ({ gas }) => {
+  open_(gas, 'ice2', 30); open_(gas, 'p1000', 100);
+  const r = out(gas, { boxes: 3, box: 'ice2', boxCount: 1 });
+  out(gas, { boxes: 0, pcs: 4, box: 'ice2', boxCount: 1 });            // 낱개만 담아도 고른 박스는 빠짐
+  out(gas, { boxes: 2, box: 'none' });
+  expect([stock(gas).ice2, stock(gas).p1000]).toEqual([28, 100]);
+  ok(gas.post({ action: 'coldDeleteTx', id: r.result.id }));
+  expect(stock(gas).ice2).toBe(29);
 });
 
 test('서버: 불량·실사 조정·안전재고', async ({ gas }) => {
@@ -59,12 +69,12 @@ test('서버: 불량·실사 조정·안전재고', async ({ gas }) => {
   expect([it.stock, it.safety, it.supplier, it.badMonth]).toEqual([190, 50, '박스공급사', 3]);
 });
 
-test('재고 > 종이박스: 탭 순서, 카드 5개, 기초 재고 등록, 안전재고, 목록 보기', async ({ page, app }) => {
+test('재고 > 종이박스: 탭 순서, 카드 9개, 기초 재고 등록, 안전재고, 목록 보기', async ({ page, app }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await app.open({ mode: 'inventory' });
   await page.evaluate(() => { switchMode('inventory'); setInvSubTab('paper'); });
   await expect(page.locator('.inv-subtab')).toHaveText(['보틀', '원두', '종이박스', '장비 · 부품']);
-  await expect(page.locator('#pbList .inv-card')).toHaveCount(5);
+  await expect(page.locator('#pbList .inv-card')).toHaveCount(9);
   await expect(page.locator('#bottleArea')).toBeHidden();
   await page.selectOption('#pb_key', 'can235');
   await page.click('[data-pb-kind="기초재고"]');
@@ -77,41 +87,53 @@ test('재고 > 종이박스: 탭 순서, 카드 5개, 기초 재고 등록, 안�
   await page.click('#pbSetSaveBtn');
   await expect(card).toContainText('발주필요');
   await page.click('#pbViewT');
-  await expect(page.locator('#pbList tbody tr')).toHaveCount(5);
+  await expect(page.locator('#pbList tbody tr')).toHaveCount(9);
   await expect(page.locator('#pbHistTbody tr')).toHaveCount(1);
 });
 
-test('냉장 출고 화면: 빠질 장수를 보여 주고, 캔은 크기를 골라야 저장된다 (단일 · 다중)', async ({ page, app }) => {
-  seedCan(app.gas); open_(app.gas, 'can235', 40); open_(app.gas, 'can330', 40); open_(app.gas, 'p1000', 100);
+test('냉장 출고 화면: 박스 종류와 장수를 고르면 그 박스가 빠지고, 캔은 골라야 저장된다 (단일 · 다중)', async ({ page, app }) => {
+  seedCan(app.gas); open_(app.gas, 'can235', 40); open_(app.gas, 'can330', 40); open_(app.gas, 'p1000', 100); open_(app.gas, 'ice3', 10);
   app.gas.clearCache();
   await app.open({ mode: 'cold' });
   await page.evaluate(() => switchMode('cold'));
   await page.waitForFunction(() => coldUnifiedLots.length === 3);
   const openOut = v => page.evaluate(vol => openColdOutModal(coldUnifiedLots.findIndex(l => l.vol === vol), '출고'), v);
+  const pick = page.locator('#co_paper [data-box-pick]'), cnt = page.locator('#co_paper [data-box-count]');
   await openOut('1L');
+  await expect(pick).toHaveValue('p1000');
   await page.fill('#co_boxes', '3');
-  await expect(page.locator('#co_paper')).toContainText('3장 빠짐');
+  await expect(cnt).toHaveValue('3');
   await expect(page.locator('#co_paper')).toContainText('97장');
   await page.click('#coldOutModalBackdrop [data-type="샘플"]');
   await expect(page.locator('#co_paper')).toBeHidden();
-  await page.evaluate(() => closeColdOutModal());
+  await page.click('#coldOutModalBackdrop [data-type="출고"]');
+  // 아이스박스로 바꾸고 장수도 직접 고침
+  await page.fill('#co_boxes', '3');
+  await pick.selectOption('ice3');
+  await cnt.fill('1');
+  await page.click('#co_saveBtn');
+  await expect(page.locator('#toast')).toContainText('아이스박스 3번 −1장');
+  expect([stock(app.gas).ice3, stock(app.gas).p1000]).toEqual([9, 100]);
 
   await openOut('캔');
   await page.fill('#co_boxes', '2');
   await page.click('#co_saveBtn');
-  expect(app.dialogs.pop().message).toContain('크기');
-  expect(app.postsOf('coldOutbound')).toHaveLength(0);
-  await page.click('#co_paper [data-can-box="can330"]');
+  expect(app.dialogs.pop().message).toContain('포장 박스를 골라');
+  expect(app.postsOf('coldOutbound')).toHaveLength(1);
+  await pick.selectOption('can330');
   await page.click('#co_saveBtn');
   await expect(page.locator('#toast')).toContainText('종이박스 캔 330ml −2장');
   expect(stock(app.gas).can330).toBe(38);
 
-  // 다중 출고: 캔은 지난번 크기가 미리 골라져 있음
+  // 다중 출고: 줄마다 박스를 고르고, 캔은 지난번 크기가 미리 골라져 있음
   await page.evaluate(() => { coldUnifiedLots.forEach(l => { if (l.vol !== '500ml') selectedColdLotKeys.add(l.key); }); openColdMultiOutModal(); });
-  await expect(page.locator('#cmo_itemsList [data-can-box="can330"]')).toHaveClass('on');
+  const picks = page.locator('#cmo_itemsList [data-box-pick]');
+  expect((await picks.evaluateAll(els => els.map(e => e.value))).sort()).toEqual(['can330', 'p1000']);
   await page.locator('[data-cmo-boxes="0"]').fill('1');
   await page.locator('[data-cmo-boxes="1"]').fill('1');
+  const i1 = await picks.evaluateAll(els => els.findIndex(e => e.value === 'p1000'));
+  await picks.nth(i1).selectOption('ice3');
   await page.click('#cmo_saveBtn');
   await expect(page.locator('#toast')).toContainText('일괄 출고 완료');
-  expect([stock(app.gas).can330, stock(app.gas).p1000]).toEqual([37, 99]);
+  expect([stock(app.gas).can330, stock(app.gas).p1000, stock(app.gas).ice3]).toEqual([37, 100, 8]);
 });
