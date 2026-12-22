@@ -6956,6 +6956,15 @@
     .inv-wrap.bean-mode #invSummary, .inv-wrap.bean-mode .inv-layout { display: none !important; }
     .inv-wrap:not(.bottle-mode) #bottleArea { display: none !important; }
     .inv-wrap.bottle-mode #invSummary, .inv-wrap.bottle-mode .inv-layout { display: none !important; }
+    /* v7.19.0 종이박스 */
+    .inv-wrap:not(.paper-mode) #paperArea { display: none !important; }
+    .inv-wrap.paper-mode #invSummary, .inv-wrap.paper-mode .inv-layout { display: none !important; }
+    #paperArea .inv-card.sel, #paperArea tr.sel { outline: 2px solid #d97706; outline-offset: 1px; }
+    .paper-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; font-size: 13.5px; font-weight: 800; }
+    .paper-line b { font-size: 15px; } .paper-line .low { color: #b91c1c; }
+    .paper-line button { min-height: 36px; padding: 6px 13px; border-radius: 9px; border: 1.5px solid #d97706; background: #fff; color: #92400e; font: inherit; cursor: pointer; }
+    .paper-line button.on { background: #b45309; border-color: #b45309; color: #fff; }
+    @media (max-width: 680px) { #view_inventory .inv-subtabs { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } #view_inventory .inv-subtab { font-size: 14px !important; padding: 10px 2px !important; white-space: nowrap; } }
     /* v7.12.0 보틀·캡 */
     .bt-cols { display: flex; flex-direction: column; gap: 16px; }
     .bt-col h4 { margin: 0 0 8px; font-size: 14px; font-weight: 900; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -8191,6 +8200,7 @@
         <div class="inv-subtabs" role="tablist" aria-label="재고관리 기준 분류">
           <button type="button" class="inv-subtab active" id="invTabBottle" onclick="setInvSubTab('bottle')">보틀</button>
           <button type="button" class="inv-subtab" id="invTabBean" onclick="setInvSubTab('bean')">원두</button>
+          <button type="button" class="inv-subtab" id="invTabPaper" onclick="setInvSubTab('paper')">종이박스</button>
           <button type="button" class="inv-subtab" id="invTabEquip" onclick="setInvSubTab('equip')">장비 · 부품</button>
         </div>
       </div>
@@ -8268,6 +8278,51 @@
               <div class="bn-note">• <b>현재고 = 입고 − 사용 − 불량</b> 자동 계산 (직접 고치지 않음)<br>• 일반창고 투입 완료 때 <b>보틀 1개 + 그 보틀이 쓰는 캡 1개</b>가 함께 빠집니다 (500ml·1L은 공용 캡).<br>• 불량은 구분에서 <b>🗑 불량</b>을 골라 개수·사유 입력 (일반창고 보틀 카드에서도 가능)<br>• 박스당 입수·안전재고·쓰는 캡은 카드를 눌러 <b>품목 설정</b>에서 바꿉니다.</div>
             </div>
             <div class="inv-panel" id="btSetPanel" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- v7.19.0 종이박스 재고 장부 (입고 − 냉장 출고 − 불량 자동 계산) -->
+      <div class="bean-area" id="paperArea">
+        <div class="inv-summary" id="pbSummary"></div>
+        <div class="qc-layout bean-layout">
+          <div class="qc-main">
+            <div class="inv-panel">
+              <div class="qc-panel-head">
+                <div class="qc-panel-title">📦 종이박스 재고 <span class="bn-tag">냉장 출고 때 박스 수만큼 빠짐</span></div>
+                <div class="qc-head-right"><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
+              </div>
+              <div id="pbList"></div>
+            </div>
+            <div class="inv-panel">
+              <div class="qc-panel-head">
+                <div class="qc-panel-title">🧾 입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
+                <div class="qc-head-right"><select id="pbHistFilter" class="qc-select" aria-label="종류 고르기" style="width:auto;min-width:150px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderPaperHistory()"></select><span class="bn-muted" id="pbHistCount"></span></div>
+              </div>
+              <div class="cold-history-wrap bn-hist-wrap">
+                <table class="cold-table bn-hist">
+                  <thead><tr><th>일시</th><th>구분</th><th>종류</th><th>수량</th><th>내용</th><th>기록 기기</th></tr></thead>
+                  <tbody id="pbHistTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="qc-side">
+            <div class="inv-panel" id="pbEntryPanel">
+              <div class="qc-panel-head"><div class="qc-panel-title">📦 종이박스 입고 · 불량 등록</div></div>
+              <div class="inv-form-grid bn-form">
+                <div class="qc-field bn-wide"><label for="pb_key">종류</label><select id="pb_key" class="qc-select"></select></div>
+                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-pb-kind="입고" onclick="setPaperKind('입고')">📦 입고</button><button type="button" data-pb-kind="기초재고" onclick="setPaperKind('기초재고')">⚖ 기초 재고</button><button type="button" data-pb-kind="불량" onclick="setPaperKind('불량')">🗑 불량</button></div><div class="bn-muted" id="pbKindHint"></div></div>
+                <div class="qc-field bn-wide" id="pbReasonRow" style="display:none;"><label>불량 사유</label><div class="bn-kind-sw bt-kind3" id="pbReasonSw"></div></div>
+                <div class="qc-field"><label for="pb_qty">수량 (장)</label><input type="number" id="pb_qty" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="예: 200"></div>
+                <div class="qc-field" id="pbDateRow"><label for="pb_date" id="pbDateLbl">입고일</label><input type="date" id="pb_date" class="qc-input"></div>
+                <div class="qc-field bn-wide" id="pbSupplierRow"><label for="pb_supplier">공급처</label><input type="text" id="pb_supplier" class="qc-input" placeholder="예: 박스공급사"></div>
+                <div class="qc-field bn-wide"><label for="pb_memo">비고</label><input type="text" id="pb_memo" class="qc-input"></div>
+              </div>
+              <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSaveBtn" onclick="savePaperEntry()">📥 입고 등록</button></div>
+              <div class="bn-note">• 처음에는 <b>기초 재고</b>로 지금 있는 장수를 넣으세요. 넣은 종류부터 출고 때 빠집니다.<br>• 냉장 <b>납품 출고</b>의 박스 수만큼 빠지고, 출고 기록을 취소하면 되돌아옵니다.<br>• 샘플 · 폐기 · 낱개 출고는 빠지지 않습니다.</div>
+            </div>
+            <div class="inv-panel" id="pbSetPanel" style="display:none;"></div>
           </div>
         </div>
       </div>
@@ -8914,6 +8969,7 @@
             <button type="button" class="cold-chip-btn" onclick="resetColdOutQty()">초기화</button>
           </div>
           <div class="cold-calc-total" id="co_totalPreview"><span>처리 수량</span><span>0개</span></div>
+          <div class="paper-line" id="co_paper" style="display:none;"></div>
         </div>
 
         <div class="field-row">
@@ -11610,7 +11666,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.18.1';
+    const APP_VERSION = 'v7.19.0';
 
     function loadConfig() {
       let saved = {};
@@ -16471,6 +16527,48 @@ var qrcode = function() {
       finally { btn.disabled = false; btn.textContent = '입고 저장'; }
     }
 
+    /* --- v7.19.0 냉장 출고 → 종이박스 차감 안내 (서버 v4.18.0 이상일 때만 표시) --- */
+    let coldOutCanBox = '';
+    function coldPaper() { const p = coldData && coldData.paper; return p && Array.isArray(p.items) ? p : null; }
+    function paperDefaultCan(lot) {
+      const p = coldPaper();
+      if (!p || !lot || getVolKey(lot.vol) !== '캔') return '';
+      const m = `${lot.vol} ${lot.product}`.match(/(235|330)/);
+      return m ? 'can' + m[1] : ((p.lastCan || {})[lot.product] || '');
+    }
+    function paperKeyOf(lot, canBox) {
+      const v = getVolKey(lot.vol);
+      return v === '캔' ? canBox : ({ '500ml': 'p500', '1L': 'p1000', '2L': 'p2000' }[v] || '');
+    }
+    function paperNeedsCan(lot, boxes, canBox) {
+      return Boolean(coldPaper()) && getVolKey(lot.vol) === '캔' && Math.floor(Number(boxes) || 0) > 0 && !canBox;
+    }
+    function paperLineHtml(lot, boxes, canBox, rowIdx) {
+      const p = coldPaper();
+      if (!p) return '';
+      const isCan = getVolKey(lot.vol) === '캔';
+      const it = p.items.find(x => x.key === paperKeyOf(lot, canBox));
+      if (!isCan && !it) return '';
+      const n = Math.max(0, Math.floor(Number(boxes) || 0));
+      const pick = isCan ? ['can235', 'can330'].map(k => `<button type="button" class="${k === canBox ? 'on' : ''}" aria-pressed="${k === canBox}" data-can-box="${k}" onclick="pickCanBox('${k}', '${rowIdx}')">캔 ${k.slice(3)}ml</button>`).join('') : '';
+      if (!it) return `<span>📦 종이박스 크기를 골라 주세요</span>${pick}`;
+      const left = it.stock - n;
+      const txt = it.started
+        ? `<span>📦 ${escapeHtml(it.name)} <b>${n.toLocaleString()}장</b> 빠짐</span><span class="${left < 0 ? 'low' : ''}">남는 재고 ${left.toLocaleString()}장</span>`
+        : `<span>📦 ${escapeHtml(it.name)}: 재고를 아직 넣지 않아 빠지지 않습니다</span>`;
+      return pick + txt;
+    }
+    function pickCanBox(key, rowIdx) {
+      if (rowIdx === '') { coldOutCanBox = key; updateColdOutCalc(); return; }
+      if (coldMultiOutRows[rowIdx]) { coldMultiOutRows[rowIdx].canBox = key; updateColdMultiOutCalc(); }
+    }
+    function paperToast(result) {
+      const p = result && result.paper;
+      if (!p) return '';
+      if (p.error) return ' ⚠️ 종이박스 재고는 반영하지 못했습니다. 재고 > 종이박스에서 확인해 주세요.';
+      return (p.changes || []).map(c => ` · ${c.name} ${c.qty > 0 ? '+' : '−'}${Math.abs(c.qty).toLocaleString()}장`).join('');
+    }
+
     /* --- 출고 / 실사 조정 / 상태 변경 (가용 / 기타 직접기입) 모달 --- */
     function renderColdOutBanner() {
       const lot = coldOutTargetLot;
@@ -16519,6 +16617,7 @@ var qrcode = function() {
         if (ai >= 0) pickIdx = ai;
       }
       coldOutTargetLot = grp.rawEntries[pickIdx];
+      coldOutCanBox = paperDefaultCan(coldOutTargetLot);
 
       const bucketRow = document.getElementById('co_sourceBucketRow');
       if (grp.rawEntries.length > 1) {
@@ -16649,6 +16748,10 @@ var qrcode = function() {
         preview.innerHTML = `<span>${escapeHtml(coldOutType)}: ${qty.toLocaleString()}개 (${escapeHtml(formatBoxPcs(qty, pb))})</span>` +
           `<span>${rem < 0 ? '⚠️ 현재고 초과!' : '잔여: ' + rem.toLocaleString() + '개'}</span>`;
       }
+      const pl = document.getElementById('co_paper');
+      const html = coldOutType === '출고' ? paperLineHtml(coldOutTargetLot, b, coldOutCanBox, '') : '';
+      pl.innerHTML = html;
+      pl.style.display = html ? '' : 'none';
     }
 
     async function submitColdOutbound() {
@@ -16718,18 +16821,19 @@ var qrcode = function() {
       }
 
       if (qty <= 0) { alert(`${coldOutType} 수량을 1개 이상 입력하세요.`); return; }
+      if (coldOutType === '출고' && paperNeedsCan(lot, b, coldOutCanBox)) { alert('캔 종이박스 크기(235ml / 330ml)를 골라 주세요.'); return; }
       if (qty > lot.qty && !confirm(`입력 수량(${qty}개)이 현재고(${lot.qty}개)보다 많습니다. 계속할까요?`)) return;
 
       btn.disabled = true; btn.textContent = '저장 중...';
       try {
         const res = await apiPost({
           action: 'coldOutbound',
-          payload: { type: coldOutType, product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate, location: lot.location, perBox: pb, boxes: b, pcs: p, customer, memo }
+          payload: { type: coldOutType, product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate, location: lot.location, perBox: pb, boxes: b, pcs: p, customer, memo, canBox: coldOutCanBox || undefined }
         });
         if (customer) unhideCustomer(customer);
         applyColdStateFromPost(res.state);
         closeColdOutModal();
-        showToast(`${lot.product} ${formatBoxPcs(qty, pb)} ${coldOutType} 완료!`);
+        showToast(`${lot.product} ${formatBoxPcs(qty, pb)} ${coldOutType} 완료!${paperToast(res.result)}`);
       } catch (err) { alert(`${coldOutType} 실패: ` + err.message); }
       finally { btn.disabled = false; btn.textContent = prevLabel; }
     }
@@ -16802,6 +16906,7 @@ var qrcode = function() {
         coldMultiOutRows.push({
           lotKey: lot.key,
           lot,
+          canBox: paperDefaultCan(entry),
           entryIdx: pickIdx,
           perBox: Math.max(1, Number(entry.perBox) || lot.perBox || 24),
           boxes: 0,
@@ -16877,6 +16982,7 @@ var qrcode = function() {
             <div class="field-row"><label>추가 낱개</label><input type="number" min="0" value="${row.pcs}" data-cmo-pcs="${idx}"></div>
             <div class="cmo-item-sub" id="cmo_sub_${idx}">0개</div>
           </div>
+          <div class="paper-line" id="cmo_paper_${idx}" style="display:none;"></div>
         </div>`;
       }).join('');
       updateColdMultiOutCalc();
@@ -16898,6 +17004,12 @@ var qrcode = function() {
           subEl.classList.toggle('over', isOver);
           subEl.textContent = isOver ? `${qty.toLocaleString()}개 (초과!)` : `${qty.toLocaleString()}개`;
           if (isOver) anyOver = true;
+        }
+        const pl = document.getElementById(`cmo_paper_${idx}`);
+        if (pl) {
+          const html = coldMultiOutType === '출고' ? paperLineHtml(entry, row.boxes, row.canBox, idx) : '';
+          pl.innerHTML = html;
+          pl.style.display = html ? '' : 'none';
         }
         if (qty > 0) {
           activeLines++;
@@ -16953,6 +17065,8 @@ var qrcode = function() {
         alert('출고할 품목의 박스 수 또는 낱개를 1개 이상 입력해 주세요.');
         return;
       }
+      const needCan = coldMultiOutType === '출고' ? validRows.filter(v => paperNeedsCan(v.entry, v.b, v.row.canBox)) : [];
+      if (needCan.length) { alert('캔 종이박스 크기(235ml / 330ml)를 골라 주세요: ' + needCan.map(v => v.row.lot.product).join(', ')); return; }
       if (overLabels.length > 0 && !confirm(`다음 품목의 입력 수량이 현재고보다 많습니다:
 ${overLabels.join(', ')}
 
@@ -16985,7 +17099,8 @@ ${overLabels.join(', ')}
               location: item.entry.location,
               perBox: item.pb,
               boxes: item.b,
-              pcs: item.p
+              pcs: item.p,
+              canBox: item.row.canBox || undefined
             }))
           }
         });
@@ -16996,7 +17111,7 @@ ${overLabels.join(', ')}
         if (lastState) applyColdStateFromPost(lastState);
         selectedColdLotKeys.clear();
         closeColdMultiOutModal();
-        showToast(`총 ${doneCnt}건 (총 ${sumQty.toLocaleString()}개) 일괄 ${coldMultiOutType} 완료!`);
+        showToast(`총 ${doneCnt}건 (총 ${sumQty.toLocaleString()}개) 일괄 ${coldMultiOutType} 완료!${paperToast(res && res.result)}`);
       } catch (err) {
         if (lastState) applyColdStateFromPost(lastState);
         alert('일괄 처리 실패 (아무것도 저장되지 않았습니다): ' + err.message);
@@ -17011,7 +17126,7 @@ ${overLabels.join(', ')}
       try {
         const res = await apiPost({ action: 'coldDeleteTx', id: txId });
         applyColdStateFromPost(res.state);
-        showToast('입출고 기록이 취소되었습니다.');
+        showToast('입출고 기록이 취소되었습니다.' + paperToast(res.result));
       } catch (err) { alert('취소 실패: ' + err.message); }
     }
 
@@ -17461,6 +17576,7 @@ ${overLabels.join(', ')}
       invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
       beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
       bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
+      paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'],
       bottleDefect: ['warehouse', 'check']
     };
     /* 화면에서 수정·완료를 시작하는 함수 → [화면, 필요한 단계] (누르면 안내만 띄움) */
@@ -21373,7 +21489,8 @@ ${overLabels.join(', ')}
       invStore = normalizeInvItems(state.items);
       if (state.bean && state.bean.ok) beanState = state.bean;
       if (state.bottle && state.bottle.ok) bottleState = state.bottle;
-      saveCache(INV_CACHE_KEY, { items: invStore, bean: beanState, bottle: bottleState, at: Date.now() });
+      if (state.paper && state.paper.ok) paperState = state.paper;
+      saveCache(INV_CACHE_KEY, { items: invStore, bean: beanState, bottle: bottleState, paper: paperState, at: Date.now() });
       if (activeMode === 'inventory') renderInventoryView();
     }
 
@@ -22347,24 +22464,179 @@ ${overLabels.join(', ')}
       showToast(`보틀 입고·사용 기록 ${hist.length}건 CSV 저장 완료`);
     }
 
+    /* ===== v7.19.0 종이박스 재고 장부 (단위: 장) ===== */
+    let paperState = (() => { const c = loadCache(INV_CACHE_KEY); return (c && c.paper) ? c.paper : null; })();
+    let paperKind = '입고', paperReason = '', paperSelKey = '';
+    function paperItems() { return (paperState && Array.isArray(paperState.items)) ? paperState.items : []; }
+    function paperStatus(it) {
+      if (!it.started) return { label: '재고 미입력', cls: 'st-wait' };
+      return it.stock <= 0 ? { label: '부족', cls: 'st-low' } : computeInvStatus(it.stock, it.safety);
+    }
+    function renderPaperView() {
+      const box = document.getElementById('pbList');
+      const asList = syncInvViewSw('pbView');
+      if (!paperState) {
+        document.getElementById('pbSummary').innerHTML = '';
+        box.innerHTML = '<div class="qc-sched-empty">종이박스 재고를 불러오는 중입니다… (서버 Code.gs v4.18.0 이상 필요)</div>';
+        return;
+      }
+      const items = paperItems().map(it => Object.assign({ st: paperStatus(it) }, it));
+      const need = items.filter(it => ['부족', '발주필요'].includes(it.st.label));
+      const used = items.reduce((s, it) => s + it.usedMonth, 0);
+      const anyStarted = items.some(it => it.started);
+      document.getElementById('pbSummary').innerHTML =
+        `<div class="inv-sum-big ${need.length ? 'warn' : 'ok'}"><span>발주 필요</span><b>${need.length}<small>건</small></b><em>${need.length ? escapeHtml(need.map(it => it.name.replace('종이박스 ', '')).join(' · ')) : (anyStarted ? '모두 안전재고 이상' : '기초 재고를 먼저 넣어 주세요')}</em></div>`
+        + `<div class="inv-sum-big ok"><span>이번 달 출고 사용</span><b>${btNum(used)}<small>장</small></b><em>냉장 납품 출고 기준</em></div>`;
+      box.innerHTML = asList
+        ? `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>종류</th><th>상태</th><th class="num">현재고</th><th class="num">안전재고</th><th class="num">이번 달 사용</th><th class="opt">공급처</th></tr></thead><tbody>${items.map(it =>
+            `<tr class="inv-row ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')"><td><b>${escapeHtml(it.name)}</b></td><td><span class="inv-status-badge ${it.st.cls}">${it.st.label}</span></td><td class="num"><b>${btNum(it.stock)}</b></td><td class="num">${btNum(it.safety)}</td><td class="num">${btNum(it.usedMonth)}</td><td class="opt">${escapeHtml(it.supplier || '-')}</td></tr>`).join('')}</tbody></table></div>`
+        : `<div class="inv-cards">${items.map(it => {
+            const max = Math.max(it.stock, it.safety * 1.6, 1);
+            const w = Math.max(0, Math.min(100, it.stock / max * 100));
+            const short = it.started && it.safety > it.stock ? it.safety - it.stock : 0;
+            return `<button type="button" class="inv-card ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')" title="누르면 안전재고 · 실사 조정">
+              <div class="inv-card-top"><b>${escapeHtml(it.name)}</b><span class="inv-status-badge ${it.st.cls}">${it.st.label}</span></div>
+              <div class="inv-card-qty"><b>${btNum(it.stock)}</b><small>장</small>${short ? `<em>안전재고보다 −${btNum(short)}</em>` : ''}</div>
+              <div class="inv-gauge"><i style="width:${w}%"></i>${it.safety > 0 ? `<u style="left:${it.safety / max * 100}%"></u>` : ''}</div>
+              <div class="inv-card-ref">안전 <b>${btNum(it.safety)}</b> · 이번 달 사용 <b>${btNum(it.usedMonth)}</b>${it.badMonth ? ` · 불량 <b>${btNum(it.badMonth)}</b>` : ''}</div>
+              <div class="inv-card-extra">${escapeHtml(it.supplier || '')}</div></button>`;
+          }).join('')}</div>`;
+      const sel = document.getElementById('pb_key'), hf = document.getElementById('pbHistFilter');
+      if (!sel.options.length) {
+        const opts = items.map(it => `<option value="${it.key}">${escapeHtml(it.name)}</option>`).join('');
+        sel.innerHTML = '<option value="">종류 선택</option>' + opts;
+        hf.innerHTML = '<option value="">전체 종류</option>' + opts;
+        document.getElementById('pbReasonSw').innerHTML = (paperState.reasons || []).map(r => `<button type="button" data-pb-reason="${escapeHtml(r)}" onclick="setPaperReason(this.dataset.pbReason)">${escapeHtml(r)}</button>`).join('');
+        document.getElementById('pb_date').value = getTodayStr();
+        setPaperKind(paperKind);
+      }
+      renderPaperHistory();
+    }
+    function setPaperKind(kind) {
+      paperKind = kind;
+      document.querySelectorAll('[data-pb-kind]').forEach(b => { b.classList.toggle('on', b.dataset.pbKind === kind); b.classList.toggle('bad', b.dataset.pbKind === '불량'); });
+      const bad = kind === '불량', op = kind === '기초재고';
+      document.getElementById('pbReasonRow').style.display = bad ? '' : 'none';
+      document.getElementById('pbDateRow').style.display = bad ? 'none' : '';
+      document.getElementById('pbSupplierRow').style.display = kind === '입고' ? '' : 'none';
+      document.getElementById('pbDateLbl').textContent = op ? '실사일' : '입고일';
+      document.getElementById('pbKindHint').textContent = bad ? '찢어지거나 젖어서 못 쓰는 장수' : (op ? '처음 한 번: 지금 창고에 있는 장수를 세어 넣습니다' : '공급처에서 받은 종이박스');
+      const btn = document.getElementById('pbSaveBtn');
+      btn.textContent = bad ? '🗑 불량 등록' : (op ? '⚖ 기초 재고 등록' : '📥 입고 등록');
+      btn.classList.toggle('bt-danger', bad);
+    }
+    function setPaperReason(r) {
+      paperReason = r;
+      document.querySelectorAll('[data-pb-reason]').forEach(b => { b.classList.toggle('on', b.dataset.pbReason === r); b.classList.toggle('bad', b.dataset.pbReason === r); });
+    }
+    async function savePaperEntry() {
+      const v = id => document.getElementById(id).value.trim();
+      const qty = Math.round(Number(v('pb_qty')) || 0), kind = paperKind;
+      const it = paperItems().find(x => x.key === v('pb_key'));
+      if (!it) { showToast('종이박스 종류를 골라 주세요.'); return; }
+      if (!(qty > 0)) { showToast('수량(장)을 입력해 주세요.'); return; }
+      if (kind === '불량' && !paperReason) { showToast('불량 사유를 골라 주세요.'); return; }
+      const btn = document.getElementById('pbSaveBtn');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'paperEntry', payload: { key: it.key, kind, qty, date: v('pb_date'), supplier: v('pb_supplier'), reason: paperReason, memo: v('pb_memo') } });
+        applyInvState(res.state);
+        ['pb_qty', 'pb_memo'].forEach(id => { document.getElementById(id).value = ''; });
+        setPaperReason('');
+        showToast(`${it.name} ${btNum(qty)}장 ${btKindLabel(kind)} 등록`);
+      } catch (err) { alert('종이박스 저장 실패: ' + err.message); }
+      finally { btn.disabled = false; }
+    }
+    function openPaperSetting(key) {
+      if (!permAllows('inventory', 'edit')) { showToast('이 기기는 재고를 수정할 수 없습니다.'); return; }
+      const it = paperItems().find(x => x.key === key) || paperItems()[0];
+      if (!it) return;
+      paperSelKey = it.key;
+      document.getElementById('pb_key').value = it.key;
+      const panel = document.getElementById('pbSetPanel');
+      panel.style.display = '';
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚙ ${escapeHtml(it.name)}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closePaperSetting()">닫기</button></div></div>
+        <div class="inv-form-grid bn-form">
+          <div class="qc-field"><label for="pb_set_safety">안전재고 (장)</label><input type="number" id="pb_set_safety" class="qc-input" min="0" step="1" value="${it.safety}"></div>
+          <div class="qc-field"><label for="pb_set_supplier">공급처</label><input type="text" id="pb_set_supplier" class="qc-input" value="${escapeHtml(it.supplier)}"></div>
+        </div>
+        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSetSaveBtn" onclick="savePaperSetting()">💾 설정 저장</button></div>
+        <div class="bt-set-sec"><h4>⚖ 실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}장</span></h4>
+          <div class="inv-form-grid bn-form">
+            <div class="qc-field"><label for="pb_adj_actual">실제 장수</label><input type="number" id="pb_adj_actual" class="qc-input" min="0" step="1" value="${Math.max(0, it.stock)}"></div>
+            <div class="qc-field"><label for="pb_adj_reason">사유 (필수)</label><input type="text" id="pb_adj_reason" class="qc-input" placeholder="예: 월말 실사"></div>
+          </div>
+          <div class="bn-actions"><button type="button" class="btn" id="pbAdjBtn" onclick="savePaperAdjust()">⚖ 조정 저장</button></div>
+        </div>`;
+      renderPaperView();
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function closePaperSetting() {
+      paperSelKey = '';
+      document.getElementById('pbSetPanel').style.display = 'none';
+      renderPaperView();
+    }
+    async function savePaperSetting() {
+      try {
+        const res = await apiPost({ action: 'paperSaveSetting', payload: { key: paperSelKey, safety: document.getElementById('pb_set_safety').value, supplier: document.getElementById('pb_set_supplier').value.trim() } });
+        applyInvState(res.state);
+        closePaperSetting();
+        showToast('종이박스 설정을 저장했습니다.');
+      } catch (err) { alert('설정 저장 실패: ' + err.message); }
+    }
+    async function savePaperAdjust() {
+      const actual = document.getElementById('pb_adj_actual').value;
+      const reason = document.getElementById('pb_adj_reason').value.trim();
+      if (actual === '' || !(Number(actual) >= 0)) { showToast('실제 장수를 0 이상으로 입력해 주세요.'); return; }
+      if (!reason) { showToast('실사 조정 사유를 입력해 주세요.'); return; }
+      try {
+        const res = await apiPost({ action: 'paperAdjust', payload: { key: paperSelKey, actual: Number(actual), reason } });
+        applyInvState(res.state);
+        closePaperSetting();
+        showToast(res.result && res.result.adjusted ? '실사 조정 1건 기록' : '바뀐 수량이 없습니다.');
+      } catch (err) { alert('실사 조정 저장 실패: ' + err.message); }
+    }
+    function paperMemo(h) { return [h.product, h.customer, h.reason, h.memo, h.supplier].filter(Boolean).join(' · '); }
+    function renderPaperHistory() {
+      const f = document.getElementById('pbHistFilter').value;
+      const list = ((paperState && paperState.history) || []).filter(h => !f || h.key === f);
+      document.getElementById('pbHistCount').textContent = `${list.length}건`;
+      document.getElementById('pbHistTbody').innerHTML = list.length ? list.map(h =>
+        `<tr><td class="nw">${escapeHtml(String(h.at).slice(5, 16))}</td><td><span class="bn-kind ${btKindCls(h.kind)}">${btKindLabel(h.kind)}</span></td><td><b>${escapeHtml(h.name.replace('종이박스 ', ''))}</b></td><td class="${h.qty > 0 ? 'plus' : 'minus'}">${h.qty > 0 ? '+' : '−'}${btNum(Math.abs(h.qty))}장</td><td>${escapeHtml(paperMemo(h))}</td><td class="nw">${escapeHtml(h.device || '-')}</td></tr>`).join('')
+        : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">기록이 없습니다.</td></tr>';
+    }
+    function exportPaperLedgerCsv() {
+      const hist = (paperState && paperState.history) || [];
+      if (!hist.length) { showToast('내보낼 종이박스 기록이 없습니다.'); return; }
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['일시', '구분', '종류', '변동(장)', '제품', '거래처', '공급처', '사유', '내용', '기록기기']]
+        .concat(hist.map(h => [h.at, btKindLabel(h.kind), h.name, h.qty, h.product, h.customer, h.supplier, h.reason, h.memo, h.device]));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `B-Haven_종이박스입출고_${getTodayStr()}.csv`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
     function syncInvNavButtons() {
-      const isBean = invSubTab === 'bean', isBottle = invSubTab === 'bottle', isLedger = isBean || isBottle;
+      const isBean = invSubTab === 'bean', isBottle = invSubTab === 'bottle', isPaper = invSubTab === 'paper', isLedger = isBean || isBottle || isPaper;
       const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-      set('invNavAdd', isBean ? '+ 원두 입고' : (isBottle ? '+ 보틀·캡 입고' : '+ 기준 항목 추가'));
+      set('invNavAdd', isBean ? '+ 원두 입고' : (isBottle ? '+ 보틀·캡 입고' : (isPaper ? '+ 종이박스 입고' : '+ 기준 항목 추가')));
       set('invNavCsv', isLedger ? '📥 입고·사용 기록 CSV' : '📥 현재 기준 CSV');
       set('invNavReset', isLedger ? '⚖ 실사 조정' : '↺ 샘플 포맷 복원');
       const wrap = document.querySelector('#view_inventory .inv-wrap');
-      if (wrap) { wrap.classList.toggle('bean-mode', isBean); wrap.classList.toggle('bottle-mode', isBottle); }
+      if (wrap) { wrap.classList.toggle('bean-mode', isBean); wrap.classList.toggle('bottle-mode', isBottle); wrap.classList.toggle('paper-mode', isPaper); }
       const fp = document.querySelector('#view_inventory .inv-format-pill');
-      if (fp) fp.textContent = isBean ? "📐 원두: 시트 '원두_입출고' 장부 (입고 − 사용 자동 계산)" : (isBottle ? "📐 보틀·캡: 시트 '보틀_입출고' 장부 (입고 − 사용 − 불량 자동 계산)" : "📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)");
+      if (fp) fp.textContent = isBean ? "📐 원두: 시트 '원두_입출고' 장부 (입고 − 사용 자동 계산)" : (isBottle ? "📐 보틀·캡: 시트 '보틀_입출고' 장부 (입고 − 사용 − 불량 자동 계산)" : (isPaper ? "📐 종이박스: 시트 '박스_입출고' 장부 (입고 − 냉장 출고 − 불량 자동 계산)" : "📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)"));
     }
 
     function setInvSubTab(tab) {
-      if (!['bottle', 'bean', 'equip'].includes(tab)) return;
+      if (!['bottle', 'bean', 'paper', 'equip'].includes(tab)) return;
       invSubTab = tab;
       invEditingId = '';
       document.getElementById('invTabBottle').classList.toggle('active', tab === 'bottle');
       document.getElementById('invTabBean').classList.toggle('active', tab === 'bean');
+      document.getElementById('invTabPaper').classList.toggle('active', tab === 'paper');
       document.getElementById('invTabEquip').classList.toggle('active', tab === 'equip');
       syncInvStatusFilterOptions();
       renderInvFormFields();
@@ -22372,6 +22644,12 @@ ${overLabels.join(', ')}
     }
 
     function focusInvForm() {
+      if (invSubTab === 'paper') {
+        setPaperKind('입고');
+        document.getElementById('pbEntryPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('pb_key').focus();
+        return;
+      }
       if (invSubTab === 'bottle') {
         setBottleEntryKind('입고');
         const ep = document.getElementById('btEntryPanel');
@@ -22597,6 +22875,7 @@ ${overLabels.join(', ')}
     async function resetActiveInventorySamples() {
       if (invSubTab === 'bean') { openBeanAdjust(''); return; }
       if (invSubTab === 'bottle') { openBottleSetting(bottleSelKey || ''); return; }
+      if (invSubTab === 'paper') { openPaperSetting(paperSelKey); return; }
       const labelMap = { bottle: '보틀', bean: '원두', equip: '장비' };
       if (!confirm(`${labelMap[invSubTab]} 재고 관리기준 목록 전체를 기본 샘플로 바꿀까요?\n\n⚠️ 지금 등록된 ${labelMap[invSubTab]} 항목이 모두 지워지고, 모든 기기에 반영됩니다.`)) return;
       try {
@@ -22612,6 +22891,7 @@ ${overLabels.join(', ')}
       syncInvNavButtons();
       if (invSubTab === 'bean') { renderBeanView(); return; }
       if (invSubTab === 'bottle') { renderBottleView(); return; }
+      if (invSubTab === 'paper') { renderPaperView(); return; }
       syncInvStatusFilterOptions();
       const grid = document.getElementById('invFormFields');
       if (grid && !grid.innerHTML.trim()) renderInvFormFields();
@@ -22762,6 +23042,7 @@ ${overLabels.join(', ')}
     function exportActiveInventoryCsv() {
       if (invSubTab === 'bean') { exportBeanLedgerCsv(); return; }
       if (invSubTab === 'bottle') { exportBottleLedgerCsv(); return; }
+      if (invSubTab === 'paper') { exportPaperLedgerCsv(); return; }
       const list = invStore[invSubTab] || [];
       if (list.length === 0) { showToast('내보낼 기준 항목이 없습니다.'); return; }
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
