@@ -1,11 +1,17 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.20.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.20.1)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.20.1 변경 사항 (오류 수정)
+   - 스케줄 저장: 앱이 편집창을 열 때 본 내용(baseRev)과 지금 시트 내용이 다르면 저장하지 않고 [SCHEDULE_CONFLICT] 오류로 알림 (예전 앱은 그대로 저장)
+     month 응답의 날짜마다 rev(그 줄 내용의 지문) 추가
+   - 원두 실사 조정: 남은 묶음을 모두 세면 묶음 없는 '재고 부족분'도 함께 0으로 맞춤
+   - 한 칸에 여러 종(GiGa)일 때 줄마다 적힌 용량으로 쓰는 원두를 찾음 (투입 완료 차감 · 7일 소요량 · 일반창고 카드)
 
    v4.20.0 변경 사항
    - 버 교체 발주 알림: 누적 50톤부터. '발주' · '발주취소' 기록, 홈 화면용 가벼운 조회 GET grinder
@@ -92,7 +98,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.20.0';
+const API_VERSION = 'v4.20.1';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -1204,11 +1210,42 @@ function getMonthSchedule(year, month) {
           b2000: Number(row[19]) || 0,
           memo: String(row[20] || '').trim()
         },
-        edit: edits[dateStr] || null
+        edit: edits[dateStr] || null,
+        rev: scheduleRev_(row)
       };
     }
   }
   return result;
+}
+
+/* v4.20.1 스케줄 한 줄의 내용 지문 (요약 · 장비 칸 · 특이사항 · 보틀). 빈 줄은 '' → 줄이 아직 없는 날과 같게 봄 */
+function scheduleRev_(row) {
+  return scheduleRevOfCells_(row.slice(1, 16).concat(row.slice(17, 21)));
+}
+function scheduleRevOfCells_(cells) {
+  const vals = cells.map(v => String(v === null || v === undefined ? '' : v).trim());
+  if (!vals.some(Boolean)) return '';
+  const text = JSON.stringify(vals);
+  let a = 5381, b = 52711;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = ((a * 33) ^ c) >>> 0;
+    b = ((b * 31) ^ c) >>> 0;
+  }
+  return a.toString(36) + '-' + b.toString(36);
+}
+/* 앱이 보고 있던 내용과 지금 내용이 다르면 저장을 멈춤. 지금 내용이 저장할 내용과 같으면(응답만 못 받은 재시도) 그냥 통과 */
+function assertScheduleUnchanged_(payload, row, newCells) {
+  if (typeof payload.baseRev !== 'string') return;
+  const cur = scheduleRev_(row);
+  if (cur === payload.baseRev || cur === scheduleRevOfCells_(newCells)) return;
+  const edit = scheduleEditOf_(payload.date);
+  let last = '';
+  if (edit && edit.at) {
+    const who = (edit.c && edit.c === payload.cid) ? '이 기기' : (edit.by || '다른 기기');
+    last = ' (마지막 저장: ' + who + ' · ' + String(edit.at).slice(5, 16) + ')';
+  }
+  throw new Error('[SCHEDULE_CONFLICT] 편집창을 연 뒤에 이 날짜의 일정이 바뀌었습니다.' + last);
 }
 
 function saveDaySchedule(payload, auth) {
@@ -1238,6 +1275,7 @@ function saveDaySchedule(payload, auth) {
       String(b.memo || '').trim()
     ]);
 
+    if (hit && hit.rowIndex > 0) assertScheduleUnchanged_(payload, hit.row, mainValues.concat(bottleValues));
     recordScheduleEdit_(payload.date, payload, auth);
     if (hit && hit.rowIndex > 0) {
       sheet.getRange(hit.rowIndex, 2, 1, 15).setValues([mainValues]);
@@ -2668,19 +2706,27 @@ function beanDisplayName_(name) {
   return stripped || s;
 }
 
-/* 스케줄 칸의 원두 줄 '제품명 25kg' → { name, kg } (앱의 splitBeanAndKg 와 같은 규칙) */
+/* 여러 종 칸의 원두 줄 끝 '[500ml/240개]' → '500ml' (용량이 없으면 '') */
+function beanLineVol_(line) {
+  const m = String(line || '').replace(/\s*~\d{4}-\d{2}-\d{2}\s*$/, '').match(/\[([^\]]*)\]\s*$/);
+  const v = m ? m[1].split('/')[0].trim() : '';
+  return /^[\d,]+\s*개?$/.test(v) ? '' : v;
+}
+
+/* 스케줄 칸의 원두 줄 '제품명 25kg' → { name, kg, vol } (앱의 splitBeanAndKg 와 같은 규칙, vol 은 그 줄에 따로 적힌 용량) */
 function parseBeanLine_(line) {
+  const vol = beanLineVol_(line);
   const s = String(line || '').trim()
     .replace(/\s*~\d{4}-\d{2}-\d{2}\s*$/, '')
     .replace(/\s*\[[^\]]*\]\s*$/, '')
     .trim();
   if (!s || s.toUpperCase() === 'X' || s === '휴무') return null;
   const wm = s.match(/(\d+(?:\.\d+)?)\s*(kg|키로|킬로|g)(?=\s|$|[,/)\]])/i);
-  if (!wm) return { name: s, kg: 0 };
+  if (!wm) return { name: s, kg: 0, vol: vol };
   const num = parseFloat(wm[1]);
   const kg = wm[2].toLowerCase() === 'g' ? num / 1000 : num;
   const name = s.replace(wm[0], ' ').replace(/\s+/g, ' ').replace(/^[-/:\s]+|[-/:\s]+$/g, '').trim();
-  return { name: name || s, kg: Number.isFinite(kg) && kg > 0 ? roundKg_(kg) : 0 };
+  return { name: name || s, kg: Number.isFinite(kg) && kg > 0 ? roundKg_(kg) : 0, vol: vol };
 }
 
 function roundKg_(v) { return Math.round((Number(v) || 0) * 1000) / 1000; }
@@ -2857,7 +2903,7 @@ function beanPlannedByKey_(todayStr, links) {
         String(slot.bean || '').split(/\r?\n/).forEach(line => {
           const p = parseBeanLine_(line);
           if (!p || !p.kg) return;
-          const bn = resolveBeanName_(p.name, slot.vol, links);
+          const bn = resolveBeanName_(p.name, p.vol || slot.vol, links);
           const key = beanProductKey_(bn);
           if (!out[key]) out[key] = { name: bn, kg: 0 };
           out[key].kg = roundKg_(out[key].kg + p.kg);
@@ -2995,16 +3041,31 @@ function saveBeanAdjust_(payload, auth) {
   const at = nowStr_();
   const dev = deviceLabel_(auth);
   const rows = [];
+  const counted = {};
+  const products = {};
   counts.forEach(c => {
     const lot = built.lots[String(c && c.lotId || '').trim()];
     if (!lot) throw new Error('묶음을 찾을 수 없습니다. 새로고침 후 다시 시도해 주세요.');
     const actual = roundKg_(c.actualKg);
     if (!(actual >= 0) || actual > 100000) throw new Error('실제 kg 을 올바르게 입력해 주세요.');
+    counted[lot.id] = true;
+    products[lot.key] = lot.product;
     const diff = roundKg_(actual - lot.leftKg);
     if (Math.abs(diff) < 0.0005) return;
     rows.push(beanRow_({
       id: genBeanId_('BAD'), at: at, kind: '실사조정', product: lot.product, lotId: lot.id, roastDate: lot.roastDate, inDate: lot.inDate,
       kg: diff, memo: `실사 ${lot.leftKg}kg → ${actual}kg · 사유: ${reason}`, device: dev
+    }));
+  });
+  /* v4.20.1 남은 묶음을 모두 세었으면 그 합이 실제 재고 → 묶음 없이 남은 부족분(재고보다 많이 쓴 양)도 0으로 */
+  Object.keys(products).forEach(k => {
+    const short = built.shortByKey[k] || 0;
+    if (Math.abs(short) < 0.0005) return;
+    const missed = Object.keys(built.lots).some(id => built.lots[id].key === k && built.lots[id].leftKg > 0.0005 && !counted[id]);
+    if (missed) return;
+    rows.push(beanRow_({
+      id: genBeanId_('BAD'), at: at, kind: '실사조정', product: products[k], lotId: '',
+      kg: roundKg_(-short), memo: `부족분 ${short}kg 정리 · 사유: ${reason}`, device: dev
     }));
   });
   appendBeanRows_(sheet, rows);
@@ -3103,7 +3164,7 @@ function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
     const links = readBeanLinks_();
     lines.forEach(ln => {
       if (!ln.kg) { warnings.push(`${ln.name}: 스케줄에 원두량(kg)이 없어 재고에서 빼지 않았습니다.`); return; }
-      const product = resolveBeanName_(ln.name, slot.vol, links);   // 제품+용량 → 쓰는 원두
+      const product = resolveBeanName_(ln.name, ln.vol || slot.vol, links);   // 제품+용량 → 쓰는 원두
       const pkey = beanProductKey_(product);
       const lots = Object.keys(built.lots).map(id => built.lots[id])
         .filter(l => l.key === pkey && l.leftKg > 0.0005).sort(beanLotOrder_);
@@ -3189,7 +3250,10 @@ function beanWarehouseInfo_(extractDate) {
           if (!p || !p.name) return;
           const k = 'bean_' + def.short;
           if (!slotBean[k]) slotBean[k] = {};
-          slotBean[k][p.name.replace(/\s+/g, '').toLowerCase()] = resolveBeanName_(p.name, slot.vol, links);
+          const bn = resolveBeanName_(p.name, p.vol || slot.vol, links);
+          const nk = p.name.replace(/\s+/g, '').toLowerCase();
+          slotBean[k][nk] = bn;
+          if (p.vol) slotBean[k][nk + '|' + p.vol.replace(/\s+/g, '').toLowerCase()] = bn;   // 한 칸에 같은 제품이 용량만 달리 있을 때
         });
       });
     }
