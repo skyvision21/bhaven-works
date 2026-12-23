@@ -147,14 +147,15 @@ test('원두 · 보틀 실사: 자동 갱신이 되어도 적던 숫자와 사�
 test.describe('냉장 입고 대기', () => {
   const slot = (bean, qty = '240', vol = '1L') => ({ bean, vol, qty });
 
-  test('일주일 안의 주입분이 남고, 지난 것은 주입일별로 나뉘며, 예정 수량이 보인다', async ({ page, app, gas }) => {
-    for (const d of [-1, -2, -5, -7, -8]) {
-      saveDay(gas, todayStr(d), { slots: { large1: slot('콜드브루 블렌드 20kg', String(100 - d)) } });
+  test('최근 3일분은 합산, 지난 것은 주입일별로 나뉘며, 예정 수량이 보인다', async ({ page, app, gas }) => {
+    for (const d of [-1, -2, -5, -7, -15]) {
+      saveDay(gas, todayStr(d), { slots: { large1: slot('디카페인 20kg', String(100 - d)) } });
       fillDone(gas, todayStr(d), 'large1');
     }
     gas.clearCache();
     await app.open({ mode: 'cold' });
     await page.waitForFunction(() => coldGroupedPending.length > 0);
+    await page.evaluate(() => { coldPendingUntil = () => '9999-12-31'; renderCold(coldData, false); });   // 보이는 기간은 39 에서 확인
     const list = await page.evaluate(() => coldGroupedPending.map(p => [p.fillingDates.join(','), p.plannedQty]));
     expect(list).toEqual([
       [`${todayStr(-1)},${todayStr(0)}`, 203],
@@ -181,6 +182,7 @@ test.describe('냉장 입고 대기', () => {
     for (let i = 0; i < 205; i++) ok(gas.post({ action: 'coldOutbound', payload: { type: '조정', product: s.product, vol: s.vol, mfgDate: s.mfgDate, expDate: s.expDate, location: s.location, perBox: s.perBox, deltaQtyOverride: i % 2 ? 1 : -1, memo: 'x' } }));
     await app.open({ mode: 'cold' });
     await page.waitForFunction(() => coldData && coldUnifiedLots.length > 0);
+    await page.evaluate(() => { coldPendingUntil = () => '9999-12-31'; renderCold(coldData, false); });
     const left = await page.evaluate(() => coldGroupedPending.filter(p => p.sourceKeys.some(k => k.startsWith(addDaysStr(getTodayStr(), -4)))).map(p => [p.product, p.sourceKeys]));
     expect(left).toHaveLength(1);
     expect(left[0][1]).toEqual([`${fill}|giga1__sub1`]);

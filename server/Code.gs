@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.21.1)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.21.2)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.21.2 변경 사항 (오류 수정)
+   - 냉장 입고 대기: 대기 목록을 누르지 않고 '완제품 입고'로 직접 넣은 것도 제품 · 용량 · 제조일 · 수량을 맞춰 보고 대기에서 뺌
+     수량이 모자라면 그만큼만 빼고 나머지는 남김. 직접 입고를 취소하면 대기에 다시 나옴
+   - 냉장 입고 대기: 11일치를 보냄. 앱(v7.23.2)이 주말 · 공휴일을 보고 주입 다음 근무일까지만 보여 줌
 
    v4.21.1 변경 사항 (오류 수정)
    - 냉장 실사 조정: 센 수량(actualQty)과 지금 재고의 차이를 서버에서 계산. 창을 연 뒤 재고가 바뀌었으면 저장하지 않고 [COLD_CHANGED] 오류로 알림 (예전 앱은 그대로)
@@ -109,7 +114,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.21.1';
+const API_VERSION = 'v4.21.2';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -117,7 +122,8 @@ const COL = { EXTRACT_DONE: 17, WH_DONE: 22, FILL_DONE: 23 };
 
 /* 재고보다 많은 출고를 서버에서 막으려면 true (앱은 확인창 통과 시 allowOver:true 를 보냄) */
 const STRICT_STOCK_CHECK = false;
-const COLD_PENDING_DAYS = 7;
+const COLD_PENDING_DAYS = 11;   // 앱이 이 가운데 '주입 다음 근무일까지'만 보여 줌 (명절 연휴에도 남아 있도록 넉넉하게 보냄)
+const COLD_CAN_PER_KG = 60;   // 캔은 스케줄에 수량을 안 적는 일이 많아 원두 1kg에 약 60캔으로 어림
 const STOCK_CHECK_TYPES = ['출고', '샘플', '폐기'];
 
 const EQUIPMENT_DEFS = [
@@ -1568,6 +1574,7 @@ function getColdState_(forceRefresh) {
   const lotMap = {};
   const historyAll = [];
   const usedSourceKeys = new Set();
+  const directInbounds = [];   // 대기 목록을 거치지 않은 입고
   const custFreq = {};
   let todayInQty = 0, todayOutQty = 0;
 
@@ -1595,6 +1602,7 @@ function getColdState_(forceRefresh) {
     if (type === '입고') {   // 합산 입고: 첫 키는 출처 열, 나머지는 메모의 [SK:…]
       const more = memo.match(/\[SK:([^\]]+)\]/);
       sourceKey.split(',').concat(more ? more[1].split(',') : []).forEach(k => { if (k.trim()) usedSourceKeys.add(k.trim()); });
+      if (!sourceKey && !more && deltaQty > 0) directInbounds.push({ product, vol, mfgDate, inDate: ts.slice(0, 10), qty: deltaQty });
     }
     if (product) coffeeNameSet.add(product);
     if (location && location !== '미지정') locationSet.add(location);
@@ -1672,35 +1680,40 @@ function getColdState_(forceRefresh) {
     return (b.lastDate || '').localeCompare(a.lastDate || '') || a.name.localeCompare(b.name);
   });
 
-  /* 주입 완료(W열) → 냉장창고 입고 대기 자동 연동 (최근 7일 주입분: 주말 · 연휴에 밀린 것도 남도록) */
+  /* 주입 완료(W열) → 냉장창고 입고 대기 자동 연동 (최근 COLD_PENDING_DAYS 일 주입분) */
   const pending = [];
-  const usedKeyList = Array.from(usedSourceKeys);
   const findRow = makeRowFinder_();
-  for (let offset = 0; offset < COLD_PENDING_DAYS; offset++) {
+  const fillItems = [];   // 직접 입고와 맞춰 볼 주입분. 완료 체크 전인 것과 목록 기간 며칠 전 것도 넣어야 그 몫이 다른 날 주입분을 지우지 않음
+  for (let offset = 0; offset < COLD_PENDING_DAYS + 3; offset++) {
     const fillingDate = shiftDateStr_(todayStr, -offset);
     const extractDate = shiftDateStr_(fillingDate, -1);
     const row = findRow(extractDate);
     if (!row) continue;
 
     const fillDone = parseCsvList_(row[22]);
-    if (fillDone.length === 0) continue;
-
-    fillDone.forEach(slotId => {
-      const def = EQUIPMENT_DEFS.find(d => d.id === slotId);
-      if (!def) return;
+    EQUIPMENT_DEFS.forEach(def => {
       const parsed = parseSlotCell_(row[def.colIdx]);
       if (!parsed.bean || parsed.bean.toUpperCase() === 'X' || parsed.bean === '휴무') return;
-      const sourceKey = `${fillingDate}|${slotId}`;
+      const sourceKey = `${fillingDate}|${def.id}`;
       if (usedSourceKeys.has(sourceKey)) return;
+      coldFillItems_(sourceKey, fillingDate, extractDate, parsed).forEach(it => {
+        if (!usedSourceKeys.has(it.key)) fillItems.push(it);
+      });
+      if (offset >= COLD_PENDING_DAYS || fillDone.indexOf(def.id) < 0) return;
       pending.push({
-        sourceKey, fillingDate, extractDate, slotId,
+        sourceKey, fillingDate, extractDate, slotId: def.id,
         equipName: def.short, product: parsed.bean,
         vol: normalizeVol_(parsed.vol), rawQty: parsed.qty,
-        expDate: parsed.exp || '',
-        usedKeys: usedKeyList.filter(k => k.indexOf(sourceKey + '__sub') === 0)   // 여러 종 가운데 이미 입고한 것
+        expDate: parsed.exp || ''
       });
     });
   }
+  matchDirectInbounds_(fillItems, directInbounds).forEach(k => usedSourceKeys.add(k));
+  const usedKeyList = Array.from(usedSourceKeys);
+  const pendingLeft = pending.filter(p => !usedSourceKeys.has(p.sourceKey));
+  pendingLeft.forEach(p => {
+    p.usedKeys = usedKeyList.filter(k => k.indexOf(p.sourceKey + '__sub') === 0);   // 여러 종 가운데 이미 입고한 것
+  });
 
   const result = {
     ok: true,
@@ -1712,7 +1725,7 @@ function getColdState_(forceRefresh) {
       lotCount: stock.length,
       expiringCount, todayInQty, todayOutQty
     },
-    pending: pending,
+    pending: pendingLeft,
     paper: paperColdInfo_(),
     stock: stock,
     history: historyAll.slice(-200).reverse(),
@@ -1728,6 +1741,98 @@ function getColdState_(forceRefresh) {
   putCacheIfSmall_(cache, CACHE_KEY_COLD, result, 30);
 
   return result;
+}
+
+/* 용량 비교용 키: '기타보틀(토스트300)' 과 스케줄의 '토스트300' 을 같게 봄 */
+function coldVolKey_(vol) {
+  const v = String(vol || '').trim();
+  if (!v) return '500ml';   // 앱의 입고 창과 같은 기본값
+  const m = v.match(/^기타보틀\s*\((.+)\)$/);
+  const k = normalizeVol_(m ? m[1] : v).toLowerCase().replace(/\s+/g, '');
+  return k === '기타' ? '기타보틀' : (k === 'can' ? '캔' : k);
+}
+
+/* 스케줄 한 칸 → 입고할 품목들. 여러 종이면 앱과 같은 키(…__sub1, …__sub2)를 씀 */
+function coldFillItems_(sourceKey, fillingDate, extractDate, parsed) {
+  const lines = parsed.bean.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const out = [];
+  lines.forEach((ln, idx) => {
+    const b = parseBeanLine_(ln);
+    if (!b) return;
+    const multi = lines.length > 1;
+    const lineQty = ln.match(/\/\s*([\d,]+)\s*개?\s*\]/);
+    const volKey = coldVolKey_(b.vol || parsed.vol);
+    let qty = Number(String(multi ? (lineQty ? lineQty[1] : '') : parsed.qty).replace(/[^0-9]/g, '')) || 0;
+    if (volKey === '캔' && qty < b.kg * COLD_CAN_PER_KG / 2) qty = Math.round(b.kg * COLD_CAN_PER_KG);
+    out.push({
+      key: multi ? `${sourceKey}__sub${idx + 1}` : sourceKey,
+      fillingDate, extractDate, qty,
+      groupKey: beanProductKey_(b.name) + '|' + volKey
+    });
+  });
+  return out;
+}
+
+/* 수량에 가장 가까운 주입분 묶음을 고름. 모자라도 되는 양은 가장 작은 것의 30% 또는 전체의 8%까지
+   (모자란 입고가 아직 입고하지 않은 것까지 지우지 않도록) */
+function pickFillsForQty_(items, qty) {
+  const known = items.filter(it => it.qty > 0).slice(0, 13);
+  let best = [], bestGap = Infinity;
+  for (let mask = 1; mask < (1 << known.length); mask++) {
+    let sum = 0, min = Infinity;
+    const picked = known.filter((it, i) => {
+      if (!(mask & (1 << i))) return false;
+      sum += it.qty;
+      min = Math.min(min, it.qty);
+      return true;
+    });
+    const gap = Math.abs(sum - qty);
+    if (qty >= sum - Math.max(min * 0.3, sum * 0.08) && gap < bestGap) { best = picked; bestGap = gap; }
+  }
+  if (best.length > 0) return best;
+  return items.filter(it => !it.qty).slice(0, 1);   // 예정 수량을 모르는 것은 입고 한 번에 하나만
+}
+
+/* v4.21.2 직접 입고한 것이 어느 주입분인지 찾아 그 키를 돌려줌
+   1) 제조일 = 주입일  2) 제조일 = 추출일
+   3) 제조일을 입고한 날(기본값)로 둔 것 → 그 전 주입분 가운데 가까운 날부터
+   4) 여러 날 것을 첫 제조일로 한 번에 넣은 것 → 남은 수량을 그 뒤 주입분에 */
+function matchDirectInbounds_(fillItems, directInbounds) {
+  const matched = new Set();
+  const pools = {};
+  directInbounds.forEach(d => {
+    const groupKey = beanProductKey_(d.product) + '|' + coldVolKey_(d.vol);
+    const k = groupKey + '|' + d.mfgDate;
+    const p = pools[k] = pools[k] || { groupKey, mfgDate: d.mfgDate, inDate: '', sameDay: false, qty: 0, hit: false };
+    p.qty += d.qty;
+    if (d.inDate > p.inDate) p.inDate = d.inDate;
+    if (d.inDate === d.mfgDate) p.sameDay = true;
+  });
+  const list = Object.keys(pools).map(k => pools[k]).sort((a, b) => a.mfgDate.localeCompare(b.mfgDate));
+
+  const take = (p, test) => {
+    if (p.qty <= 0) return;
+    const picked = pickFillsForQty_(fillItems.filter(it =>
+      it.groupKey === p.groupKey && !matched.has(it.key) && it.fillingDate <= p.inDate && test(it)), p.qty);
+    picked.forEach(it => {
+      matched.add(it.key);
+      p.qty -= it.qty || p.qty;
+      p.hit = true;
+    });
+  };
+  const datesOf = (p, test, desc) => {
+    const ds = Array.from(new Set(fillItems.filter(it => it.groupKey === p.groupKey && test(it.fillingDate)).map(it => it.fillingDate))).sort();
+    return desc ? ds.reverse() : ds;
+  };
+  list.forEach(p => take(p, it => it.fillingDate === p.mfgDate));
+  /* 제조일에 주입한 것이 다 채워지지 않았으면 일부만 입고한 것이므로 다른 날로 넘기지 않음 */
+  const rest = list.filter(p => !fillItems.some(it => it.groupKey === p.groupKey && it.fillingDate === p.mfgDate && !matched.has(it.key)));
+  rest.forEach(p => take(p, it => it.extractDate === p.mfgDate));
+  rest.filter(p => p.sameDay).forEach(p =>
+    datesOf(p, d => d < p.mfgDate, true).forEach(d => take(p, it => it.fillingDate === d)));
+  rest.filter(p => p.hit).forEach(p =>
+    datesOf(p, d => d > p.mfgDate, false).forEach(d => take(p, it => it.fillingDate === d)));
+  return matched;
 }
 
 /* 분할 입고 (500ml · 1L · 2L 동시 일괄 저장) */

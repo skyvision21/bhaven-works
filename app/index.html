@@ -11791,7 +11791,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.23.1';
+    const APP_VERSION = 'v7.23.2';
 
     function loadConfig() {
       let saved = {};
@@ -15499,14 +15499,25 @@ var qrcode = function() {
       return out;
     }
 
+    /* v7.23.2 입고 대기는 주입 다음 근무일까지만 보임 (금요일 주입분 → 월요일까지). 주말 · 달력의 공휴일은 건너뜀
+       그 뒤에도 남으면 같은 제품의 다음 주입분과 섞이므로 */
+    function coldPendingUntil(fillDate) {
+      let d = addDaysStr(fillDate, 1);
+      while ([0, 6].includes(getDayOfWeekFromStr(d)) || getKoreanHolidayName(d)) d = addDaysStr(d, 1);
+      return d;
+    }
+
     function buildGroupedPending(rawPending, history) {
+      const today = getTodayStr();
       const consumed = extractConsumedSourceKeys(history);
       const expandedPending = expandRawPendingForGiga(rawPending, consumed);
-      const mergeFrom = addDaysStr(getTodayStr(), -2);
+      const mergeFrom = addDaysStr(today, -2);
       const map = {};
       expandedPending.forEach(p => {
         const sk = String(p.sourceKey || '').trim();
         if (sk && consumed.has(sk)) return;
+        const fillDate = String(p.fillingDate || '').trim();
+        if (fillDate && coldPendingUntil(fillDate) < today) return;
 
         const vol = normalizeColdVol(p.vol);
         const cleanProd = cleanColdProductName(p.product);
@@ -15516,7 +15527,6 @@ var qrcode = function() {
         if (normVol && normProdKey.endsWith(normVol) && normProdKey.length > normVol.length) {
           normProdKey = normProdKey.slice(0, -normVol.length);
         }
-        const fillDate = String(p.fillingDate || '').trim();
         const expDate = String(p.expDate || '').trim();
         // 최근 3일 주입분은 제품명 + 용량만 같으면 합산. 더 지난 것은 제조일이 섞이지 않게 주입일별로 따로
         const gKey = `${normProdKey}|${normVol}` + (fillDate && fillDate < mergeFrom ? '|' + fillDate : '');
