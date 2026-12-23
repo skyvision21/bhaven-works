@@ -1743,7 +1743,7 @@ function saveColdOutboundOrAdjust_(payload, auth) {
       recordColdCustomerUsage_(customer, nowStr.slice(0, 10));
     }
 
-    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, box: payload.box, boxCount: payload.boxCount, customer }], auth) : null;
+    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, box: payload.box, boxCount: payload.boxCount, extraBoxes: payload.extraBoxes, customer }], auth) : null;
     invalidateColdCache_();
     return paper ? { id, deltaQty, paper } : { id, deltaQty };
   } finally { lock.releaseLock(); }
@@ -1840,7 +1840,7 @@ function saveColdOutboundBatch_(payload, auth) {
       perBox, boxes, pcs, -mag,
       customer, memo, ''
     ]);
-    paperLines.push({ id, product, vol, boxes, box: it.box, boxCount: it.boxCount, customer });
+    paperLines.push({ id, product, vol, boxes, box: it.box, boxCount: it.boxCount, extraBoxes: it.extraBoxes, customer });
     totalQty += mag;
 
     const key = lotKeyOf_(product, vol, mfgDate, expDate, location);
@@ -3682,7 +3682,8 @@ function bottleWarehouseInfo_(extractDate) {
 /* =====================================================================
 10. 종이박스 재고 장부 (v4.18.0) — 냉장창고에서 출고할 때 쓰는 포장용 종이박스 (단위: 장)
    시트 '박스_기준': 종류별 안전재고·공급처 / 시트 '박스_입출고': 한 줄 = 한 번의 변동 (지우지 않고 반대 줄로 되돌림)
-   - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼. 연동키 'CO|냉장 기록ID'
+   - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼.
+     남은 낱개를 다른 박스에 담으면 extraBoxes [{ box, boxCount }] 도 함께 차감. 연동키 'CO|냉장 기록ID'
    - 냉장 장부는 캔을 '캔'으로만 적으므로 235ml/330ml 는 앱이 고른 박스 → 이름의 숫자 → 그 제품이 마지막에 쓴 박스 순으로 정함
    ===================================================================== */
 const PAPER_SET_SHEET = '박스_기준';
@@ -3703,6 +3704,7 @@ const PAPER_ITEMS = [
 ];
 const PAPER_DEFECT_REASONS = ['찢어짐·젖음', '인쇄·규격 불량', '기타'];
 const PAPER_HISTORY_MAX = 300;
+const PAPER_EXTRA_MEMO = '냉장 출고 · 추가 박스';   // 제품의 '마지막에 쓴 캔 크기'에서는 뺌
 
 function getOrCreatePaperSetSheet_() { return makeSheet_(PAPER_SET_SHEET, PAPER_SET_HEADERS, [90, 160, 90, 160, 145], '#92400e'); }
 function getOrCreatePaperSheet_() { return makeSheet_(PAPER_SHEET, PAPER_HEADERS, [150, 140, 70, 80, 140, 80, 150, 120, 120, 110, 240, 110, 180], '#92400e'); }
@@ -3773,7 +3775,7 @@ function paperStock_(ledger) {
 }
 function paperLastCan_(ledger) {
   const out = {};
-  ledger.forEach(r => { if (r.kind === '사용' && /^can/.test(r.key) && r.product) out[r.product] = r.key; });
+  ledger.forEach(r => { if (r.kind === '사용' && /^can/.test(r.key) && r.product && r.memo !== PAPER_EXTRA_MEMO) out[r.product] = r.key; });
   return out;
 }
 
@@ -3807,7 +3809,8 @@ function paperColdInfo_() {
     const st = paperStock_(ledger);
     return {
       items: PAPER_ITEMS.map(it => ({ key: it.key, name: it.name, stock: st[it.key].stock, started: st[it.key].started })),
-      lastCan: paperLastCan_(ledger)
+      lastCan: paperLastCan_(ledger),
+      multi: true   // 추가 박스(extraBoxes)를 받을 수 있는 서버
     };
   } catch (e) { return null; }
 }
@@ -3875,14 +3878,21 @@ function applyPaperForOutbound_(lines, auth) {
     const lastCan = paperLastCan_(ledger);
     const at = nowStr_(), dev = deviceLabel_(auth);
     const rows = [], sum = {}, skipped = [];
+    const all = [];
     lines.forEach(l => {
+      all.push(l);
+      (Array.isArray(l.extraBoxes) ? l.extraBoxes.slice(0, 10) : []).forEach(x => {
+        if (x && x.box) all.push({ id: l.id, product: l.product, vol: l.vol, customer: l.customer, box: x.box, boxCount: x.boxCount, boxes: 0, extra: true });
+      });
+    });
+    all.forEach(l => {
       const given = l.boxCount !== undefined && l.boxCount !== null && l.boxCount !== '';
       const n = Math.floor(Number(given ? l.boxCount : l.boxes) || 0);
       if (l.box === 'none' || !(n > 0) || n > 100000) return;
       const key = paperKeyForLine_(l, lastCan);
       if (!key) { skipped.push({ product: l.product, vol: l.vol, why: 'kind' }); return; }
       if (!st[key].started) { skipped.push({ product: l.product, vol: l.vol, why: 'notStarted', name: paperItemOf_(key).name }); return; }
-      rows.push({ id: genBeanId_('PB'), at: at, kind: '사용', key: key, qty: -n, product: l.product, customer: l.customer, memo: '냉장 출고', device: dev, link: 'CO|' + l.id });
+      rows.push({ id: genBeanId_('PB'), at: at, kind: '사용', key: key, qty: -n, product: l.product, customer: l.customer, memo: l.extra ? PAPER_EXTRA_MEMO : '냉장 출고', device: dev, link: 'CO|' + l.id });
       sum[key] = (sum[key] || 0) + n;
     });
     appendPaperRows_(rows);
