@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.20.1)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.21.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.21.0 변경 사항
+   - 냉장 재고 날짜 수정(coldEditDates): 남은 재고를 새 제조일 · 소비기한으로 옮겨 적음 (구분 '날짜수정', 수정 전·후 날짜 · 사유 · 기기 이름을 비고에 기록)
+     예전 입고 · 출고 기록은 그대로 두고, 취소하면 재고가 어긋나는 경우는 취소를 막음
+   - 냉장 출고: 제품 한 줄에 포장 박스를 더 추가할 수 있음 (고른 종류별로 차감, 출고를 취소하면 모두 되돌림)
 
    v4.20.1 변경 사항 (오류 수정)
    - 스케줄 저장: 앱이 편집창을 열 때 본 내용(baseRev)과 지금 시트 내용이 다르면 저장하지 않고 [SCHEDULE_CONFLICT] 오류로 알림 (예전 앱은 그대로 저장)
@@ -98,7 +103,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.20.1';
+const API_VERSION = 'v4.21.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -517,7 +522,7 @@ const ACTION_PERMS_ = {
   toggleFillingDone: ['filling', 'check'],
   toggleWarehouseDone: ['warehouse', 'check'],
   coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'],
-  coldMoveLocation: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'], coldSaveCoffee: ['cold', 'edit'],
+  coldMoveLocation: ['cold', 'edit'], coldEditDates: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'], coldSaveCoffee: ['cold', 'edit'],
   coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
   saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'],
   saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
@@ -700,6 +705,7 @@ const WRITE_HANDLERS_ = {
   coldOutbound:       { run: (b, auth) => saveColdOutboundOrAdjust_(b.payload, auth), kind: 'cold' },
   coldOutboundBatch:  { run: (b, auth) => saveColdOutboundBatch_(b.payload, auth), kind: 'cold' },
   coldMoveLocation:   { run: b => moveColdLocation_(b.payload),           kind: 'cold' },
+  coldEditDates:      { run: (b, auth) => editColdLotDates_(b.payload, auth), kind: 'cold' },
   coldDeleteTx:       { run: (b, auth) => deleteColdTransaction_(b.id, auth), kind: 'cold' },
   coldSaveCoffee:     { run: b => saveColdCoffeeMaster_(b.payload),       kind: 'cold', after: () => invalidateBeanCache_() },
   coldDeleteCoffee:   { run: b => deleteColdCoffeeMaster_(b.rowIndex, b.name), kind: 'cold', after: () => invalidateBeanCache_() },
@@ -1790,7 +1796,7 @@ function saveColdOutboundOrAdjust_(payload, auth) {
       recordColdCustomerUsage_(customer, nowStr.slice(0, 10));
     }
 
-    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, box: payload.box, boxCount: payload.boxCount, customer }], auth) : null;
+    const paper = type === '출고' ? applyPaperForOutbound_([{ id, product, vol, boxes, box: payload.box, boxCount: payload.boxCount, extraBoxes: payload.extraBoxes, customer }], auth) : null;
     invalidateColdCache_();
     return paper ? { id, deltaQty, paper } : { id, deltaQty };
   } finally { lock.releaseLock(); }
@@ -1887,7 +1893,7 @@ function saveColdOutboundBatch_(payload, auth) {
       perBox, boxes, pcs, -mag,
       customer, memo, ''
     ]);
-    paperLines.push({ id, product, vol, boxes, box: it.box, boxCount: it.boxCount, customer });
+    paperLines.push({ id, product, vol, boxes, box: it.box, boxCount: it.boxCount, extraBoxes: it.extraBoxes, customer });
     totalQty += mag;
 
     const key = lotKeyOf_(product, vol, mfgDate, expDate, location);
@@ -1962,6 +1968,92 @@ function moveColdLocation_(payload) {
   } finally { lock.releaseLock(); }
 }
 
+/* 날짜 수정: 남은 재고를 예전 날짜 LOT에서 빼서 새 날짜 LOT로 옮겨 적음.
+   원래 입고·출고 기록은 고치지 않으므로 이력이 남고, 수량 합계는 그대로 (상태별로 -OUT / -IN 한 쌍) */
+const COLD_DATE_EDIT_TYPE = '날짜수정';
+const COLD_DATE_EDIT_ID_RE = /^(.*)-D\d+-(OUT|IN)$/;
+
+function isYmd_(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
+function editColdLotDates_(payload, auth) {
+  if (!payload) throw new Error('전달된 데이터가 없습니다.');
+  const nameKey = v => String(v || '').replace(/\s+/g, '').toLowerCase();   // 앱의 LOT 묶음 기준과 같음
+  const product = String(payload.product || '').trim();
+  const vol = normalizeVol_(payload.vol);
+  const mfgDate = String(payload.mfgDate || '').trim();
+  const expDate = String(payload.expDate || '').trim();
+  const newMfg = String(payload.newMfgDate || '').trim();
+  const newExp = String(payload.newExpDate || '').trim();
+  const reason = String(payload.reason || '').trim().slice(0, 200);
+
+  if (!product) throw new Error('품목 정보가 없습니다.');
+  if (!isYmd_(newMfg) || !isYmd_(newExp)) throw new Error('새 제조일과 소비기한을 확인해 주세요.');
+  if (newExp < newMfg) throw new Error('소비기한이 제조일보다 빠릅니다.');
+  if (newMfg === mfgDate && newExp === expDate) throw new Error('바뀐 날짜가 없습니다.');
+
+  const sheet = getOrCreateColdLedgerSheet_();
+  const last = sheet.getLastRow();
+  const tz = getSheetTz_();
+  const lots = {};
+  (last >= 2 ? sheet.getRange(2, 1, last - 1, 12).getValues() : []).forEach(r => {
+    if (nameKey(r[3]) !== nameKey(product) || normalizeVol_(r[4]).toLowerCase() !== vol.toLowerCase()) return;
+    if (formatDateCell_(r[5], tz) !== mfgDate || formatDateCell_(r[6], tz) !== expDate) return;
+    const name = String(r[3]).trim(), v = normalizeVol_(r[4]), location = String(r[7] || '').trim() || '미지정';
+    const k = [name, v, location].join('||');
+    if (!lots[k]) lots[k] = { name, vol: v, location, perBox: 1, qty: 0 };
+    lots[k].qty += Number(r[11]) || 0;
+    lots[k].perBox = Math.max(1, Number(r[8]) || DEFAULT_BOX_MAP[v] || 12);
+  });
+  const live = Object.keys(lots).map(k => lots[k]).filter(l => l.qty > 0);
+  if (!live.length) throw new Error('이 날짜로 남은 재고가 없습니다. 새로고침한 뒤 다시 확인해 주세요.');
+
+  const changes = [];
+  if (newMfg !== mfgDate) changes.push(`제조일 ${mfgDate || '없음'} → ${newMfg}`);
+  if (newExp !== expDate) changes.push(`소비기한 ${expDate || '없음'} → ${newExp}`);
+  const memo = [changes.join(', '), reason ? `사유: ${reason}` : '', `수정: ${deviceLabel_(auth) || '관리자'}`].filter(Boolean).join(' · ');
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  const baseId = genColdTxId_();
+  const rows = [];
+  let total = 0;
+  live.forEach((l, i) => {
+    const boxes = Math.floor(l.qty / l.perBox), pcs = l.qty % l.perBox, id = `${baseId}-D${i + 1}`;
+    rows.push([id + '-OUT', nowStr, COLD_DATE_EDIT_TYPE, l.name, l.vol, mfgDate, expDate, l.location, l.perBox, boxes, pcs, -l.qty, '', memo, '']);
+    rows.push([id + '-IN', nowStr, COLD_DATE_EDIT_TYPE, l.name, l.vol, newMfg, newExp, l.location, l.perBox, boxes, pcs, l.qty, '', memo, '']);
+    total += l.qty;
+  });
+  appendLedgerRows_(sheet, rows);
+  invalidateColdCache_();
+  return { qty: total, mfgDate: newMfg, expDate: newExp };
+}
+
+/* 취소하면 재고가 어긋나는 경우를 막음: 날짜를 고친 뒤 새 날짜로 출고했거나, 날짜를 고친 LOT의 입고를 지우려는 경우 */
+function assertColdDateEditSafe_(sheet, rowNums) {
+  const tz = getSheetTz_();
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 12).getValues();
+  const keyOf = r => lotKeyOf_(r[3], r[4], formatDateCell_(r[5], tz), formatDateCell_(r[6], tz), String(r[7] || '').trim());
+  const typeOf = r => String(r[2] || '').trim();
+  const removing = new Set(rowNums.map(n => n - 2));
+  removing.forEach(i => {
+    const t = typeOf(rows[i]);
+    if (!(Number(rows[i][11]) > 0) || (t !== COLD_DATE_EDIT_TYPE && t !== '입고')) return;
+    const key = keyOf(rows[i]);
+    let left = 0, dated = false;
+    rows.forEach((r, j) => {
+      if (removing.has(j) || !String(r[3] || '').trim() || keyOf(r) !== key) return;
+      left += Number(r[11]) || 0;
+      if (typeOf(r) === COLD_DATE_EDIT_TYPE) dated = true;
+    });
+    if (left >= 0) return;
+    if (t === COLD_DATE_EDIT_TYPE) throw new Error('날짜를 고친 뒤에 출고·조정한 기록이 있어 취소할 수 없습니다. 재고카드에서 날짜를 다시 고쳐 주세요.');
+    if (dated) throw new Error('이 입고 뒤에 날짜를 고친 기록이 있습니다. 날짜 수정 기록을 먼저 취소해 주세요.');
+  });
+}
+
 function deleteColdTransaction_(txId, auth) {
   const targetId = String(txId || '').trim();
   if (!targetId) throw new Error('삭제할 기록 ID가 없습니다.');
@@ -1973,12 +2065,17 @@ function deleteColdTransaction_(txId, auth) {
   const pair = targetId.match(/^(.*)-(OUT|IN)$/);
   if (pair) { wanted.add(pair[1] + '-OUT'); wanted.add(pair[1] + '-IN'); }
 
+  const dated = targetId.match(COLD_DATE_EDIT_ID_RE);   // 날짜 수정은 모든 상태를 한 번에 되돌림
+
   const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
   const rowsToDelete = [];
   for (let i = 0; i < ids.length; i++) {
-    if (wanted.has(String(ids[i][0] || '').trim())) rowsToDelete.push(i + 2);
+    const id = String(ids[i][0] || '').trim();
+    const d = dated && id.match(COLD_DATE_EDIT_ID_RE);
+    if (wanted.has(id) || (d && d[1] === dated[1])) rowsToDelete.push(i + 2);
   }
   if (rowsToDelete.length === 0) throw new Error('해당 기록을 찾을 수 없습니다.');
+  assertColdDateEditSafe_(sheet, rowsToDelete);
 
   rowsToDelete.sort((a, b) => b - a).forEach(r => sheet.deleteRow(r));   // 아래 행부터 삭제
   const paper = restorePaperForOutbound_(Array.from(wanted), auth);
@@ -3756,7 +3853,8 @@ function bottleWarehouseInfo_(extractDate) {
 /* =====================================================================
 10. 종이박스 재고 장부 (v4.18.0) — 냉장창고에서 출고할 때 쓰는 포장용 종이박스 (단위: 장)
    시트 '박스_기준': 종류별 안전재고·공급처 / 시트 '박스_입출고': 한 줄 = 한 번의 변동 (지우지 않고 반대 줄로 되돌림)
-   - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼. 연동키 'CO|냉장 기록ID'
+   - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼.
+     남은 낱개를 다른 박스에 담으면 extraBoxes [{ box, boxCount }] 도 함께 차감. 연동키 'CO|냉장 기록ID'
    - 냉장 장부는 캔을 '캔'으로만 적으므로 235ml/330ml 는 앱이 고른 박스 → 이름의 숫자 → 그 제품이 마지막에 쓴 박스 순으로 정함
    ===================================================================== */
 const PAPER_SET_SHEET = '박스_기준';
@@ -3777,6 +3875,7 @@ const PAPER_ITEMS = [
 ];
 const PAPER_DEFECT_REASONS = ['찢어짐·젖음', '인쇄·규격 불량', '기타'];
 const PAPER_HISTORY_MAX = 300;
+const PAPER_EXTRA_MEMO = '냉장 출고 · 추가 박스';   // 제품의 '마지막에 쓴 캔 크기'에서는 뺌
 
 function getOrCreatePaperSetSheet_() { return makeSheet_(PAPER_SET_SHEET, PAPER_SET_HEADERS, [90, 160, 90, 160, 145], '#92400e'); }
 function getOrCreatePaperSheet_() { return makeSheet_(PAPER_SHEET, PAPER_HEADERS, [150, 140, 70, 80, 140, 80, 150, 120, 120, 110, 240, 110, 180], '#92400e'); }
@@ -3847,7 +3946,7 @@ function paperStock_(ledger) {
 }
 function paperLastCan_(ledger) {
   const out = {};
-  ledger.forEach(r => { if (r.kind === '사용' && /^can/.test(r.key) && r.product) out[r.product] = r.key; });
+  ledger.forEach(r => { if (r.kind === '사용' && /^can/.test(r.key) && r.product && r.memo !== PAPER_EXTRA_MEMO) out[r.product] = r.key; });
   return out;
 }
 
@@ -3881,7 +3980,8 @@ function paperColdInfo_() {
     const st = paperStock_(ledger);
     return {
       items: PAPER_ITEMS.map(it => ({ key: it.key, name: it.name, stock: st[it.key].stock, started: st[it.key].started })),
-      lastCan: paperLastCan_(ledger)
+      lastCan: paperLastCan_(ledger),
+      multi: true   // 추가 박스(extraBoxes)를 받을 수 있는 서버
     };
   } catch (e) { return null; }
 }
@@ -3949,14 +4049,21 @@ function applyPaperForOutbound_(lines, auth) {
     const lastCan = paperLastCan_(ledger);
     const at = nowStr_(), dev = deviceLabel_(auth);
     const rows = [], sum = {}, skipped = [];
+    const all = [];
     lines.forEach(l => {
+      all.push(l);
+      (Array.isArray(l.extraBoxes) ? l.extraBoxes.slice(0, 10) : []).forEach(x => {
+        if (x && x.box) all.push({ id: l.id, product: l.product, vol: l.vol, customer: l.customer, box: x.box, boxCount: x.boxCount, boxes: 0, extra: true });
+      });
+    });
+    all.forEach(l => {
       const given = l.boxCount !== undefined && l.boxCount !== null && l.boxCount !== '';
       const n = Math.floor(Number(given ? l.boxCount : l.boxes) || 0);
       if (l.box === 'none' || !(n > 0) || n > 100000) return;
       const key = paperKeyForLine_(l, lastCan);
       if (!key) { skipped.push({ product: l.product, vol: l.vol, why: 'kind' }); return; }
       if (!st[key].started) { skipped.push({ product: l.product, vol: l.vol, why: 'notStarted', name: paperItemOf_(key).name }); return; }
-      rows.push({ id: genBeanId_('PB'), at: at, kind: '사용', key: key, qty: -n, product: l.product, customer: l.customer, memo: '냉장 출고', device: dev, link: 'CO|' + l.id });
+      rows.push({ id: genBeanId_('PB'), at: at, kind: '사용', key: key, qty: -n, product: l.product, customer: l.customer, memo: l.extra ? PAPER_EXTRA_MEMO : '냉장 출고', device: dev, link: 'CO|' + l.id });
       sum[key] = (sum[key] || 0) + n;
     });
     appendPaperRows_(rows);

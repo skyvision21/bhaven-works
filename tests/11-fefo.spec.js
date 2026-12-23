@@ -72,3 +72,18 @@ test('제품별 요약 탭은 없고, 선입선출과 입출고 이력만 있다
   await page.click('#coldTabHistory');
   await expect(page.locator('#coldHistorySection')).toBeVisible();
 });
+
+test('넓은 화면은 재고카드가 한 줄에 3개, 휴대폰은 1개', async ({ page, app }) => {
+  seedLots(app.gas);
+  await app.open({ mode: 'cold' });
+  await page.locator('.fefo-group').first().waitFor();
+  const cols = () => page.evaluate(() => getComputedStyle(document.getElementById('coldStockGrid')).gridTemplateColumns.split(' ').length);
+  expect(await cols()).toBe(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await cols()).toBe(1);
+});
+
+test('재고카드의 용량 표시는 크게 보인다', async ({ page, app }) => {
+  await app.open({ mode: 'cold' });
+  await expect(page.locator('.fefo-group-head .cold-badge').first()).toHaveCSS('font-size', '24px');
+});
