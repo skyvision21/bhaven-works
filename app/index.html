@@ -1817,6 +1817,7 @@
     .tx-샘플 { background: #1d4ed8; color: #bfdbfe; }
     .tx-폐기 { background: #991b1b; color: #fecaca; }
     .tx-조정 { background: #6d28d9; color: #ddd6fe; }
+    .tx-날짜수정 { background: #854d0e; color: #fef3c7; }
     .tx-이동 { background: #0e7490; color: #a5f3fc; }
     .tx-delta-pos { color: #34d399; font-weight: 900; }
     .tx-delta-neg { color: #fb923c; font-weight: 900; }
@@ -6198,7 +6199,7 @@
     .fefo-qty-col{grid-area:qty;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.1}
     .fefo-qty{font-size:14px;font-weight:700;color:var(--fm);white-space:nowrap}.fefo-qty b{font-size:27px;font-weight:900;color:var(--fh);letter-spacing:-.8px;font-variant-numeric:tabular-nums;margin-right:2px}
     .fefo-box{font-size:13px;font-weight:600;color:var(--fm);white-space:nowrap}
-    .fefo-act-col{grid-area:act;display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
+    .fefo-act-col{grid-area:act;display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px}
     #coldStockGrid .cold-act-btn{min-height:44px;font-size:14.5px;border-radius:10px;padding:6px 2px;background:transparent;border:1px solid var(--fl);color:var(--fm);font-weight:800;display:block;width:auto}
     body.theme-light #coldStockGrid .cold-act-btn{border-color:#cfd7e2;color:#334155;background:#fff}
     #coldStockGrid .cold-act-btn:hover{border-color:var(--fm);color:var(--fh)}
@@ -6210,7 +6211,7 @@
     @media(min-width:1180px){#coldStockGrid.cold-stock-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
     @container (max-width:700px){.fefo-row{grid-template-columns:24px 70px minmax(0,1fr) auto;grid-template-areas:"chk dd when qty" ". act act act";gap:10px;padding:12px}.fefo-exp{font-size:15.5px}.fefo-qty b{font-size:24px}}
     #coldStockGrid.cold-stock-grid{--fl2:rgba(148,163,184,.34)}
-    body:not(.theme-light) #coldStockGrid .cold-act-st,body:not(.theme-light) #coldStockGrid .cold-act-adj{border-color:var(--fl2);color:#cbd5e1}
+    body:not(.theme-light) #coldStockGrid .cold-act-st,body:not(.theme-light) #coldStockGrid .cold-act-adj,body:not(.theme-light) #coldStockGrid .cold-act-date{border-color:var(--fl2);color:#cbd5e1}
     @container (max-width:700px){.is-expired-block .fefo-group-head{display:flex!important;flex-wrap:wrap;gap:2px 10px}.is-expired-block .fefo-group-total{margin-left:0;text-align:left;flex-basis:100%}.is-expired-block .fefo-group-total b{font-size:20px!important}}
     .fefo-group-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:16px 18px 14px}
     .fefo-group-name{font-size:23px}
@@ -6236,6 +6237,14 @@
     #coldStockGrid .fefo-row .cold-act-btn.cold-act-out:hover{background:#ea580c;border-color:#ea580c;color:#fff}
     #coldStockGrid .is-expired-block .fefo-row .cold-act-btn.cold-act-out,body.theme-light #coldStockGrid .is-expired-block .fefo-row .cold-act-btn.cold-act-out{background:transparent;border-color:var(--red);color:var(--red)}
 
+    /* 날짜 수정 창: 수정 전 → 후 */
+    .cdt-diff{border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;display:grid;gap:6px;font-size:16px;font-variant-numeric:tabular-nums}
+    .cdt-diff>div{display:grid;grid-template-columns:72px auto 20px 1fr;gap:8px;align-items:baseline;color:#64748b}
+    .cdt-diff>div b{font-weight:700}.cdt-diff .is-changed b{color:#0e7490;font-weight:900;font-size:18px}
+    @media(max-width:480px){.cdt-diff{padding:10px 12px;font-size:15px}.cdt-diff>div{grid-template-columns:58px auto 16px 1fr;gap:6px;white-space:nowrap}.cdt-diff .is-changed b{font-size:16.5px}}
+    .cdt-diff p{margin:2px 0 0;font-size:14px;font-weight:700;color:#b45309}
+    #cdt_saveBtn:disabled{opacity:.45;cursor:default}
+
     /* 목록 보기: LOT 한 건 = 한 줄 */
     #coldStockGrid.cold-stock-grid.as-list{grid-template-columns:minmax(0,1fr)!important}
     .cold-viewsw button{font-size:15px;padding:9px 16px;min-height:38px}
@@ -6243,7 +6252,7 @@
     .cold-list{background:var(--fc);border:1px solid var(--fl);border-radius:16px;overflow:hidden}
     body.theme-light .cold-list{border-color:#d5dce6}
     .cold-list .urg-danger{--u:var(--red);--ub:rgba(239,68,68,.14)}.cold-list .urg-warn{--u:var(--amb);--ub:rgba(245,158,11,.14)}.cold-list .urg-ok{--u:var(--grn);--ub:rgba(16,185,129,.11)}.cold-list .urg-expired{--u:var(--red);--ub:rgba(239,68,68,.2)}
-    .cl-row{display:grid;grid-template-columns:24px minmax(150px,1.6fr) 72px 84px 116px 100px minmax(0,1fr) 92px 142px 190px;align-items:center;gap:6px 14px;padding:6px 16px;border-top:1px solid var(--fl)}
+    .cl-row{display:grid;grid-template-columns:24px minmax(150px,1.6fr) 72px 84px 116px 100px minmax(0,1fr) 92px 142px 236px;align-items:center;gap:6px 14px;padding:6px 16px;border-top:1px solid var(--fl)}
     .cl-row.is-first{border-top-color:var(--fl2)}
     .cl-head{border-top:0;padding:10px 16px;background:rgba(148,163,184,.1);color:var(--fm);font-size:14px;font-weight:800}
     body.theme-light .cl-head{background:#eef2f7}
@@ -6258,7 +6267,8 @@
     .cl-mfg,.cl-box{font-size:14px;font-weight:600;color:var(--fm);white-space:nowrap;font-variant-numeric:tabular-nums}
     .cl-st{display:flex;flex-wrap:wrap;gap:3px 5px}.cl-st .cold-inv-badge,.cl-st .cold-state-chip{font-size:12px;padding:1px 7px;border-radius:999px}
     .cl-qty,.cl-r{text-align:right;white-space:nowrap}.cl-qty{font-size:13px;font-weight:700;color:var(--fm)}.cl-qty b{font-size:22px;font-weight:900;color:var(--fh);letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-right:2px}
-    .cl-act{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px}
+    .cl-act{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px}
+    .cl-date-btn{display:none}
     #coldStockGrid .cl-row .cold-act-btn{min-height:38px;font-size:14px}
     #coldStockGrid .cl-row .cold-act-btn.cold-act-out{background:rgba(148,163,184,.16);border-color:var(--fl2);color:var(--fh)}
     body.theme-light #coldStockGrid .cl-row .cold-act-btn.cold-act-out{background:#e8edf4;border-color:#cfd7e2}
@@ -6266,7 +6276,7 @@
     #coldStockGrid .cl-row.urg-expired .cold-act-btn.cold-act-out,body.theme-light #coldStockGrid .cl-row.urg-expired .cold-act-btn.cold-act-out{background:transparent;border-color:var(--red);color:var(--red)}
     body.pv-cold .cl-row{grid-template-columns:24px minmax(150px,1.6fr) 72px 84px 116px 100px minmax(0,1fr) 92px 142px 0}
     @media(max-width:1179px){
-      .cl-row,body.pv-cold .cl-row{grid-template-columns:24px minmax(0,1fr) 68px 78px 108px 82px 176px;gap:4px 10px;padding:7px 12px}
+      .cl-row,body.pv-cold .cl-row{grid-template-columns:24px minmax(0,1fr) 68px 78px 108px 82px 212px;gap:4px 10px;padding:7px 12px}
       .cl-mfg,.cl-box,.cl-head .cl-st{display:none}
       .cl-row:not(.cl-head) .cl-st:not(:empty){grid-column:2/-1;grid-row:2}.cl-st:empty{display:none}
     }
@@ -6275,7 +6285,11 @@
       .cl-row,body.pv-cold .cl-row{grid-template-columns:22px 66px minmax(0,1fr) auto 50px;grid-template-areas:"chk prod prod vol act" "chk dd exp qty act";gap:5px 8px;padding:10px 10px}
       .cl-row:first-of-type{border-top:0}
       .cl-chk{grid-area:chk}.cl-prod{grid-area:prod}.cl-vol{grid-area:vol;text-align:right}.cl-dday{grid-area:dd;font-size:14px;padding:4px 0}.cl-exp{grid-area:exp;font-size:13.5px;letter-spacing:-.2px}.cl-qty{grid-area:qty}.cl-qty b{font-size:20px}
-      .cl-act{grid-area:act;grid-template-columns:1fr}.cl-act .cold-act-st,.cl-act .cold-act-adj{display:none!important}
+      .cl-act{grid-area:act;grid-template-columns:1fr}.cl-act .cold-act-st,.cl-act .cold-act-adj,.cl-act .cold-act-date{display:none!important}
+      /* 휴대폰 목록: 날짜를 누르면 날짜 수정 창 (누르는 칸은 글자보다 넓게) */
+      .cl-exp{position:relative;text-decoration:underline dotted var(--fm);text-underline-offset:4px}
+      .cl-date-btn{display:block;position:absolute;inset:-12px -4px;background:none;border:0;cursor:pointer}
+      body.pv-cold .cl-exp{text-decoration:none}
       #coldStockGrid .cl-row .cold-act-btn{min-height:48px}
       .cl-row:not(.cl-head) .cl-st:not(:empty){grid-column:2/-1;grid-row:3}
       .cl-row:not(.is-first) .cl-prod{font-size:18px}
@@ -7212,7 +7226,7 @@
     body.pv-calendar #calSaveBtn, body.pv-calendar #calModalBackdrop .modal-footer > div:first-child, body.pv-calendar #calModalBackdrop button[onclick="clearCalForm()"] { display: none !important; }
     body.pv-calendar #calModalBackdrop .cal-helper-bar, body.pv-calendar #calModalBackdrop .cal-fold-bar { display: none !important; }
     body.pv-calendar #calModalBackdrop .modal-title::after { content: '  🔒 보기 전용'; font-size: 13px; color: #fcd34d; font-weight: 800; }
-    body.pv-cold button[onclick^="openColdInModal"], body.pv-cold button[onclick^="openColdMasterModal"], body.pv-cold #coldMultiOutOpenBtn, body.pv-cold [data-out-lot], body.pv-cold .cold-pending-chip { display: none !important; }
+    body.pv-cold button[onclick^="openColdInModal"], body.pv-cold button[onclick^="openColdMasterModal"], body.pv-cold #coldMultiOutOpenBtn, body.pv-cold [data-out-lot], body.pv-cold [data-date-lot], body.pv-cold .cold-pending-chip { display: none !important; }
     body.pv-quality #view_quality .qc-side, body.pv-inventory #view_inventory .qc-side { display: none !important; }
     body.pv-quality #view_quality .qc-layout, body.pv-inventory #view_inventory .qc-layout { grid-template-columns: minmax(0, 1fr) !important; }
     body.pv-quality #view_quality td button, body.pv-quality #hygTodayList button, body.pv-quality #view_quality button[onclick^="submitDailyStandardHygiene"], body.pv-quality #hygTodayInspector { display: none !important; }
@@ -7763,6 +7777,7 @@
               <option value="폐기">폐기</option>
               <option value="조정">조정</option>
               <option value="이동">상태변경</option>
+              <option value="날짜수정">날짜수정</option>
             </select>
           </div>
         </div>
@@ -9047,6 +9062,37 @@
         <div style="display:flex;gap:8px;">
           <button class="m-btn" onclick="closeColdOutModal()">취소</button>
           <button class="m-btn m-btn-primary" id="co_saveBtn" style="background:#ea580c;" onclick="submitColdOutbound()">출고 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 냉장창고 제조일 · 소비기한 수정 모달 -->
+  <div class="modal-backdrop" id="coldDateModalBackdrop">
+    <div class="modal cold-modal-sm">
+      <div class="modal-header" style="background:#0e7490;">
+        <div class="modal-title">제조일 · 소비기한 수정</div>
+        <button class="modal-close" onclick="closeColdDateModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="cold-lot-banner" id="cdt_banner"></div>
+        <div class="cold-form-grid3">
+          <div class="field-row"><label>제조일 (LOT)</label><input type="date" id="cdt_mfg" onchange="onColdDateInput('mfg')"></div>
+          <div class="field-row"><label>소비기한 (일수)</label><input type="number" id="cdt_days" min="1" oninput="onColdDateInput('days')"></div>
+          <div class="field-row"><label>소비기한</label><input type="date" id="cdt_exp" onchange="onColdDateInput('exp')"></div>
+        </div>
+        <div class="cdt-diff" id="cdt_diff"></div>
+        <div class="field-row">
+          <label>수정 사유 (선택)</label>
+          <input type="text" id="cdt_reason" maxlength="200" placeholder="예: 입고할 때 잘못 입력, 라벨 확인">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="setting-hint">수량은 그대로이고, 입출고 이력에 수정 전·후 날짜가 남습니다.</span>
+        <div style="display:flex;gap:8px;">
+          <button class="m-btn" onclick="closeColdDateModal()">취소</button>
+          <button class="m-btn m-btn-primary" id="cdt_saveBtn" style="background:#0891b2;" onclick="submitColdDateEdit()">날짜 저장</button>
         </div>
       </div>
     </div>
@@ -16141,6 +16187,7 @@ var qrcode = function() {
               <button type="button" class="cold-act-btn cold-act-out" data-out-lot="${lotIdx}" data-out-type="${isExpiredBlock ? '폐기' : '출고'}">${isExpiredBlock ? '폐기' : '출고'}</button>
               <button type="button" class="cold-act-btn cold-act-st" data-out-lot="${lotIdx}" data-out-type="상태" title="상태 변경">상태</button>
               <button type="button" class="cold-act-btn cold-act-adj" data-out-lot="${lotIdx}" data-out-type="조정" title="실사 조정">조정</button>
+              <button type="button" class="cold-act-btn cold-act-date" data-date-lot="${lotIdx}" title="제조일 · 소비기한 수정">날짜</button>
             </div>
           </div>`;
         };
@@ -16166,7 +16213,7 @@ var qrcode = function() {
               <span class="cl-prod">${escapeHtml(lot.product)}</span>
               <span class="cl-vol"><span class="cold-badge ${formatColdVolClass(lot.vol)}">${escapeHtml(lot.vol)}</span></span>
               <span class="cl-dday">${escapeHtml(ddayText(lot))}</span>
-              <span class="cl-exp">~${escapeHtml(lot.expDate || '-')}</span>
+              <span class="cl-exp">~${escapeHtml(lot.expDate || '-')}<button type="button" class="cl-date-btn" data-date-lot="${lotIdx}" aria-label="제조일 · 소비기한 수정"></button></span>
               <span class="cl-mfg">${escapeHtml(lot.mfgDate || '-')}</span>
               <span class="cl-st">${statusHtml(lot)}</span>
               <span class="cl-qty"><b>${qty.toLocaleString()}</b>개</span>
@@ -16175,6 +16222,7 @@ var qrcode = function() {
                 <button type="button" class="cold-act-btn cold-act-out" data-out-lot="${lotIdx}" data-out-type="${isExpired ? '폐기' : '출고'}">${isExpired ? '폐기' : '출고'}</button>
                 <button type="button" class="cold-act-btn cold-act-st" data-out-lot="${lotIdx}" data-out-type="상태" title="상태 변경">상태</button>
                 <button type="button" class="cold-act-btn cold-act-adj" data-out-lot="${lotIdx}" data-out-type="조정" title="실사 조정">조정</button>
+                <button type="button" class="cold-act-btn cold-act-date" data-date-lot="${lotIdx}" title="제조일 · 소비기한 수정">날짜</button>
               </span>
             </div>`;
           };
@@ -16297,7 +16345,7 @@ var qrcode = function() {
             <td><span class="cold-badge ${formatColdVolClass(tx.vol)}" style="margin-right:6px;">${escapeHtml(tx.vol)}</span><b>${escapeHtml(tx.product)}</b></td>
             <td style="white-space:nowrap;font-size:12.5px;">${escapeHtml(tx.mfgDate || '-')}<br><span style="color:#94a3b8;">~${escapeHtml(tx.expDate || '-')}</span></td>
             <td style="white-space:nowrap;">
-              <span class="${deltaCls}">${sign}${tx.deltaQty.toLocaleString()}개</span><br>
+              ${tx.type === '날짜수정' ? `<span>${tx.deltaQty.toLocaleString()}개 그대로</span>` : `<span class="${deltaCls}">${sign}${tx.deltaQty.toLocaleString()}개</span>`}<br>
               <span style="font-size:12px;color:#94a3b8;">${escapeHtml(formatBoxPcs(Math.abs(tx.deltaQty), tx.perBox))} (${tx.perBox}입)</span>
             </td>
             <td>${cm}</td>
@@ -16847,6 +16895,86 @@ var qrcode = function() {
       coldOutGroupLot = null;
     }
 
+    /* --- 제조일 · 소비기한 수정 --- */
+    let coldDateLot = null;
+    function daysBetweenStr(a, b) {
+      const x = a.split('-').map(Number), y = b.split('-').map(Number);
+      return Math.round((new Date(y[0], y[1] - 1, y[2], 12) - new Date(x[0], x[1] - 1, x[2], 12)) / 86400000);
+    }
+    function openColdDateModal(lotIdx) {
+      const lot = coldUnifiedLots && coldUnifiedLots[lotIdx];
+      if (!lot) return;
+      coldDateLot = lot;
+      const el = id => document.getElementById(id);
+      const states = lot.activeStates.length > 1 ? ' (' + lot.activeStates.map(st => `${formatInvStatusLabel(st, true)} ${lot.byStatus[st].toLocaleString()}개`).join(', ') + ')' : '';
+      el('cdt_banner').innerHTML = `<div><span class="cold-badge ${formatColdVolClass(lot.vol)}">${escapeHtml(lot.vol)}</span> <b style="font-size:19px;">${escapeHtml(lot.product)}</b></div>
+        <div style="margin-top:4px;">남은 수량 <b>${lot.totalQty.toLocaleString()}개</b>${escapeHtml(states)}의 날짜를 모두 바꿉니다.</div>`;
+      const rule = findColdCoffeeRule(lot.product, lot.vol);
+      const days = lot.mfgDate && lot.expDate ? daysBetweenStr(lot.mfgDate, lot.expDate) : 0;
+      el('cdt_mfg').value = lot.mfgDate;
+      el('cdt_exp').value = lot.expDate;
+      el('cdt_days').value = days > 0 ? days : ((rule && rule.shelfDays) || 90);
+      el('cdt_reason').value = '';
+      renderColdDateDiff();
+      el('coldDateModalBackdrop').classList.add('open');
+    }
+    function closeColdDateModal() {
+      document.getElementById('coldDateModalBackdrop').classList.remove('open');
+      coldDateLot = null;
+    }
+    // 제조일이나 일수를 바꾸면 소비기한을 계산하고, 소비기한을 바꾸면 일수를 계산
+    function onColdDateInput(from) {
+      const mfg = document.getElementById('cdt_mfg').value, expEl = document.getElementById('cdt_exp'), daysEl = document.getElementById('cdt_days');
+      if (from === 'exp') {
+        if (mfg && expEl.value) daysEl.value = daysBetweenStr(mfg, expEl.value);
+      } else if (mfg && Number(daysEl.value) > 0) expEl.value = addDaysStr(mfg, Math.floor(Number(daysEl.value)));
+      renderColdDateDiff();
+    }
+    function coldDateProblem() {
+      const mfg = document.getElementById('cdt_mfg').value, exp = document.getElementById('cdt_exp').value;
+      if (!mfg || !exp) return '제조일과 소비기한을 모두 입력하세요.';
+      if (exp < mfg) return '소비기한이 제조일보다 빠릅니다.';
+      if (mfg === coldDateLot.mfgDate && exp === coldDateLot.expDate) return '바꿀 날짜를 입력하세요.';
+      return '';
+    }
+    function renderColdDateDiff() {
+      if (!coldDateLot) return;
+      const lot = coldDateLot, mfg = document.getElementById('cdt_mfg').value, exp = document.getElementById('cdt_exp').value;
+      const problem = coldDateProblem();
+      const line = (label, was, now) => `<div class="${was !== now ? 'is-changed' : ''}"><span>${label}</span><span>${escapeHtml(was || '없음')}</span><span>→</span><b>${escapeHtml(now || '-')}</b></div>`;
+      const notes = [];
+      if (problem) notes.push(problem);
+      else {
+        const d = computeColdDDayAndStatus(exp, null).dDay;
+        if (d !== null && d < 0) notes.push(`소비기한이 이미 ${Math.abs(d)}일 지난 날짜입니다.`);
+        if (mfg > getTodayStr()) notes.push('제조일이 오늘보다 뒤입니다.');
+        const same = coldUnifiedLots.find(l => l !== lot && l.key === [lot.key.split('|')[0], lot.vol.toLowerCase(), mfg, exp].join('|'));
+        if (same) notes.push(`같은 날짜의 재고 ${same.totalQty.toLocaleString()}개와 합쳐집니다.`);
+      }
+      document.getElementById('cdt_diff').innerHTML = line('제조일', lot.mfgDate, mfg) + line('소비기한', lot.expDate, exp) + notes.map(n => `<p>${escapeHtml(n)}</p>`).join('');
+      document.getElementById('cdt_saveBtn').disabled = Boolean(problem);
+    }
+    async function submitColdDateEdit() {
+      if (!coldDateLot || coldDateProblem()) return;
+      const lot = coldDateLot, btn = document.getElementById('cdt_saveBtn');
+      btn.disabled = true; btn.textContent = '저장 중...';
+      try {
+        const res = await apiPost({
+          action: 'coldEditDates',
+          payload: {
+            product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate,
+            newMfgDate: document.getElementById('cdt_mfg').value, newExpDate: document.getElementById('cdt_exp').value,
+            reason: document.getElementById('cdt_reason').value.trim()
+          }
+        });
+        applyColdStateFromPost(res.state);
+        closeColdDateModal();
+        showToast(`${lot.product} ${lot.vol} 날짜를 수정했습니다.`);
+      } catch (err) {
+        alert('날짜 수정 실패: ' + (/알 수 없는 POST action/.test(err.message) ? '서버(Code.gs)를 새 버전으로 먼저 올려 주세요.' : err.message));
+      } finally { btn.disabled = false; btn.textContent = '날짜 저장'; }
+    }
+
     function setColdTargetInvStatus(inv) {
       coldOutTargetInv = (inv === '가용') ? '가용' : '기타';
       document.querySelectorAll('#co_targetInvPills .cold-inv-pill').forEach(b => {
@@ -17314,7 +17442,8 @@ ${overLabels.join(', ')}
     }
 
     async function deleteColdTx(txId) {
-      if (!confirm('이 입출고 기록을 취소(삭제)하고 재고를 되돌리시겠습니까?')) return;
+      const isDate = /-D\d+-(OUT|IN)$/.test(txId);
+      if (!confirm(isDate ? '이 날짜 수정을 취소하고 수정 전 날짜로 되돌리시겠습니까?' : '이 입출고 기록을 취소(삭제)하고 재고를 되돌리시겠습니까?')) return;
       try {
         const res = await apiPost({ action: 'coldDeleteTx', id: txId });
         applyColdStateFromPost(res.state);
@@ -17762,7 +17891,7 @@ ${overLabels.join(', ')}
     const PERM_LEVEL_LABEL = { none: '숨김', view: '보기', check: '완료 체크', edit: '입력·수정' };
     const ACTION_PERMS = {
       saveDaySchedule: ['calendar', 'edit'], toggleDone: ['extract', 'check'], toggleFillingDone: ['filling', 'check'], toggleWarehouseDone: ['warehouse', 'check'],
-      coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'], coldMoveLocation: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'],
+      coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'], coldMoveLocation: ['cold', 'edit'], coldEditDates: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'],
       coldSaveCoffee: ['cold', 'edit'], coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
       saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'], saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
       invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
@@ -17777,7 +17906,7 @@ ${overLabels.join(', ')}
       saveCurrentDay: ['calendar', 'edit'], copyToDate: ['calendar', 'edit'], moveToDate: ['calendar', 'edit'], clearCalForm: ['calendar', 'edit'],
       handleToggleExtract: ['extract', 'check'], handleToggleFilling: ['filling', 'check'], handleToggleWarehouse: ['warehouse', 'check'],
       openColdInModal: ['cold', 'edit'], openColdInFromPending: ['cold', 'edit'], openColdMultiOutModal: ['cold', 'edit'], openColdMasterModal: ['cold', 'edit'],
-      openColdOutModal: ['cold', 'edit'], deleteColdTx: ['cold', 'edit'],
+      openColdOutModal: ['cold', 'edit'], openColdDateModal: ['cold', 'edit'], deleteColdTx: ['cold', 'edit'],
       submitQcRecord: ['quality', 'edit'], startEditQcRecord: ['quality', 'edit'], pickQcFromSchedule: ['quality', 'edit'], deleteQcRecord: ['quality', 'edit'],
       quickHygiene: ['quality', 'edit'], submitDailyStandardHygiene: ['quality', 'edit'], submitHygieneRecord: ['quality', 'edit'], deleteHygieneRecord: ['quality', 'edit'],
       editInvRecord: ['inventory', 'edit'], deleteInvRecord: ['inventory', 'edit'], saveInvRecord: ['inventory', 'edit'], resetActiveInventorySamples: ['inventory', 'edit']
@@ -18339,7 +18468,7 @@ ${overLabels.join(', ')}
         return;
       }
       if (e.key === 'Escape' && calOpen && masterOpen) { closeColdMasterModal(); return; }
-      if (e.key === 'Escape') { closeCalModal(); closeSettings(); closePinModal(); closeColdInModal(); closeColdOutModal(); closeColdMultiOutModal(); closeColdMasterModal(); closePlanSummaryModal(); closeColdDispatchModal(); }
+      if (e.key === 'Escape') { closeCalModal(); closeSettings(); closePinModal(); closeColdInModal(); closeColdOutModal(); closeColdDateModal(); closeColdMultiOutModal(); closeColdMasterModal(); closePlanSummaryModal(); closeColdDispatchModal(); }
     });
 
     initCalFormRows();
@@ -19711,6 +19840,7 @@ ${overLabels.join(', ')}
         : (coldHistDateMode === 'pick' && dateInp ? dateInp.value : '');
 
       return (coldData.history || []).filter(tx => {
+        if (tx.type === '날짜수정' && tx.deltaQty < 0) return false;   // 날짜 수정은 두 줄(빼고 넣기)로 저장되므로 한 줄만 보임
         if (typeFilter && tx.type !== typeFilter) return false;
         if (targetDate && extractTxDateStr(tx.timestamp) !== targetDate) return false;
         if (q) {
@@ -19742,7 +19872,7 @@ ${overLabels.join(', ')}
           tx.vol || '',
           tx.mfgDate || '',
           tx.expDate || '',
-          tx.deltaQty || 0,
+          tx.type === '날짜수정' ? 0 : (tx.deltaQty || 0),
           pb,
           formatBoxPcs(Math.abs(tx.deltaQty || 0), pb),
           tx.customer || '',
@@ -20378,6 +20508,8 @@ ${overLabels.join(', ')}
       el.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-out-lot]');
         if (btn) openColdOutModal(Number(btn.dataset.outLot), btn.dataset.outType);
+        const dateBtn = e.target.closest('button[data-date-lot]');
+        if (dateBtn) openColdDateModal(Number(dateBtn.dataset.dateLot));
       });
     });
     const cmoListEl = document.getElementById('cmo_itemsList');
@@ -23416,7 +23548,7 @@ ${overLabels.join(', ')}
 
     setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      const anyModalOpen = ['calModalBackdrop', 'settingsBackdrop', 'rolesBackdrop', 'pairBackdrop', 'joinBackdrop', 'devBackdrop', 'pinModalBackdrop', 'coldInModalBackdrop', 'coldOutModalBackdrop', 'coldMultiOutModalBackdrop', 'coldMasterModalBackdrop', 'planSummaryBackdrop', 'coldDispatchBackdrop']
+      const anyModalOpen = ['calModalBackdrop', 'settingsBackdrop', 'rolesBackdrop', 'pairBackdrop', 'joinBackdrop', 'devBackdrop', 'pinModalBackdrop', 'coldInModalBackdrop', 'coldOutModalBackdrop', 'coldDateModalBackdrop', 'coldMultiOutModalBackdrop', 'coldMasterModalBackdrop', 'planSummaryBackdrop', 'coldDispatchBackdrop']
         .some(id => document.getElementById(id).classList.contains('open'));
       if (!anyModalOpen && cfg.apiUrl) {
         refreshActiveView();

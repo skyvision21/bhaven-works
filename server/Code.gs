@@ -517,7 +517,7 @@ const ACTION_PERMS_ = {
   toggleFillingDone: ['filling', 'check'],
   toggleWarehouseDone: ['warehouse', 'check'],
   coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'],
-  coldMoveLocation: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'], coldSaveCoffee: ['cold', 'edit'],
+  coldMoveLocation: ['cold', 'edit'], coldEditDates: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'], coldSaveCoffee: ['cold', 'edit'],
   coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
   saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'],
   saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
@@ -700,6 +700,7 @@ const WRITE_HANDLERS_ = {
   coldOutbound:       { run: (b, auth) => saveColdOutboundOrAdjust_(b.payload, auth), kind: 'cold' },
   coldOutboundBatch:  { run: (b, auth) => saveColdOutboundBatch_(b.payload, auth), kind: 'cold' },
   coldMoveLocation:   { run: b => moveColdLocation_(b.payload),           kind: 'cold' },
+  coldEditDates:      { run: (b, auth) => editColdLotDates_(b.payload, auth), kind: 'cold' },
   coldDeleteTx:       { run: (b, auth) => deleteColdTransaction_(b.id, auth), kind: 'cold' },
   coldSaveCoffee:     { run: b => saveColdCoffeeMaster_(b.payload),       kind: 'cold', after: () => invalidateBeanCache_() },
   coldDeleteCoffee:   { run: b => deleteColdCoffeeMaster_(b.rowIndex, b.name), kind: 'cold', after: () => invalidateBeanCache_() },
@@ -1962,6 +1963,92 @@ function moveColdLocation_(payload) {
   } finally { lock.releaseLock(); }
 }
 
+/* 날짜 수정: 남은 재고를 예전 날짜 LOT에서 빼서 새 날짜 LOT로 옮겨 적음.
+   원래 입고·출고 기록은 고치지 않으므로 이력이 남고, 수량 합계는 그대로 (상태별로 -OUT / -IN 한 쌍) */
+const COLD_DATE_EDIT_TYPE = '날짜수정';
+const COLD_DATE_EDIT_ID_RE = /^(.*)-D\d+-(OUT|IN)$/;
+
+function isYmd_(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
+function editColdLotDates_(payload, auth) {
+  if (!payload) throw new Error('전달된 데이터가 없습니다.');
+  const nameKey = v => String(v || '').replace(/\s+/g, '').toLowerCase();   // 앱의 LOT 묶음 기준과 같음
+  const product = String(payload.product || '').trim();
+  const vol = normalizeVol_(payload.vol);
+  const mfgDate = String(payload.mfgDate || '').trim();
+  const expDate = String(payload.expDate || '').trim();
+  const newMfg = String(payload.newMfgDate || '').trim();
+  const newExp = String(payload.newExpDate || '').trim();
+  const reason = String(payload.reason || '').trim().slice(0, 200);
+
+  if (!product) throw new Error('품목 정보가 없습니다.');
+  if (!isYmd_(newMfg) || !isYmd_(newExp)) throw new Error('새 제조일과 소비기한을 확인해 주세요.');
+  if (newExp < newMfg) throw new Error('소비기한이 제조일보다 빠릅니다.');
+  if (newMfg === mfgDate && newExp === expDate) throw new Error('바뀐 날짜가 없습니다.');
+
+  const sheet = getOrCreateColdLedgerSheet_();
+  const last = sheet.getLastRow();
+  const tz = getSheetTz_();
+  const lots = {};
+  (last >= 2 ? sheet.getRange(2, 1, last - 1, 12).getValues() : []).forEach(r => {
+    if (nameKey(r[3]) !== nameKey(product) || normalizeVol_(r[4]).toLowerCase() !== vol.toLowerCase()) return;
+    if (formatDateCell_(r[5], tz) !== mfgDate || formatDateCell_(r[6], tz) !== expDate) return;
+    const name = String(r[3]).trim(), v = normalizeVol_(r[4]), location = String(r[7] || '').trim() || '미지정';
+    const k = [name, v, location].join('||');
+    if (!lots[k]) lots[k] = { name, vol: v, location, perBox: 1, qty: 0 };
+    lots[k].qty += Number(r[11]) || 0;
+    lots[k].perBox = Math.max(1, Number(r[8]) || DEFAULT_BOX_MAP[v] || 12);
+  });
+  const live = Object.keys(lots).map(k => lots[k]).filter(l => l.qty > 0);
+  if (!live.length) throw new Error('이 날짜로 남은 재고가 없습니다. 새로고침한 뒤 다시 확인해 주세요.');
+
+  const changes = [];
+  if (newMfg !== mfgDate) changes.push(`제조일 ${mfgDate || '없음'} → ${newMfg}`);
+  if (newExp !== expDate) changes.push(`소비기한 ${expDate || '없음'} → ${newExp}`);
+  const memo = [changes.join(', '), reason ? `사유: ${reason}` : '', `수정: ${deviceLabel_(auth) || '관리자'}`].filter(Boolean).join(' · ');
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  const baseId = genColdTxId_();
+  const rows = [];
+  let total = 0;
+  live.forEach((l, i) => {
+    const boxes = Math.floor(l.qty / l.perBox), pcs = l.qty % l.perBox, id = `${baseId}-D${i + 1}`;
+    rows.push([id + '-OUT', nowStr, COLD_DATE_EDIT_TYPE, l.name, l.vol, mfgDate, expDate, l.location, l.perBox, boxes, pcs, -l.qty, '', memo, '']);
+    rows.push([id + '-IN', nowStr, COLD_DATE_EDIT_TYPE, l.name, l.vol, newMfg, newExp, l.location, l.perBox, boxes, pcs, l.qty, '', memo, '']);
+    total += l.qty;
+  });
+  appendLedgerRows_(sheet, rows);
+  invalidateColdCache_();
+  return { qty: total, mfgDate: newMfg, expDate: newExp };
+}
+
+/* 취소하면 재고가 어긋나는 경우를 막음: 날짜를 고친 뒤 새 날짜로 출고했거나, 날짜를 고친 LOT의 입고를 지우려는 경우 */
+function assertColdDateEditSafe_(sheet, rowNums) {
+  const tz = getSheetTz_();
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 12).getValues();
+  const keyOf = r => lotKeyOf_(r[3], r[4], formatDateCell_(r[5], tz), formatDateCell_(r[6], tz), String(r[7] || '').trim());
+  const typeOf = r => String(r[2] || '').trim();
+  const removing = new Set(rowNums.map(n => n - 2));
+  removing.forEach(i => {
+    const t = typeOf(rows[i]);
+    if (!(Number(rows[i][11]) > 0) || (t !== COLD_DATE_EDIT_TYPE && t !== '입고')) return;
+    const key = keyOf(rows[i]);
+    let left = 0, dated = false;
+    rows.forEach((r, j) => {
+      if (removing.has(j) || !String(r[3] || '').trim() || keyOf(r) !== key) return;
+      left += Number(r[11]) || 0;
+      if (typeOf(r) === COLD_DATE_EDIT_TYPE) dated = true;
+    });
+    if (left >= 0) return;
+    if (t === COLD_DATE_EDIT_TYPE) throw new Error('날짜를 고친 뒤에 출고·조정한 기록이 있어 취소할 수 없습니다. 재고카드에서 날짜를 다시 고쳐 주세요.');
+    if (dated) throw new Error('이 입고 뒤에 날짜를 고친 기록이 있습니다. 날짜 수정 기록을 먼저 취소해 주세요.');
+  });
+}
+
 function deleteColdTransaction_(txId, auth) {
   const targetId = String(txId || '').trim();
   if (!targetId) throw new Error('삭제할 기록 ID가 없습니다.');
@@ -1973,12 +2060,17 @@ function deleteColdTransaction_(txId, auth) {
   const pair = targetId.match(/^(.*)-(OUT|IN)$/);
   if (pair) { wanted.add(pair[1] + '-OUT'); wanted.add(pair[1] + '-IN'); }
 
+  const dated = targetId.match(COLD_DATE_EDIT_ID_RE);   // 날짜 수정은 모든 상태를 한 번에 되돌림
+
   const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
   const rowsToDelete = [];
   for (let i = 0; i < ids.length; i++) {
-    if (wanted.has(String(ids[i][0] || '').trim())) rowsToDelete.push(i + 2);
+    const id = String(ids[i][0] || '').trim();
+    const d = dated && id.match(COLD_DATE_EDIT_ID_RE);
+    if (wanted.has(id) || (d && d[1] === dated[1])) rowsToDelete.push(i + 2);
   }
   if (rowsToDelete.length === 0) throw new Error('해당 기록을 찾을 수 없습니다.');
+  assertColdDateEditSafe_(sheet, rowsToDelete);
 
   rowsToDelete.sort((a, b) => b - a).forEach(r => sheet.deleteRow(r));   // 아래 행부터 삭제
   const paper = restorePaperForOutbound_(Array.from(wanted), auth);
