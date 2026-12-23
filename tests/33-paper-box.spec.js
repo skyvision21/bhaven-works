@@ -207,6 +207,8 @@ test('냉장 출고 화면: 박스 추가로 남은 낱개를 작은 박스에 �
   await page.click('#cmo_paper_1 [data-box-add]');
   await page.locator('#cmo_paper_1 [data-box-row="0"] [data-box-pick]').selectOption('ice1');
   await expect(page.locator('#cmo_paper_0 [data-box-row]')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });              // 휴대폰에서 박스 칸이 밖으로 넘치지 않음
+  expect(await page.locator('#cmo_itemsList .paper-line').evaluateAll(ls => ls.filter(l => l.scrollWidth > l.clientWidth).length)).toBe(0);
   await page.click('#cmo_saveBtn');
   await expect(page.locator('#toast')).toContainText('일괄 출고 완료');
   expect([stock(app.gas).p1000, stock(app.gas).p500, stock(app.gas).ice1]).toEqual([96, 48, 19]);
