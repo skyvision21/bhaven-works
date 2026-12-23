@@ -7000,9 +7000,15 @@
     #paperArea .inv-card.sel, #paperArea tr.sel { outline: 2px solid #d97706; outline-offset: 1px; }
     .paper-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; font-size: 13.5px; font-weight: 800; }
     .paper-line b { font-size: 15px; } .paper-line .low { color: #b91c1c; }
+    .paper-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .paper-row + .paper-row { padding-top: 8px; border-top: 1px dashed #fcd34d; }
+    .paper-line button { min-height: 38px; border-radius: 9px; font: inherit; cursor: pointer; }
+    .paper-add { padding: 6px 13px; border: 1.5px dashed #d97706; background: #fff; color: #92400e; } .paper-add small { margin-left: 4px; font-size: 12px; font-weight: 700; color: #92400e; }
+    .paper-del { width: 38px; border: 1.5px solid #fca5a5; background: #fee2e2; color: #b91c1c; }
     .paper-line label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; }
     .paper-line select, .paper-line input { width: auto; min-height: 38px; padding: 6px 9px; border-radius: 9px; border: 1.5px solid #d97706; background: #fff; color: #78350f; font: inherit; }
-    .paper-line label { white-space: nowrap; }
+    .paper-line label { white-space: nowrap; max-width: 100%; }
+    .paper-line select { min-width: 0; flex: 0 1 auto; }
     .paper-line input[data-box-count] { width: 74px !important; flex: none; text-align: center; }
     #pbList .pb-grp { grid-column: 1 / -1; font-size: 13px; font-weight: 900; color: #94a3b8; margin: 2px 0 -2px; }
     @media (max-width: 680px) { #view_inventory .inv-subtabs { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } #view_inventory .inv-subtab { font-size: 14px !important; padding: 10px 2px !important; white-space: nowrap; } }
@@ -11778,7 +11784,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.22.1';
+    const APP_VERSION = 'v7.23.0';
 
     function loadConfig() {
       let saved = {};
@@ -16745,7 +16751,8 @@ var qrcode = function() {
     }
 
     /* --- v7.19.0 냉장 출고 → 종이박스 차감 안내 (서버 v4.18.0 이상일 때만 표시) --- */
-    let coldOutBox = { key: '', count: null };   // count: null = 출고 박스 수를 그대로 따라감
+    let coldOutBox = { key: '', count: null, extras: [] };   // count: null = 출고 박스 수를 그대로 따라감, extras = 추가한 박스 [{ key, count }]
+    const PAPER_EXTRA_MAX = 3;
     function coldPaper() { const p = coldData && coldData.paper; return p && Array.isArray(p.items) ? p : null; }
     /* 캔 크기 기억: 서버는 재고에서 빠진 출고만 기억하므로, 종이박스 재고를 넣기 전에는 이 기기에 적어 둠 */
     const CAN_PICK_KEY = 'bhaven_can_box_v1';
@@ -16767,45 +16774,82 @@ var qrcode = function() {
           if (have.length === 1) key = have[0].key;
         }
       }
-      return { key, count: null };
+      return { key, count: null, extras: [] };
     }
     function paperCount(sel, boxes) { return Math.max(0, Math.floor(Number(sel.count === null ? boxes : sel.count) || 0)); }
-    function paperNeedsPick(sel, boxes) { return Boolean(coldPaper()) && !sel.key && paperCount(sel, boxes) > 0; }
-    function paperPayload(sel, boxes) { return coldPaper() && sel.key ? { box: sel.key, boxCount: paperCount(sel, boxes) } : {}; }
+    function paperNeedsPick(sel, boxes) {
+      return Boolean(coldPaper()) && ((!sel.key && paperCount(sel, boxes) > 0) || sel.extras.some(x => !x.key && paperCount(x, 0) > 0));
+    }
+    function paperPayload(sel, boxes) {
+      if (!coldPaper()) return {};
+      const extra = sel.extras.filter(x => x.key && paperCount(x, 0) > 0).map(x => ({ box: x.key, boxCount: paperCount(x, 0) }));
+      return { ...(sel.key ? { box: sel.key, boxCount: paperCount(sel, boxes) } : {}), ...(extra.length ? { extraBoxes: extra } : {}) };
+    }
+    /* 포장 박스 한 줄. x: -1 = 기본 박스, 0부터 = 추가한 박스 */
+    function paperRowHtml(sel, rowIdx, x) {
+      const p = coldPaper();
+      const opt = it => `<option value="${it.key}"${it.key === sel.key ? ' selected' : ''}>${escapeHtml(it.name)}${it.started ? ` (${it.stock.toLocaleString()}장)` : ' (재고 미입력)'}</option>`;
+      const ice = it => it.key.startsWith('ice');
+      const main = x < 0;
+      return `<div class="paper-row" data-box-row="${x}"><label>📦 ${main ? '포장 박스' : '추가 박스'} <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}', ${x})">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup>${main ? `<option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option>` : ''}</select></label>
+        <label data-box-count-wrap><input type="number" data-box-count min="0" step="1" inputmode="numeric" aria-label="${main ? '포장 박스' : '추가 박스'} 장수" oninput="setPaperCount(this, '${rowIdx}', ${x})"> 장</label>${main ? '' : `<button type="button" class="paper-del" data-box-del aria-label="추가 박스 빼기" onclick="removePaperBox('${rowIdx}', ${x})">✕</button>`}<span data-box-info></span></div>`;
+    }
     function paperPickHtml(sel, rowIdx) {
       const p = coldPaper();
       if (!p) return '';
-      const opt = it => `<option value="${it.key}"${it.key === sel.key ? ' selected' : ''}>${escapeHtml(it.name)}${it.started ? ` (${it.stock.toLocaleString()}장)` : ' (재고 미입력)'}</option>`;
-      const ice = it => it.key.startsWith('ice');
-      return `<label>📦 포장 박스 <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}')">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup><option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option></select></label>
-        <label data-box-count-wrap><input type="number" data-box-count min="0" step="1" inputmode="numeric" aria-label="포장 박스 장수" oninput="setPaperCount(this, '${rowIdx}')"> 장</label><span data-box-info></span>`;
+      return paperRowHtml(sel, rowIdx, -1) + sel.extras.map((e, x) => paperRowHtml(e, rowIdx, x)).join('')
+        + (p.multi && sel.extras.length < PAPER_EXTRA_MAX ? `<button type="button" class="paper-add" data-box-add onclick="addPaperBox('${rowIdx}')">+ 박스 추가 <small>남은 낱개를 다른 박스에 담을 때</small></button>` : '');   // multi: 서버가 추가 박스를 뺄 수 있을 때만
     }
     function updatePaperPick(el, sel, boxes, show) {
       if (!el) return;
       const p = coldPaper();
       el.style.display = show && p ? '' : 'none';
-      if (!p || !el.firstElementChild) return;
-      const inp = el.querySelector('[data-box-count]'), info = el.querySelector('[data-box-info]');
-      const n = paperCount(sel, boxes);
-      if (document.activeElement !== inp) inp.value = n;
-      el.querySelector('[data-box-count-wrap]').style.display = sel.key === 'none' ? 'none' : '';
-      const it = p.items.find(x => x.key === sel.key);
-      const left = it ? it.stock - n : 0;
-      info.className = it && it.started && left < 0 ? 'low' : '';
-      info.textContent = !it ? (sel.key ? '박스 재고에서 빠지지 않습니다' : '') : (it.started ? `빠짐 · 남는 재고 ${left.toLocaleString()}장` : '재고를 아직 넣지 않아 빠지지 않습니다');
+      if (!p) return;
+      const taken = {};   // 같은 박스를 두 줄에서 골라도 남는 재고를 합쳐서 계산
+      el.querySelectorAll('[data-box-row]').forEach(row => {
+        const x = Number(row.dataset.boxRow), cur = x < 0 ? sel : sel.extras[x];
+        if (!cur) return;
+        const inp = row.querySelector('[data-box-count]'), info = row.querySelector('[data-box-info]');
+        const n = paperCount(cur, x < 0 ? boxes : 0);
+        if (document.activeElement !== inp) inp.value = n;
+        row.querySelector('[data-box-count-wrap]').style.display = cur.key === 'none' ? 'none' : '';
+        const it = p.items.find(i => i.key === cur.key);
+        if (it) taken[it.key] = (taken[it.key] || 0) + n;
+        const left = it ? it.stock - taken[it.key] : 0;
+        info.className = it && it.started && left < 0 ? 'low' : '';
+        info.textContent = !it ? (cur.key ? '박스 재고에서 빠지지 않습니다' : '') : (it.started ? `빠짐 · 남는 재고 ${left.toLocaleString()}장` : '재고를 아직 넣지 않아 빠지지 않습니다');
+      });
     }
     function paperSelOf(rowIdx) { return rowIdx === '' ? coldOutBox : (coldMultiOutRows[rowIdx] || {}).box; }
-    function pickPaperBox(el, rowIdx) {
-      const sel = paperSelOf(rowIdx);
-      if (!sel || !el.value) return;
-      sel.key = el.value;
-      if (rowIdx === '') updateColdOutCalc(); else updateColdMultiOutCalc();
+    function refreshPaperCalc(rowIdx) { if (rowIdx === '') updateColdOutCalc(); else updateColdMultiOutCalc(); }
+    function redrawPaperPick(rowIdx) {
+      document.getElementById(rowIdx === '' ? 'co_paper' : `cmo_paper_${rowIdx}`).innerHTML = paperPickHtml(paperSelOf(rowIdx), rowIdx);
+      refreshPaperCalc(rowIdx);
     }
-    function setPaperCount(el, rowIdx) {
+    function addPaperBox(rowIdx) {
+      const sel = paperSelOf(rowIdx);
+      if (!sel || sel.extras.length >= PAPER_EXTRA_MAX) return;
+      sel.extras.push({ key: '', count: 1 });
+      redrawPaperPick(rowIdx);
+    }
+    function removePaperBox(rowIdx, x) {
       const sel = paperSelOf(rowIdx);
       if (!sel) return;
-      sel.count = el.value === '' ? null : Number(el.value);
-      if (rowIdx === '') updateColdOutCalc(); else updateColdMultiOutCalc();
+      sel.extras.splice(x, 1);
+      redrawPaperPick(rowIdx);
+    }
+    function pickPaperBox(el, rowIdx, x) {
+      const sel = paperSelOf(rowIdx);
+      if (!sel || !el.value) return;
+      (x < 0 ? sel : sel.extras[x]).key = el.value;
+      refreshPaperCalc(rowIdx);
+    }
+    function setPaperCount(el, rowIdx, x) {
+      const sel = paperSelOf(rowIdx);
+      if (!sel) return;
+      if (x < 0) sel.count = el.value === '' ? null : Number(el.value);
+      else sel.extras[x].count = Number(el.value) || 0;
+      refreshPaperCalc(rowIdx);
     }
     function paperToast(result) {
       const p = result && result.paper;
