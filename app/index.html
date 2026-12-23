@@ -6798,6 +6798,7 @@
     #view_briefing svg [stroke="#0f172a"] { stroke: var(--bf-ink); }
     #view_briefing svg [stroke="#cbd5e1"], #view_briefing svg [stroke="#e2e8f0"] { stroke: var(--bf-line); }
     #view_briefing svg [stroke="#fff"] { stroke: var(--bf-card); }
+    body:not(.theme-light) #view_briefing svg rect[fill="#eff6ff"] { fill: #172a47; stroke: #60a5fa; }
     body:not(.theme-light) #view_briefing svg text[fill="#b45309"] { fill: #f59e0b; }
     body:not(.theme-light) #view_briefing svg text[fill="#2563eb"] { fill: #60a5fa; }
     body:not(.theme-light) #view_briefing svg text[fill="#7c3aed"] { fill: #a78bfa; }
@@ -6898,6 +6899,12 @@
     .hyg-wt td { text-align: center; padding: 7px 4px; border-top: 1px solid rgba(148, 163, 184, 0.15); font-size: 18px; font-weight: 900; }
     .hyg-wt td.ok { color: #22c55e; } .hyg-wt td.warn { color: #f59e0b; } .hyg-wt td.bad { color: #ef4444; background: rgba(239, 68, 68, 0.10); } .hyg-wt td.none { color: #475569; }
     .hyg-wt .today { background: rgba(99, 102, 241, 0.12); }
+    @media (max-width: 560px) {   /* 휴대폰: 항목 이름을 두 줄로, 칸을 좁혀 7일이 화면 안에 */
+      #hygWeekMatrix .hyg-wt { table-layout: fixed; }
+      #hygWeekMatrix .hyg-wt th:first-child, #hygWeekMatrix .hyg-wt td:first-child { width: 28%; white-space: normal; word-break: keep-all; padding-left: 2px; font-size: 13px; line-height: 1.25; }
+      #hygWeekMatrix .hyg-wt th, #hygWeekMatrix .hyg-wt td { padding-left: 0; padding-right: 0; }
+      #hygWeekMatrix .hyg-wt th small { font-size: 10px; letter-spacing: -0.4px; }
+    }
     body.theme-light .hyg-wt td.ok { color: #16a34a; } body.theme-light .hyg-wt td.none { color: #cbd5e1; }
   
     #view_quality .qc-subtabs { margin-left: 0 !important; }
@@ -11784,7 +11791,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.23.0';
+    const APP_VERSION = 'v7.23.1';
 
     function loadConfig() {
       let saved = {};
@@ -13030,11 +13037,29 @@ var qrcode = function() {
       }
     }
 
+    /* v7.23.1 완료 체크는 먼저 화면에 표시하고 나중에 저장함 → 저장이 실패하면 서버에 실제로 저장된 상태로 되돌림
+       truth.list = 서버에 저장된 것으로 확인된 완료 목록. 이어서 누른 것이 모두 끝난 뒤 한 번만 되돌림 */
+    const toggleTruths = {};
+    function beginToggle(key, savedList) {
+      const t = toggleTruths[key] || (toggleTruths[key] = { list: savedList.slice(), pending: 0, failed: false });
+      t.pending++;
+      return t;
+    }
+    function endToggle(key) {
+      const t = toggleTruths[key];
+      if (--t.pending > 0) return null;
+      delete toggleTruths[key];
+      return t.failed ? t.list : null;
+    }
+    const TOGGLE_FAIL_TEXT = '저장 실패: 완료 표시를 되돌렸습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+
     function handleToggleExtract(slotId) {
       if (!extractData || !extractData.found) return;
       extractFetchSeq++;
       const targetDate = extractData.date;
       if (!Array.isArray(extractData.doneList)) extractData.doneList = [];
+      const board = extractData, truthKey = 'extract_' + targetDate;
+      const truth = beginToggle(truthKey, board.doneList);
       const expandedAll = expandSlotItemsForBoard(extractData.items || []);
       const parentId = getSubItemParentId(slotId);
 
@@ -13083,6 +13108,7 @@ var qrcode = function() {
           let res = null;
           for (const op of syncOps) {
             res = await apiPost({ action: 'toggleDone', date: targetDate, slotId: op.slotId, done: op.done });
+            if (res && res.doneList) truth.list = res.doneList.slice();
           }
           if (res && res.doneList && extractData && extractData.date === targetDate && pendingToggleOps <= 1) {
             extractData.doneList = res.doneList;
@@ -13091,10 +13117,18 @@ var qrcode = function() {
           }
           setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
         } catch (err) {
-          showToast('완료 저장 실패: 네트워크를 확인하세요.');
-          fetchExtract();
+          truth.failed = true;
+          showToast(TOGGLE_FAIL_TEXT);
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
+          const back = endToggle(truthKey);
+          if (back) {
+            const cur = extractData && extractData.date === targetDate ? extractData : board;
+            cur.doneList = back;
+            saveCache(truthKey, cur);
+            if (cur === extractData && activeMode === 'extract') renderExtract(cur, false);
+            fetchExtract();
+          }
         }
       });
     }
@@ -13210,6 +13244,8 @@ var qrcode = function() {
       const extractDate = fillingData.extractDate;
       const fillingDate = fillingData.fillingDate;
       if (!Array.isArray(fillingData.fillDoneList)) fillingData.fillDoneList = [];
+      const board = fillingData, truthKey = 'filling_' + fillingDate;
+      const truth = beginToggle(truthKey, board.fillDoneList);
       const expandedAll = expandSlotItemsForBoard(fillingData.items || []);
       const parentId = getSubItemParentId(slotId);
 
@@ -13259,6 +13295,7 @@ var qrcode = function() {
           let res = null;
           for (const op of syncOps) {
             res = await apiPost({ action: 'toggleFillingDone', extractDate, slotId: op.slotId, done: op.done });
+            if (res && res.fillDoneList) truth.list = res.fillDoneList.slice();
           }
           if (res && res.fillDoneList && fillingData && fillingData.fillingDate === fillingDate && pendingToggleOps <= 1) {
             fillingData.fillDoneList = res.fillDoneList;
@@ -13267,10 +13304,18 @@ var qrcode = function() {
           }
           setSyncStatus('ok', `주입 저장됨 ${formatTime12(new Date())}`);
         } catch (err) {
-          showToast('주입 완료 저장 실패: 네트워크를 확인하세요.');
-          fetchFilling();
+          truth.failed = true;
+          showToast(TOGGLE_FAIL_TEXT);
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
+          const back = endToggle(truthKey);
+          if (back) {
+            const cur = fillingData && fillingData.fillingDate === fillingDate ? fillingData : board;
+            cur.fillDoneList = back;
+            saveCache(truthKey, cur);
+            if (cur === fillingData && activeMode === 'filling') renderFilling(cur, false);
+            fetchFilling();
+          }
         }
       });
     }
@@ -13743,10 +13788,23 @@ var qrcode = function() {
       el._t = setTimeout(close, warn ? 9000 : 6000);
     }
 
+    /* 투입 완료 저장 실패 → 서버에 저장된 상태로 되돌리고 다시 불러옴 */
+    function restoreWarehouseDone(board, list) {
+      if (!list) return;
+      const date = board.todayInput.inputDate;
+      const cur = warehouseData && warehouseData.todayInput && warehouseData.todayInput.inputDate === date ? warehouseData : board;
+      cur.todayInput.doneList = list;
+      saveCache('warehouse_' + date, cur);
+      if (cur === warehouseData && activeMode === 'warehouse') renderWarehouse(cur, false);
+      fetchWarehouse();
+    }
+
     function handleToggleWarehouse(itemKey) {
       if (!warehouseData || !warehouseData.todayInput.found) return;
       warehouseFetchSeq++;
-      const t = warehouseData.todayInput;
+      const board = warehouseData;
+      const t = board.todayInput;
+      const truth = beginToggle('warehouse_' + t.inputDate, t.doneList);
       const idx = t.doneList.indexOf(itemKey);
       const willBeDone = idx < 0;
       if (willBeDone) t.doneList.push(itemKey);
@@ -13759,6 +13817,7 @@ var qrcode = function() {
       togglePostQueue = togglePostQueue.then(async () => {
         try {
           const res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey, done: willBeDone });
+          if (res && res.doneList) truth.list = res.doneList.slice();
           applyWhBeanResult(t, [itemKey], [res], willBeDone);
           if (res.doneList && warehouseData && warehouseData.todayInput.inputDate === t.inputDate && pendingToggleOps <= 1) {
             t.doneList = res.doneList;
@@ -13767,10 +13826,11 @@ var qrcode = function() {
           }
           setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
         } catch (err) {
-          showToast('투입 완료 저장 실패: 네트워크를 확인하세요.');
-          fetchWarehouse();
+          truth.failed = true;
+          showToast(TOGGLE_FAIL_TEXT);
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
+          restoreWarehouseDone(board, endToggle('warehouse_' + t.inputDate));
         }
       });
     }
@@ -13780,8 +13840,10 @@ var qrcode = function() {
       const keys = Array.isArray(keysArr) ? keysArr.filter(Boolean) : [];
       if (keys.length === 0) return;
       warehouseFetchSeq++;
-      const t = warehouseData.todayInput;
+      const board = warehouseData;
+      const t = board.todayInput;
       if (!Array.isArray(t.doneList)) t.doneList = [];
+      const savedList = t.doneList.slice();
       const allDoneNow = keys.every(k => t.doneList.includes(k));
       const willBeDone = !allDoneNow;
       const changedKeys = [];
@@ -13796,6 +13858,7 @@ var qrcode = function() {
         }
       });
       if (changedKeys.length === 0) return;
+      const truth = beginToggle('warehouse_' + t.inputDate, savedList);
       saveCache('warehouse_' + t.inputDate, warehouseData);
       renderWarehouse(warehouseData, false);
       setSyncStatus('loading', '원두 투입 완료 저장 중...');
@@ -13807,6 +13870,7 @@ var qrcode = function() {
           const allRes = [];
           for (const k of changedKeys) {
             res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey: k, done: willBeDone });
+            if (res && res.doneList) truth.list = res.doneList.slice();
             allRes.push(res);
           }
           applyWhBeanResult(t, changedKeys, allRes, willBeDone);
@@ -13817,10 +13881,11 @@ var qrcode = function() {
           }
           setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
         } catch (err) {
-          showToast('투입 완료 저장 실패: 네트워크를 확인하세요.');
-          fetchWarehouse();
+          truth.failed = true;
+          showToast(TOGGLE_FAIL_TEXT);
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
+          restoreWarehouseDone(board, endToggle('warehouse_' + t.inputDate));
         }
       });
     }
@@ -15407,6 +15472,7 @@ var qrcode = function() {
     function expandRawPendingForGiga(rawPending, consumedSet) {
       const out = [];
       (rawPending || []).forEach(p => {
+        (p.usedKeys || []).forEach(k => consumedSet.add(k));   // 서버가 원장 전체에서 확인한 것 (history 는 최근 200줄뿐)
         const parentSk = String(p.sourceKey || '').trim();
         if (parentSk && consumedSet.has(parentSk)) return;
         const rawLines = String(p.product || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -15427,7 +15493,7 @@ var qrcode = function() {
             });
           });
         } else {
-          out.push(p);
+          out.push({ ...p, qty: p.rawQty || '' });
         }
       });
       return out;
@@ -15436,6 +15502,7 @@ var qrcode = function() {
     function buildGroupedPending(rawPending, history) {
       const consumed = extractConsumedSourceKeys(history);
       const expandedPending = expandRawPendingForGiga(rawPending, consumed);
+      const mergeFrom = addDaysStr(getTodayStr(), -2);
       const map = {};
       expandedPending.forEach(p => {
         const sk = String(p.sourceKey || '').trim();
@@ -15451,8 +15518,8 @@ var qrcode = function() {
         }
         const fillDate = String(p.fillingDate || '').trim();
         const expDate = String(p.expDate || '').trim();
-        // 제품명 + 용량만 같으면 합산 입고 대기
-        const gKey = `${normProdKey}|${normVol}`;
+        // 최근 3일 주입분은 제품명 + 용량만 같으면 합산. 더 지난 것은 제조일이 섞이지 않게 주입일별로 따로
+        const gKey = `${normProdKey}|${normVol}` + (fillDate && fillDate < mergeFrom ? '|' + fillDate : '');
 
         if (!map[gKey]) {
           map[gKey] = {
@@ -17158,25 +17225,44 @@ var qrcode = function() {
       }
 
       if (coldOutType === '조정') {
-        const diff = qty - lot.qty;
+        let diff = qty - lot.qty;
         const prevPb = Math.max(1, Number(lot.perBox) || pb);
         const pbChanged = pb !== prevPb;
         // v7.7.1: 수량이 같아도 저장 (박스입수 수정·실사 확인 기록). 바뀐 내용이 전혀 없으면 한 번 확인
         if (diff === 0 && !pbChanged && !memo &&
             !confirm('수량과 박스입수가 현재와 같습니다.\n변동 없이 "실사 확인" 기록만 남길까요?')) return;
-        const autoMemo = diff !== 0
-          ? `실사 보정 (${lot.qty} → ${qty}개)` + (pbChanged ? ` · 박스입수 ${prevPb}→${pb}개` : '')
-          : (pbChanged ? `실사 확인 · 박스입수 ${prevPb}→${pb}개 (재고 ${qty}개 변동 없음)` : `실사 확인 (변동 없음, 재고 ${qty}개)`);
-        btn.disabled = true; btn.textContent = '조정 중...';
-        try {
-          const res = await apiPost({
+        const postAdjust = (curQty) => {
+          diff = qty - curQty;
+          const autoMemo = diff !== 0
+            ? `실사 보정 (${curQty} → ${qty}개)` + (pbChanged ? ` · 박스입수 ${prevPb}→${pb}개` : '')
+            : (pbChanged ? `실사 확인 · 박스입수 ${prevPb}→${pb}개 (재고 ${qty}개 변동 없음)` : `실사 확인 (변동 없음, 재고 ${qty}개)`);
+          return apiPost({
             action: 'coldOutbound',
             payload: {
               type: '조정', product: lot.product, vol: lot.vol, mfgDate: lot.mfgDate, expDate: lot.expDate,
               location: lot.location, perBox: pb, boxes: Math.trunc(diff / pb), pcs: diff % pb,
+              actualQty: qty, expectedQty: curQty,   // v7.23.1 서버(v4.21.1)가 지금 재고와 비교해 차이를 계산
               deltaQtyOverride: diff, allowZero: diff === 0, customer: '', memo: memo || autoMemo
             }
           });
+        };
+        btn.disabled = true; btn.textContent = '조정 중...';
+        try {
+          let res;
+          try {
+            res = await postAdjust(lot.qty);
+          } catch (err) {
+            const m = String(err.message || '').match(/\[COLD_CHANGED\].*?(-?\d+)개/);
+            if (!m) throw err;
+            const now = Number(m[1]);
+            if (!confirm(`⚠️ 창을 연 사이에 다른 기기에서 이 재고가 바뀌었습니다.\n\n· 창을 열 때: ${lot.qty.toLocaleString()}개\n· 지금 기록: ${now.toLocaleString()}개\n· 입력한 실제 수량: ${qty.toLocaleString()}개\n\n지금 창고에 있는 수량이 ${qty.toLocaleString()}개가 맞으면 확인을 누르세요.\n확실하지 않으면 취소하고 다시 세어 주세요.`)) {
+              closeColdOutModal();
+              fetchCold(true);
+              showToast('실사 조정을 저장하지 않았습니다.');
+              return;
+            }
+            res = await postAdjust(now);
+          }
           applyColdStateFromPost(res.state);
           closeColdOutModal();
           showToast(diff === 0
@@ -22134,7 +22220,11 @@ ${overLabels.join(', ')}
       fillBeanProductSelect();
       renderBeanHistory();
       renderBeanLegacy();
-      if (beanAdjustKey) renderBeanAdjust();
+      if (beanAdjustKey) {
+        const panel = document.getElementById('beanAdjustPanel');
+        const typing = panel && panel.dataset.key === beanAdjustKey && panel.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON';
+        if (!typing) renderBeanAdjust();   // 적는 중에는 다시 그리지 않음 (한글 입력이 끊기지 않게)
+      }
     }
 
     function setBeanFilter(l) { beanFilter = l || ''; renderBeanView(); }
@@ -22247,11 +22337,23 @@ ${overLabels.join(', ')}
     function closeBeanAdjust() {
       beanAdjustKey = '';
       const panel = document.getElementById('beanAdjustPanel');
-      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; }
+      if (panel) { panel.style.display = 'none'; panel.innerHTML = ''; panel.dataset.key = ''; }
+    }
+    /* v7.23.1 자동 갱신으로 입력 칸을 다시 그려도, 적던 값은 그대로 둠 (바꾼 칸만 기억했다가 되돌림) */
+    function keepTypedValues(panel) {
+      const idOf = el => el.id || (el.dataset.lot ? 'lot:' + el.dataset.lot : '');
+      const typed = {};
+      panel.querySelectorAll('input, select').forEach(el => {
+        const orig = el.tagName === 'SELECT' ? (Array.from(el.options).find(o => o.defaultSelected) || el.options[0] || {}).value : el.defaultValue;
+        if (idOf(el) && el.value !== orig) typed[idOf(el)] = el.value;
+      });
+      return () => panel.querySelectorAll('input, select').forEach(el => { if (idOf(el) in typed) el.value = typed[idOf(el)]; });
     }
     function renderBeanAdjust() {
       const panel = document.getElementById('beanAdjustPanel');
       if (!panel) return;
+      const restoreTyped = panel.dataset.key === beanAdjustKey ? keepTypedValues(panel) : null;
+      panel.dataset.key = beanAdjustKey;
       const ch = beanAdjustChoices();
       const p = ch.reg.concat(ch.extra).find(x => x.key === beanAdjustKey);
       if (!p) { closeBeanAdjust(); return; }
@@ -22273,6 +22375,7 @@ ${overLabels.join(', ')}
         ${rows || '<div class="bn-muted">남은 묶음이 없습니다. 입고를 먼저 등록하세요.</div>'}
         <div class="qc-field" style="margin-top:8px"><label>사유 (필수)</label><input type="text" class="qc-input" id="bn_adj_reason" placeholder="예: 계량 오차, 포장 파손 폐기" value="${escapeHtml(prevReason)}"></div>
         <div class="bn-actions"><button type="button" class="btn" onclick="closeBeanAdjust()">닫기</button><button type="button" class="btn btn-accent bn-primary" id="bnAdjBtn" onclick="saveBeanAdjust()"${rows ? '' : ' disabled'}>⚖ 조정 저장</button></div>`;
+      if (restoreTyped) restoreTyped();
     }
     /* v7.14.3 제품 기준에 없는 이름 → 등록된 원두 이름으로 (남은 묶음 · 기록이 그 원두로 합쳐짐) */
     async function renameBeanExtra() {
@@ -22648,6 +22751,7 @@ ${overLabels.join(', ')}
       const it = isNew ? { key: '', type: bottleSelKey.slice(4) === 'cap' ? 'cap' : 'bottle', name: '', cap: '', perBox: bottleSelKey === 'new:cap' ? 1000 : '', safety: 0, supplier: '', fixed: false, hidden: false, stock: 0 } : bottleItem(bottleSelKey);
       if (!panel || !it) { closeBottleSetting(); return; }
       if (panel.dataset.key === bottleSelKey && panel.style.display !== 'none' && panel.contains(document.activeElement)) return;
+      const restoreTyped = panel.dataset.key === bottleSelKey && panel.style.display !== 'none' ? keepTypedValues(panel) : null;
       panel.dataset.key = bottleSelKey;
       panel.style.display = '';
       const isCap = it.type === 'cap';
@@ -22675,6 +22779,7 @@ ${overLabels.join(', ')}
           </div>
           <div class="bn-actions"><button type="button" class="btn" id="btAdjBtn" onclick="saveBottleAdjust()">⚖ 조정 저장</button></div>
         </div>`}`;
+      if (restoreTyped) restoreTyped();
     }
     async function saveBottleSetting() {
       const key = bottleSelKey;
