@@ -25,20 +25,17 @@ test('글꼴: 서비스 워커가 글꼴 파일을 미리 저장 (오프라인 �
   }
 });
 
-test('홈: 캔 생산일 같은 오늘 일정 표시는 특이사항과 같은 줄, 둘 다 없으면 줄 숨김 (v7.23.3)', async ({ page, app }) => {
-  await app.open({ mode: 'home' });
-  await expect(page.locator('#hmNotice')).toBeVisible();
-  const put = (summary, notice) => page.evaluate(([s, n]) => { const t = homeLast.date || getTodayStr(); homeLast.days[t] = Object.assign(homeLast.days[t] || {}, { summary: s, notice: n }); renderHome(homeLast, false); }, [summary, notice]);
-  await put('캔 생산일', '오후 2시 설비 점검');
-  await expect(page.locator('#hmToday .hm-tags span')).toHaveText(['캔 생산일']);
-  const [tg, nb] = await Promise.all(['#hmTags span', '#hmNotice'].map(s => page.locator(s).boundingBox()));
-  expect(Math.abs(tg.y - nb.y)).toBeLessThan(2);                      // 같은 줄, 같은 높이
-  expect(Math.abs(tg.height - nb.height)).toBeLessThan(2);
-  expect(tg.x).toBeLessThan(nb.x);                                    // 특이사항 왼쪽
-  await expect(page.locator('.hm-tl .hm-tags')).toHaveCount(0);       // 날짜 아래에는 없음
-  await put('캔 생산일', '');
-  await expect(page.locator('#hmToday')).toBeVisible();
-  await expect(page.locator('#hmNotice')).toBeHidden();
-  await put('', '');
-  await expect(page.locator('#hmToday')).toBeHidden();
+test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크게, 시계와 안 겹침 (v7.23.4)', async ({ page, app }) => {
+  for (const [w, h] of [[1366, 768], [1024, 768], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await app.open({ mode: 'home' });
+    await expect(page.locator('#hmNotice')).toBeVisible();
+    await page.evaluate(() => { const t = homeLast.date || getTodayStr(); homeLast.days[t] = Object.assign(homeLast.days[t] || {}, { summary: '캔 생산일' }); renderHome(homeLast, false); });
+    await expect(page.locator('.hm-daterow .hm-tags span')).toHaveText(['캔 생산일']);
+    const [dt, tg, ck, nb] = await Promise.all(['#hmDate', '#hmTags span', '.hm-clockrow', '#hmNotice'].map(s => page.locator(s).boundingBox()));
+    if (w > 640) { expect(tg.x).toBeGreaterThan(dt.x + dt.width); expect(tg.y).toBeLessThan(dt.y + dt.height); }   // 날짜 오른쪽
+    expect(tg.x + tg.width <= ck.x || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
+    expect(tg.y + tg.height).toBeLessThan(nb.y);                              // 특이사항 줄에는 없음
+    expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  }
 });
