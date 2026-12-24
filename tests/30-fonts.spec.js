@@ -39,3 +39,23 @@ test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크�
     expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
   }
 });
+
+test('구형 브라우저(LG 스탠바이미 등): 홈 타일 색은 color-mix 없이도 나옴, inset · dvh에는 대체값 (v7.23.4)', async ({ page, app }) => {
+  await app.open({ mode: 'home' });
+  await expect(page.locator('.hm-tile').first()).toBeVisible();
+  // color-mix()가 든 선언을 모두 지워 구형 브라우저처럼 만든 뒤에도 타일 바탕색이 남는지
+  await page.evaluate(() => {
+    for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (const r of rules) { if (!r.style) continue;
+        for (const prop of [...r.style]) if (r.style.getPropertyValue(prop).includes('color-mix')) r.style.removeProperty(prop); } }
+  });
+  const bgs = await page.locator('.hm-tile').evaluateAll(els => els.map(e => getComputedStyle(e).backgroundColor));
+  for (const c of bgs) expect(c).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(new Set(bgs).size).toBeGreaterThan(4);                       // 화면마다 다른 색
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'index.html'), 'utf8');
+  expect(html).not.toMatch(/(^|[\s;{])inset:\s*0;/m);                 // inset은 Chromium 87 미만이 모름
+  for (const m of html.matchAll(/((?:min-|max-)?height):\s*\d+dvh;/g)) {
+    const before = html.slice(Math.max(0, m.index - 40), m.index);
+    expect(before).toMatch(new RegExp(m[1] + ':\\s*\\d+vh;\\s*$'));     // dvh 앞에 vh 대체값
+  }
+});

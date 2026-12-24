@@ -13,10 +13,14 @@ B-Haven Works v7.23.4 (앱만, 서버는 v4.21.2 그대로)
 - 특이사항은 다시 메뉴 폭 전체
 - v7.23.3 내용(홈 글꼴 프리텐다드, 메뉴 이름 · 부제 크게) 그대로 포함
 
+[구형 브라우저 (LG 스탠바이미 등) 대응]
+- 홈 메뉴 타일 색이 안 나오고 흰 글자만 보이던 문제 수정 (최신 색 표현 color-mix 대신 모든 브라우저가 아는 방식)
+- 화면 배경 · 팝업 가림막이 크기를 못 잡을 수 있던 곳(inset)과 화면 높이(dvh)에도 옛 방식 대체값을 넣음
+
 [배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
   index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
   KoPubWorld-Dotum-Medium.woff2, PretendardVariable.woff2
-[테스트] 자동 테스트 224개 모두 통과
+[테스트] 자동 테스트 225개 모두 통과
 ```
 
 ## v7.23.3
