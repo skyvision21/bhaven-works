@@ -2,6 +2,24 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.23.3
+
+```
+B-Haven Works v7.23.3 (앱만, 서버는 v4.21.2 그대로)
+
+[홈 화면 글씨]
+- 홈 글꼴: 나눔스퀘어라운드 → 프리텐다드 (작은 글씨 · 숫자까지 또렷)
+- 메뉴 이름(스케줄 · 추출 …) 1.4배 크게, B-Works 아래 '생산 · 품질 · 재고 통합관리 APP'도 크게
+- 날짜 아래 작게 떠 있던 '캔 생산일' 표시를 특이사항 왼쪽, 같은 줄 · 같은 높이로 옮김 (파란 테두리)
+- 다른 화면은 그대로 KoPubWorld돋움체
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  KoPubWorld-Dotum-Medium.woff2, PretendardVariable.woff2 (새 파일)
+  ※ NanumSquareRoundB · EB.woff2는 이제 안 씀
+[테스트] 자동 테스트 224개 모두 통과
+```
+
 ## v7.23.2 · 서버 v4.21.2
 
 ```
