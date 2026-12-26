@@ -53,3 +53,35 @@ test('창고 · 냉장 · 브리핑 · 품질 · 재고: 섹션마다 색 이름
     await expect.poll(() => line(`#view_${m} ${q}`), { message: `${m} ${q}` }).toBe('3px ' + c);
   }
 });
+
+test('제품이 적은 날은 줄과 글자가 커져 PC 화면을 아래까지 채운다 (v7.27.1)', async ({ page, app }) => {
+  const FEW = { giga1: S('제이드가든 디카페인 10kg', '1L', '40'), giga2: S('제이드가든 블랜딩 10kg', '1L', '40'), giga3: S('빈브 블랙 9kg', '500ml', '99'), large5_1: S('빈브 블랙 15kg', '500ml', '165'), large5_2: S('빈브 디카(약) 15kg', '500ml', '165') };
+  seed(app.gas, FEW);
+  for (const [w, h, big] of [[1366, 768, 28], [1920, 1080, 40]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await app.open({ mode: 'filling' });
+    for (const m of ['filling', 'extract']) {
+      await page.evaluate(x => switchMode(x), m);
+      const cards = page.locator(`#view_${m} .card:not(.empty)`);
+      await expect(cards).toHaveCount(5);
+      await expect.poll(() => cards.first().locator('.card-bean').evaluate(e => parseFloat(getComputedStyle(e).fontSize)), { message: `${m} ${w}` }).toBeGreaterThanOrEqual(big);
+      const r = await page.evaluate(x => {
+        const v = document.getElementById('view_' + x), c = [...v.querySelectorAll('.card:not(.empty)')];
+        return { sides: [...v.querySelectorAll('.board-side')].map(e => innerHeight - e.getBoundingClientRect().bottom), last: innerHeight - c.filter(e => e.closest('.giga-group')).pop().getBoundingClientRect().bottom, scroll: document.documentElement.scrollHeight - innerHeight, sizes: new Set(c.map(e => getComputedStyle(e.querySelector('.card-bean')).fontSize)).size, cut: c.flatMap(e => [...e.children]).filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length };
+      }, m);
+      for (const gap of r.sides) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(30); }
+      expect(r.last).toBeLessThan(h * 0.08);      // 마지막 줄까지 화면 아래에 닿음
+      expect(r.scroll).toBeLessThanOrEqual(0); expect(r.sizes).toBe(1); expect(r.cut).toBe(0);
+    }
+  }
+});
+
+test('작업이 하나도 없는 날은 빈 이름표 대신 안내 한 줄 (v7.27.1)', async ({ page, app }) => {
+  seed(app.gas, {});
+  await app.open({ mode: 'extract' });
+  for (const [m, t] of [['extract', '이 날은 추출 작업이 없습니다'], ['filling', '이 날은 주입할 제품이 없습니다']]) {
+    await page.evaluate(x => switchMode(x), m);
+    await expect.poll(() => page.locator(`#view_${m} .board`).evaluate(e => getComputedStyle(e, '::before').content)).toBe(`"${t}"`);
+    await expect(page.locator(`#view_${m} .group-box`).first()).toBeHidden();
+  }
+});

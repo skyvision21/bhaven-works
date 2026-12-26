@@ -7799,22 +7799,46 @@
     body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {flex:none!important;max-height:none!important;margin:0!important;border-radius:0!important;padding:0 14px!important;border-left:0!important;border-right:0!important;border-bottom:0!important;border-top:1px solid var(--c-line2)!important;box-shadow:none!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card:first-child, body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card.empty+.card.first {border-top:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card.empty:not(.modified) {display:none!important}
+    @media(min-width:1025px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board {align-items:stretch!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-box.g-last {flex:1 1 auto!important}
+    }
+    @media(min-width:681px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-title {font-size:calc(21px*var(--h,1))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gs {font-size:calc(15px*var(--h,1))}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .go {font-size:calc(14.5px*var(--h,1))}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gd {font-size:calc(16px*var(--h,1))}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gd b {font-size:calc(20px*var(--h,1))}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .cards>.card {grid-template-columns:calc(84px*var(--s,1)) minmax(0,1fr) calc(80px*var(--s,1)) calc(104px*var(--s,1))!important;grid-template-rows:auto auto!important;grid-template-areas:"l n v q" "l e v q"!important;align-content:center!important;row-gap:2px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-label {grid-area:l!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-bean {grid-area:n!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-vol {grid-area:v!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-qty {grid-area:q!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-exp {grid-area:e!important;justify-self:start!important;width:auto!important;padding:2px 9px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-tall .card .card-exp.blank {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .cards {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .group-top {border-bottom:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .go {display:inline!important}
+    }
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-none>.board-side {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-none {align-items:stretch!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board.b-none::before {content:attr(data-none);grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:min(420px,50vh);border-radius:16px;background:var(--c-card);box-shadow:var(--c-sh);font-size:clamp(20px,2.3vw,34px);font-weight:700;color:var(--c-ink2)}
     body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .cards::before {content:attr(data-none);display:block;padding:16px;font-size:17px;font-weight:600;color:var(--c-ink3)}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-done {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name {font-size:inherit!important;opacity:1!important}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name::before {content:'✓ ';font-weight:900}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {background:#4f9a06!important}
     @media(min-width:681px){
-    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:84px minmax(0,1fr) 84px 80px 104px!important;gap:0 9px!important;align-items:center!important;height:var(--rh,48px)!important;min-height:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:calc(84px*var(--s,1)) minmax(0,1fr) calc(84px*var(--s,1)) calc(80px*var(--s,1)) calc(104px*var(--s,1))!important;gap:0 calc(9px*var(--s,1))!important;align-items:center!important;height:var(--rh,48px)!important;min-height:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card:has(.multi-bean) {height:auto!important;min-height:var(--rh,48px)!important}
-    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-columns:84px minmax(0,1fr) 96px!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {height:calc(var(--rh,48px)*.7)!important;min-height:0!important;width:100%!important;padding:0 3px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:min(16px,calc(var(--rh,48px)*.38))!important;letter-spacing:-.05em!important;white-space:nowrap!important;flex-direction:row!important;overflow:hidden!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {font-size:min(14px,calc(var(--rh,48px)*.36))!important;letter-spacing:-.06em!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {font-size:min(27px,calc(var(--rh,48px)*.5))!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {font-size:min(28px,calc(var(--rh,48px)*.56))!important;white-space:nowrap!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol {height:calc(var(--rh,48px)*.7)!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 2px!important;font-size:min(16px,calc(var(--rh,48px)*.38))!important;white-space:nowrap!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol.vol-etc {font-size:min(12.5px,calc(var(--rh,48px)*.34))!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-exp {font-size:min(15.5px,calc(var(--rh,48px)*.37))!important;padding:3px 2px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-columns:calc(84px*var(--s,1)) minmax(0,1fr) calc(96px*var(--s,1))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {height:min(calc(var(--u,48px)*.7),calc(46px*var(--s,1)))!important;min-height:0!important;width:100%!important;padding:0 3px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:min(calc(16px*var(--s,1)),calc(var(--u,48px)*.38))!important;letter-spacing:-.05em!important;white-space:nowrap!important;flex-direction:row!important;overflow:hidden!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {font-size:min(calc(14px*var(--s,1)),calc(var(--u,48px)*.36))!important;letter-spacing:-.06em!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {font-size:min(calc(var(--nm,27px)*var(--s,1)),calc(var(--u,48px)*.5))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {font-size:min(calc(28px*var(--s,1)),calc(var(--u,48px)*.56))!important;white-space:nowrap!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol {height:min(calc(var(--u,48px)*.7),calc(46px*var(--s,1)))!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 2px!important;font-size:min(calc(16px*var(--s,1)),calc(var(--u,48px)*.38))!important;white-space:nowrap!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol.vol-etc {font-size:min(calc(12.5px*var(--s,1)),calc(var(--u,48px)*.34))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-exp {font-size:min(calc(15.5px*var(--s,1)),calc(var(--u,48px)*.37))!important;padding:3px 2px!important}
     }
     @media(min-width:1025px){
     body.ui:not(#_):not(#_):not(.mode-home) .board {grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
@@ -12346,7 +12370,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.27.0';
+    const APP_VERSION = 'v7.27.1';
 
     function loadConfig() {
       let saved = {};
@@ -13539,10 +13563,10 @@ var qrcode = function() {
       if (box) {
         const off = items.filter(it => !it.bean && !it.vol && !it.qty).map(it => String(it.name || '').replace(/^(대형|GiGa) /, '').replace('호기', '')).map((x, i, a) => i === a.length - 1 ? x + '호기' : x);
         const on = items.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
-        const offText = off.length && on.length ? `${off.join(' · ')} ${emptyLabel}` : '';
+        const offText = off.length && on.length ? `${off.join(' · ')} ${emptyLabel}` : (on.length ? '' : emptyLabel);
         box.querySelector('.go').textContent = offText;
         const foot = box.querySelector('.goff');
-        foot.textContent = offText; foot.hidden = !offText;
+        foot.textContent = offText; foot.hidden = !offText || !on.length;
         box.querySelector('.gd').innerHTML = !on.length ? '' : (typeof onCardClick === 'function'
           ? `완료 <b>${on.filter(it => isExpandedItemDone(it, doneList)).length}/${on.length}</b>` : `<b>${on.length}</b>건`);
         box.classList.toggle('g-none', off.length === items.length);
@@ -13552,19 +13576,38 @@ var qrcode = function() {
 
     /* v7.25.0 한 화면의 제품 이름은 모두 같은 크기: 가장 긴 이름이 한 줄에 들어가는 크기를 찾아 전부에 적용 (최소 15px, 브리핑 12px) */
     const FIT_NAME_SEL = { extract: '#view_extract .card:not(.empty):not(.cancelled) .card-bean', filling: '#view_filling .card:not(.empty):not(.cancelled) .card-bean', briefing: '#bfMeet .bfm-row .bfm-nm b' };
-    /* v7.27.0 추출 · 주입: 스크롤 없이 한 화면에 들어오도록 줄 높이를 맞춤 (32~58px, 휴대폰은 제외) */
+    /* v7.27.1 추출 · 주입: 제품 수에 맞춰 줄 높이와 글자를 키워 화면을 채움. 많은 날은 줄여서 스크롤 없이 (휴대폰은 제외)
+       --rh 줄 높이(왼쪽 · 오른쪽 따로), --u 글자 기준 높이(두 쪽 공통), --s 칸 폭 배율, --h 이름표 글자 배율, --nm 제품 이름 최대 크기 */
     function fitBoardRows() {
       const view = document.getElementById('view_' + activeMode), board = view && view.querySelector('.board');
-      if (!board || window.innerWidth <= 680) return;
-      board.style.setProperty('--rh', '32px');
-      const room = window.innerHeight - board.getBoundingClientRect().top - window.scrollY - 20;
+      if (!board) return;
+      const boxes = Array.from(board.querySelectorAll('.group-box'));
+      board.classList.toggle('b-none', boxes.length > 0 && boxes.every(b => b.classList.contains('g-none')));
+      board.dataset.none = activeMode === 'extract' ? '이 날은 추출 작업이 없습니다' : '이 날은 주입할 제품이 없습니다';
+      if (window.innerWidth <= 680 || board.classList.contains('b-none')) return;
+      const set = (el, k, v) => el.style.setProperty(k, v);
       const sides = Array.from(board.querySelectorAll('.board-side'));
-      if (sides.length > 1 && sides[0].offsetTop !== sides[1].offsetTop) { board.style.setProperty('--rh', '48px'); return; }   // 태블릿 세로처럼 한 단으로 쌓일 때
-      const need = sides.map(sd => {
-        const n = Array.from(sd.querySelectorAll('.card')).filter(c => c.offsetParent).length;
-        return n ? 32 + (room - sd.getBoundingClientRect().height) / n : 58;
-      });
-      board.style.setProperty('--rh', Math.max(32, Math.min(58, Math.floor(Math.min(...need)))) + 'px');
+      const scale = (u, s) => { set(board, '--u', u + 'px'); set(board, '--s', s.toFixed(3)); set(board, '--h', Math.min(1.4, s).toFixed(3)); };
+      sides.forEach(sd => { const on = boxes.filter(b => sd.contains(b) && !b.classList.contains('g-none')); boxes.forEach(b => { if (sd.contains(b)) b.classList.toggle('g-last', b === on[on.length - 1]); }); });   // 짧은 쪽도 아래 끝을 맞춤
+      const rowsOf = sd => Array.from(sd.querySelectorAll('.card')).filter(c => c.offsetParent).length;
+      sides.forEach(sd => set(sd, '--rh', '32px'));
+      board.classList.remove('b-tall'); scale(32, 1); set(board, '--nm', activeMode === 'extract' ? '30px' : '34px');
+      if (sides.length > 1 && sides[0].offsetTop !== sides[1].offsetTop) { sides.forEach(sd => set(sd, '--rh', '48px')); scale(48, 1); return; }   // 태블릿 세로처럼 한 단으로 쌓일 때
+      const room = window.innerHeight - board.getBoundingClientRect().top - window.scrollY - 20;
+      const colW = sides[0].getBoundingClientRect().width, cap = Math.max(58, room * 0.3);
+      const tall = sd => Array.from(sd.children).filter(b => b.offsetParent).reduce((h, b) => h + b.querySelector('.group-top').offsetHeight + b.querySelector('.cards').offsetHeight, 0) + 14 * (sd.children.length - 1);
+      const fill = () => {   // 지금 이름표 높이에서 양쪽이 각각 화면을 채우는 줄 높이
+        const hs = sides.map(sd => { set(sd, '--rh', '32px'); const n = rowsOf(sd); return n ? Math.max(32, Math.min(cap, Math.floor(32 + (room - tall(sd)) / n))) : 0; });
+        const u = Math.min(...hs.filter(Boolean));
+        hs.forEach((h, i) => set(sides[i], '--rh', (h || u) + 'px'));
+        return u;
+      };
+      for (let i = 0; i < 2; i++) {   // 배율이 커지면 이름표도 커지므로 한 번 더 맞춤
+        const u = fill();
+        scale(u, Math.max(1, Math.min(u / 54, colW / (activeMode === 'extract' ? 470 : u >= 80 ? 610 : 680), 1.75)));
+        board.classList.toggle('b-tall', activeMode === 'filling' && u >= 80);   // 줄이 높으면 소비기한을 이름 아래로 내려 이름을 크게
+      }
+      set(board, '--u', fill() + 'px');
     }
     function fitProductNames() {
       if (activeMode === 'extract' || activeMode === 'filling') fitBoardRows();
@@ -13578,6 +13621,7 @@ var qrcode = function() {
       const min = Math.min(activeMode === 'briefing' ? 12 : 15, size);
       apply();
       while (size > min && els.some(e => e.scrollWidth > e.clientWidth + 1)) { size = Math.max(min, size - 0.5); apply(); }
+      if (size > min + 0.5) { size -= 0.5; apply(); }   // 1px 안쪽 차이로 '…'이 붙는 것 방지
     }
     window.addEventListener('resize', () => { clearTimeout(window.__fitNamesT); window.__fitNamesT = setTimeout(fitProductNames, 80); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitProductNames());
