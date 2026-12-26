@@ -159,7 +159,7 @@ test('입고 칸의 기초 재고(실사): 기록 표에 기초 재고로 남고
   await page.evaluate(() => { switchMode('inventory'); setInvSubTab('bean'); });
   await page.click('#beanInboundPanel [data-bn-kind="기초재고"]');
   await expect(page.locator('#bnKgLbl')).toHaveText('지금 있는 무게 (kg)');
-  await expect(page.locator('#bnSaveBtn')).toHaveText('⚖ 기초 재고 등록');
+  await expect(page.locator('#bnSaveBtn')).toHaveText('기초 재고 등록');
   await page.selectOption('#bn_product', '콜드브루 블렌드');
   await page.fill('#bn_roastDate', '2026-12-03');
   await page.fill('#bn_kg', '12.5');

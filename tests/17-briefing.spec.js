@@ -29,7 +29,9 @@ test('오늘 브리핑 = 회의 화면 한 장: 특이사항·주입·추출·�
   await expect(page.locator('#bfmFill')).toContainText('빈브 블랙');
   await expect(page.locator('#bfmExtract .bfm-big')).toContainText('94');    // 60 + 10 + 4 + 20 kg
   await expect(page.locator('#bfmBottle')).toContainText('부족');
-  await expect(page.locator('#bfmCold')).toContainText('하우스 블렌드');
+  await expect(page.locator('#bfmCold')).toContainText('660');              // v7.25.0 도넛: 용량별 480 + 180
+  await expect(page.locator('#bfmExp')).toContainText('46일~');
+  await expect(page.locator('#bfmWeek .bfm-cbar')).toHaveCount(7);
   await expect(page.locator('#bfmFoot')).toContainText('내일 추출');        // 아래 줄 = 내일 추출 요약
   await expect(page.locator('#bfmFoot')).not.toContainText('챙길 것');
   await expect(page.locator('#bfmFoot .bfm-tchip').first()).toContainText('빈브 블랙');
