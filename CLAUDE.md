@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.30.0** / 서버 Code.gs **v4.22.0** (자동 테스트 247개 통과).
+- **현재 버전**: 앱 **v7.30.4** / 서버 Code.gs **v4.22.0** (자동 테스트 251개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -29,7 +29,7 @@
 6. **배포 전 테스트 전체 통과.** `npm test` 실패 상태로 배포본을 만들지 않습니다. 새 기능에는 `tests/NN-이름.spec.js`를 추가하고 `docs/TESTS.md` 표에 한 줄을 적습니다.
 7. **서버 배포는 사용자 확인 후.** 자동 배포 도구(clasp, wrangler)를 설정하더라도 운영 서버 반영은 사용자가 승인한 뒤에만 합니다.
 8. 예전 방식의 원본 보존 대신 **git 커밋·태그**로 버전을 남깁니다(`v7.10.3` 형식 태그).
-9. **워커 배포본은 `app/` 파일 8개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개, PretendardVariable.woff2)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·아이콘이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
+9. **워커 배포본은 `app/` 파일 9개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개, PretendardVariable.woff2, 스케줄용 NanumGothic-ExtraBold.ttf)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·아이콘이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
 
 ## 4. 버전 올릴 때 바꾸는 곳 (빠뜨리기 쉬움)
 
@@ -64,6 +64,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 
 **앱 (`app/index.html`)**
 - 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(v7.25.0부터 밝은 화면이 기본, `cfg.themeV` = 2일 때만 저장된 다크를 따름. 스케줄은 화이트 고정). v7.26.0 듀오링고 스타일은 밝음·다크가 같은 `body.ui` 규칙 묶음(style 맨 아래)을 쓰고 색만 `--c-*` 변수로 바뀜, 팝업은 항상 밝은 색, 제품 이름 크기는 `fitProductNames()`. v7.28.0 추출·주입(PC)은 대형 | P라인 | GiGa 세 기둥이고 `fitBoardRows()`가 폭에 맞춰 글자를 키우되 한가한 날은 위로 붙여 쌓고, 많은 날은 스크롤 없게 줄 높이를 줄임(전부 쉬는 기둥은 좁게). 이름표 색은 추출·주입 = 장비 색, 나머지는 파랑 = 보는 곳, 주황 = 적거나 누르는 곳, 회색 = 참고, 냉장 카드 = 용량 색.
+- 글꼴·머리줄(v7.30.3): 스케줄은 터치 기기만 나눔고딕 ExtraBold, 마우스 PC(`(hover: hover) and (pointer: fine)`)는 프리텐다드 700 · 12px(Windows에서 나눔 힌팅이 거칠어서). 위 메뉴 줄 `#topbar`는 홈 외 화면에서 sticky, 높이는 JS가 `--tbh`(scroll-padding-top) · 휴대폰 로고 줄 `--tb-top` · 바탕색 `--tb-bg`로 기록(v7.30.4부터 배경은 연한 하늘색 #e3f1fb 고정, 다크 #173444).
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
 - 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES`(색 · 영문 제목) + 타일 전용 그림 `HOME_ICO` + `homeVisibleTiles()`(권한 none 제외). v7.16.5부터 컬러 네모 타일.

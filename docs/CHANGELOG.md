@@ -2,6 +2,78 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.30.4
+
+```
+B-Haven Works v7.30.4 (앱만, 서버는 v4.22.0 그대로)
+
+[위 메뉴 줄 배경색]
+- 고정된 위 메뉴 줄에 연한 하늘색 배경과 아래 얇은 선을 넣음 (사용자 선택)
+- 다크 화면에서는 어두운 청록색
+- 홈 화면은 그대로
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2, NanumGothic-ExtraBold.ttf
+[테스트] 자동 테스트 251개 모두 통과
+```
+
+## v7.30.3
+
+```
+B-Haven Works v7.30.3 (앱만, 서버는 v4.22.0 그대로)
+
+[PC 스케줄 글씨 매끄럽게]
+- Windows PC에서 나눔고딕 작은 글씨가 거칠게 보이던 문제: 마우스로 쓰는 PC의 스케줄은 프리텐다드 굵게(700) · 12px로
+  (사용자가 Windows PC에서 비교 파일을 보고 고름)
+- 스마트폰 · 태블릿 · 스탠바이미 같은 터치 기기는 지금처럼 나눔고딕 그대로
+- PC는 나눔고딕 파일을 받지 않아 처음 열 때 더 빠름
+
+[위 메뉴 줄 고정]
+- 홈을 뺀 모든 화면에서 아래로 내려도 위 메뉴 줄이 계속 보임
+- 휴대폰은 화면을 덜 차지하도록 로고 줄은 올라가고 메뉴 탭과 그 아래 버튼 줄만 남음
+- '오늘로 이동' 등으로 움직일 때 메뉴 줄 밑에 가려지지 않게
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2, NanumGothic-ExtraBold.ttf
+[테스트] 자동 테스트 251개 모두 통과
+```
+
+## v7.30.2
+
+```
+B-Haven Works v7.30.2 (앱만, 서버는 v4.22.0 그대로)
+
+[스케줄 글씨 더 굵게]
+- 나눔고딕 글씨가 가늘어 잘 안 읽히던 문제: 스케줄 화면 글씨를 모두 '아주 굵게'(ExtraBold)로 통일
+- 달력 칸의 제품 이름 색도 더 진하게
+- 글꼴 파일이 3개에서 1개로 줄어 처음 받는 양이 약 6MB → 2MB
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2, NanumGothic-ExtraBold.ttf
+  ※ NanumGothic-Regular.ttf · NanumGothic-Bold.ttf는 이제 안 씀
+[테스트] 자동 테스트 248개 모두 통과
+```
+
+## v7.30.1
+
+```
+B-Haven Works v7.30.1 (앱만, 서버는 v4.22.0 그대로)
+
+[스케줄 화면 글꼴]
+- 스케줄(달력) 화면에만 나눔고딕을 씀: 달력, 위의 달력 도구 줄(이번 달 · 제품 찾기 · 보틀 · 집계 등), 날짜 편집창, 소요량 창
+- 위 메뉴 줄과 다른 화면은 그대로 프리텐다드
+- 글꼴 파일(약 6MB)은 스케줄을 처음 열 때 한 번 받고, 그 뒤로는 오프라인에서도 보임
+
+[배포] 워커에 파일 11개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2,
+  NanumGothic-Regular.ttf, NanumGothic-Bold.ttf, NanumGothic-ExtraBold.ttf (새 파일 3개)
+[테스트] 자동 테스트 248개 모두 통과
+```
+
 ## v7.30.0
 
 ```
