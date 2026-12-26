@@ -2,6 +2,23 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.30.1
+
+```
+B-Haven Works v7.30.1 (앱만, 서버는 v4.22.0 그대로)
+
+[스케줄 화면 글꼴]
+- 스케줄(달력) 화면에만 나눔고딕을 씀: 달력, 위의 달력 도구 줄(이번 달 · 제품 찾기 · 보틀 · 집계 등), 날짜 편집창, 소요량 창
+- 위 메뉴 줄과 다른 화면은 그대로 프리텐다드
+- 글꼴 파일(약 6MB)은 스케줄을 처음 열 때 한 번 받고, 그 뒤로는 오프라인에서도 보임
+
+[배포] 워커에 파일 11개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2,
+  NanumGothic-Regular.ttf, NanumGothic-Bold.ttf, NanumGothic-ExtraBold.ttf (새 파일 3개)
+[테스트] 자동 테스트 248개 모두 통과
+```
+
 ## v7.30.0
 
 ```
