@@ -213,3 +213,89 @@ test('냉장 출고 화면: 박스 추가로 남은 낱개를 작은 박스에 �
   await expect(page.locator('#toast')).toContainText('일괄 출고 완료');
   expect([stock(app.gas).p1000, stock(app.gas).p500, stock(app.gas).ice1]).toEqual([96, 48, 19]);
 });
+
+test('서버: 박스 종류를 직접 추가하면 입고 · 출고 · 취소가 되고, 기록이 없을 때만 삭제된다', async ({ gas }) => {
+  const add = p => gas.post({ action: 'paperAddKind', payload: p });
+  const a = ok(add({ group: 'paper', name: '소형 박스', qty: 50, safety: 10, supplier: '박스공급사' })).result;
+  const b = ok(add({ group: 'ice', name: '아이스박스 5번' })).result;
+  expect([a.key, b.key]).toEqual(['xp1', 'xi2']);
+  expect(add({ name: '소형박스' }).error).toContain('같은 이름');
+  expect(add({ name: ' 종이박스  500ML' }).error).toContain('같은 이름');
+  expect(add({ name: ' ' }).error).toContain('이름을 입력');
+  expect(add({ name: '음수', qty: -1 }).error).toContain('0 이상');
+  const inv = gas.get({ action: 'inventory' }).paper;
+  expect(inv.items).toHaveLength(11);
+  expect(inv.items.find(i => i.key === 'xp1')).toMatchObject({ name: '소형 박스', stock: 50, started: true, safety: 10, supplier: '박스공급사', own: true, used: true });
+  expect(inv.items.map(i => i.key).slice(4, 7)).toEqual(['can330', 'xp1', 'ice1']);      // 종이박스 뒤, 아이스박스 앞
+  open_(gas, 'p1000', 100);
+  const r = out(gas, { boxes: 2, pcs: 3, extraBoxes: [{ box: 'xp1', boxCount: 1 }, { box: 'xp99', boxCount: 1 }] });
+  expect([stock(gas).p1000, stock(gas).xp1]).toEqual([98, 49]);                          // 없는 종류가 섞여도 나머지는 빠짐
+  expect(r.result.paper.error).toBeUndefined();
+  ok(gas.post({ action: 'paperSaveSetting', payload: { key: 'xp1', name: '합포장 박스', safety: 20 } }));
+  expect(gas.get({ action: 'cold' }).paper.items.find(i => i.key === 'xp1')).toMatchObject({ name: '합포장 박스', stock: 49 });
+  ok(gas.post({ action: 'paperSaveSetting', payload: { key: 'p500', name: '바꾼 이름', safety: 5 } }));
+  expect(gas.get({ action: 'inventory' }).paper.items.find(i => i.key === 'p500').name).toBe('종이박스 500ml');
+  ok(gas.post({ action: 'coldDeleteTx', id: r.result.id }));
+  expect([stock(gas).p1000, stock(gas).xp1]).toEqual([100, 50]);
+  const del = key => gas.post({ action: 'paperDeleteKind', payload: { key } });
+  expect(del('xp1').error).toContain('기록이 있어');
+  expect(del('ice1').error).toContain('처음부터');
+  ok(del('xi2'));
+  const last = gas.get({ action: 'inventory' }).paper;
+  expect(last.items.some(i => i.key === 'xi2')).toBe(false);
+  expect(last.items.find(i => i.key === 'p500').safety).toBe(5);
+});
+
+test('재고 > 박스: 종류를 추가하면 카드 · 입고 목록에 나오고, 냉장 출고에서 골라 뺄 수 있다', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('paper'); });
+  await page.selectOption('#pb_key', 'p500');
+  await page.click('#pbAddBtn');
+  await expect(page.locator('#pbEntryPanel')).toBeHidden();
+  await page.evaluate(() => focusInvForm());                               // '+ 박스 입고'를 누르면 입고 칸으로 돌아감
+  await expect(page.locator('#pbEntryPanel')).toBeVisible();
+  await expect(page.locator('#pbSetPanel')).toBeHidden();
+  await page.click('#pbAddBtn');
+  await page.click('#pbNewSaveBtn');
+  await expect(page.locator('#toast')).toContainText('이름을 입력');
+  await page.fill('#pb_new_name', '소형 <b>박스</b>');
+  await page.fill('#pb_new_qty', '50');
+  await page.click('#pbNewSaveBtn');
+  const card = page.locator('#pbList [data-pb-key="xp1"]');
+  await expect(card).toContainText('소형 <b>박스</b>');
+  await expect(card).toContainText('50');
+  await expect(page.locator('#pbSetPanel')).toBeHidden();
+  await expect(page.locator('#pb_key')).toHaveValue('p500');               // 고르던 종류는 그대로
+  await expect(page.locator('#pb_key option')).toHaveCount(11);
+  await page.click('#pbAddBtn');
+  await page.click('[data-pb-group="ice"]');
+  await page.fill('#pb_new_name', '아이스박스 5번');
+  await page.click('#pbNewSaveBtn');
+  await expect(page.locator('#pbList .pb-grp')).toHaveText(['종이박스', '아이스박스']);
+  await card.click();
+  await expect(page.locator('#pbDelBtn')).toHaveCount(0);                  // 기록이 있으면 삭제 단추 없음
+  await page.fill('#pb_set_name', '소형 박스');
+  await page.click('#pbSetSaveBtn');
+  await expect(card).toContainText('소형 박스');
+  await page.locator('#pbList [data-pb-key="xi2"]').click();
+  await page.click('#pbDelBtn');
+  await expect(page.locator('#pbList .inv-card')).toHaveCount(10);
+
+  await page.evaluate(() => switchMode('cold'));
+  await page.waitForFunction(() => coldUnifiedLots.length === 2 && coldPaper().items.some(i => i.key === 'xp1'));
+  await page.evaluate(() => openColdOutModal(coldUnifiedLots.findIndex(l => l.vol === '1L'), '출고'));
+  await page.fill('#co_boxes', '2');
+  await page.locator('#co_paper [data-box-pick]').selectOption({ label: '소형 박스 (50장)' });
+  await page.click('#co_saveBtn');
+  await expect(page.locator('#toast')).toContainText('소형 박스 −2장');
+  expect(stock(app.gas).xp1).toBe(48);
+});
+
+test('재고 > 박스: 예전 서버(v4.21.2 이하)에 연결되면 종류 추가 단추가 없다', async ({ page, app }) => {
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('paper'); });
+  await expect(page.locator('#pbAddBtn')).toBeVisible();
+  await page.evaluate(() => { paperState.canAdd = false; renderPaperView(); });
+  await expect(page.locator('#pbAddBtn')).toBeHidden();
+});

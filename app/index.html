@@ -6991,6 +6991,8 @@
     .paper-line label { white-space: nowrap; max-width: 100%; }
     .paper-line select { min-width: 0; flex: 0 1 auto; }
     .paper-line input[data-box-count] { width: 74px !important; flex: none; text-align: center; }
+    #paperArea.pb-adding #pbEntryPanel { display: none; }   /* 종류를 추가하는 동안 입고 칸 자리에 추가 칸 */
+    .pb-add { min-height: 34px; padding: 5px 13px; border: 1.5px dashed #d97706; border-radius: 9px; background: #fff; color: #92400e; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
     #pbList .pb-grp { grid-column: 1 / -1; font-size: 13px; font-weight: 900; color: #94a3b8; margin: 2px 0 -2px; }
     @media (max-width: 680px) { #view_inventory .inv-subtabs { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } #view_inventory .inv-subtab { font-size: 14px !important; padding: 10px 2px !important; white-space: nowrap; } }
     /* v7.20.0 그라인더 버 교체주기 */
@@ -8883,7 +8885,7 @@
             <div class="inv-panel">
               <div class="qc-panel-head">
                 <div class="qc-panel-title">박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
-                <div class="qc-head-right"><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
+                <div class="qc-head-right"><button type="button" class="pb-add" id="pbAddBtn" style="display:none;" onclick="openPaperAdd()">+ 박스 종류 추가</button><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div id="pbList"></div>
             </div>
@@ -17381,6 +17383,7 @@ var qrcode = function() {
     /* --- v7.19.0 냉장 출고 → 종이박스 차감 안내 (서버 v4.18.0 이상일 때만 표시) --- */
     let coldOutBox = { key: '', count: null, extras: [] };   // count: null = 출고 박스 수를 그대로 따라감, extras = 추가한 박스 [{ key, count }]
     const PAPER_EXTRA_MAX = 3;
+    function paperIsIce(it) { return /^(ice|xi)/.test(it.key); }   // xi: 직접 추가한 아이스박스
     function coldPaper() { const p = coldData && coldData.paper; return p && Array.isArray(p.items) ? p : null; }
     /* 캔 크기 기억: 서버는 재고에서 빠진 출고만 기억하므로, 종이박스 재고를 넣기 전에는 이 기기에 적어 둠 */
     const CAN_PICK_KEY = 'bhaven_can_box_v1';
@@ -17417,7 +17420,7 @@ var qrcode = function() {
     function paperRowHtml(sel, rowIdx, x) {
       const p = coldPaper();
       const opt = it => `<option value="${it.key}"${it.key === sel.key ? ' selected' : ''}>${escapeHtml(it.name)}${it.started ? ` (${it.stock.toLocaleString()}장)` : ' (재고 미입력)'}</option>`;
-      const ice = it => it.key.startsWith('ice');
+      const ice = paperIsIce;
       const main = x < 0;
       return `<div class="paper-row" data-box-row="${x}"><label>${main ? '포장 박스' : '추가 박스'} <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}', ${x})">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup>${main ? `<option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option>` : ''}</select></label>
         <label data-box-count-wrap><input type="number" data-box-count min="0" step="1" inputmode="numeric" aria-label="${main ? '포장 박스' : '추가 박스'} 장수" oninput="setPaperCount(this, '${rowIdx}', ${x})"> 장</label>${main ? '' : `<button type="button" class="paper-del" data-box-del aria-label="추가 박스 빼기" onclick="removePaperBox('${rowIdx}', ${x})">✕</button>`}<span data-box-info></span></div>`;
@@ -18588,7 +18591,7 @@ ${overLabels.join(', ')}
       invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
       beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
       bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
-      paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'],
+      paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'], paperAddKind: ['inventory', 'edit'], paperDeleteKind: ['inventory', 'edit'],
       grinderSave: ['inventory', 'edit'],
       bottleDefect: ['warehouse', 'check']
     };
@@ -23551,7 +23554,7 @@ ${overLabels.join(', ')}
         ? `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>종류</th><th>상태</th><th class="num">현재고</th><th class="num">안전재고</th><th class="num">이번 달 사용</th><th class="opt">공급처</th></tr></thead><tbody>${items.map(it =>
             `<tr class="inv-row ${it.st.cls}${paperSelKey === it.key ? ' sel' : ''}" data-pb-key="${it.key}" onclick="openPaperSetting('${it.key}')"><td><b>${escapeHtml(it.name)}</b></td><td><span class="inv-status-badge ${it.st.cls}">${it.st.label}</span></td><td class="num"><b>${btNum(it.stock)}</b></td><td class="num">${btNum(it.safety)}</td><td class="num">${btNum(it.usedMonth)}</td><td class="opt">${escapeHtml(it.supplier || '-')}</td></tr>`).join('')}</tbody></table></div>`
         : `<div class="inv-cards">${items.map((it, i) => {
-            const grp = it.key === 'ice1' ? '<div class="pb-grp">아이스박스</div>' : (i === 0 ? '<div class="pb-grp">종이박스</div>' : '');
+            const grp = i === 0 || paperIsIce(it) !== paperIsIce(items[i - 1]) ? `<div class="pb-grp">${paperIsIce(it) ? '아이스박스' : '종이박스'}</div>` : '';
             const max = Math.max(it.stock, it.safety * 1.6, 1);
             const w = Math.max(0, Math.min(100, it.stock / max * 100));
             const short = it.started && it.safety > it.stock ? it.safety - it.stock : 0;
@@ -23562,11 +23565,18 @@ ${overLabels.join(', ')}
               <div class="inv-card-ref">안전 <b>${btNum(it.safety)}</b> · 이번 달 사용 <b>${btNum(it.usedMonth)}</b>${it.badMonth ? ` · 불량 <b>${btNum(it.badMonth)}</b>` : ''}</div>
               <div class="inv-card-extra">${escapeHtml(it.supplier || '')}</div></button>`;
           }).join('')}</div>`;
+      document.getElementById('pbAddBtn').style.display = paperState.canAdd && permAllows('inventory', 'edit') ? '' : 'none';   // canAdd: 서버 v4.22.0 이상
       const sel = document.getElementById('pb_key'), hf = document.getElementById('pbHistFilter');
-      if (!sel.options.length) {
-        const opts = items.map(it => `<option value="${it.key}">${escapeHtml(it.name)}</option>`).join('');
+      const opts = items.map(it => `<option value="${it.key}">${escapeHtml(it.name)}</option>`).join('');
+      const first = !sel.options.length;
+      if (first || sel.dataset.opts !== opts) {   // 종류가 늘거나 이름이 바뀌면 고른 값은 두고 목록만 새로
+        const was = [sel.value, hf.value], keep = v => (items.some(it => it.key === v) ? v : '');
+        sel.dataset.opts = opts;
         sel.innerHTML = '<option value="">종류 선택</option>' + opts;
         hf.innerHTML = '<option value="">전체 종류</option>' + opts;
+        sel.value = keep(was[0]); hf.value = keep(was[1]);
+      }
+      if (first) {
         document.getElementById('pbReasonSw').innerHTML = (paperState.reasons || []).map(r => `<button type="button" data-pb-reason="${escapeHtml(r)}" onclick="setPaperReason(this.dataset.pbReason)">${escapeHtml(r)}</button>`).join('');
         document.getElementById('pb_date').value = getTodayStr();
         setPaperKind(paperKind);
@@ -23613,15 +23623,17 @@ ${overLabels.join(', ')}
       const it = paperItems().find(x => x.key === key) || paperItems()[0];
       if (!it) return;
       paperSelKey = it.key;
+      document.getElementById('paperArea').classList.remove('pb-adding');
       document.getElementById('pb_key').value = it.key;
       const panel = document.getElementById('pbSetPanel');
       panel.style.display = '';
       panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">${escapeHtml(it.name)}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closePaperSetting()">닫기</button></div></div>
         <div class="inv-form-grid bn-form">
+          ${it.own ? `<div class="qc-field bn-wide"><label for="pb_set_name">박스 이름</label><input type="text" id="pb_set_name" class="qc-input" maxlength="30" value="${escapeHtml(it.name)}"></div>` : ''}
           <div class="qc-field"><label for="pb_set_safety">안전재고 (장)</label><input type="number" id="pb_set_safety" class="qc-input" min="0" step="1" value="${it.safety}"></div>
           <div class="qc-field"><label for="pb_set_supplier">공급처</label><input type="text" id="pb_set_supplier" class="qc-input" value="${escapeHtml(it.supplier)}"></div>
         </div>
-        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSetSaveBtn" onclick="savePaperSetting()">설정 저장</button></div>
+        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSetSaveBtn" onclick="savePaperSetting()">설정 저장</button>${it.own && !it.used ? '<button type="button" class="btn" id="pbDelBtn" onclick="deletePaperKind()">종류 삭제</button>' : ''}</div>
         <div class="bt-set-sec"><h4>실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}장</span></h4>
           <div class="inv-form-grid bn-form">
             <div class="qc-field"><label for="pb_adj_actual">실제 장수</label><input type="number" id="pb_adj_actual" class="qc-input" min="0" step="1" value="${Math.max(0, it.stock)}"></div>
@@ -23632,14 +23644,67 @@ ${overLabels.join(', ')}
       renderPaperView();
       panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+    /* 박스 종류 직접 추가 (v7.29.0 · 서버 v4.22.0) */
+    let paperAddGroup = 'paper';
+    function openPaperAdd() {
+      paperSelKey = '';
+      document.getElementById('paperArea').classList.add('pb-adding');
+      const panel = document.getElementById('pbSetPanel');
+      panel.style.display = '';
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">박스 종류 추가</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closePaperSetting()">닫기</button></div></div>
+        <div class="inv-form-grid bn-form">
+          <div class="qc-field bn-wide"><label>분류</label><div class="bn-kind-sw" role="group" aria-label="분류"><button type="button" data-pb-group="paper" onclick="setPaperGroup('paper')">종이박스</button><button type="button" data-pb-group="ice" onclick="setPaperGroup('ice')">아이스박스</button></div></div>
+          <div class="qc-field bn-wide"><label for="pb_new_name">박스 이름</label><input type="text" id="pb_new_name" class="qc-input" maxlength="30" placeholder="예: 소형 합포장 박스"></div>
+          <div class="qc-field"><label for="pb_new_qty">지금 있는 장수</label><input type="number" id="pb_new_qty" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="나중에 넣어도 됨"></div>
+          <div class="qc-field"><label for="pb_new_safety">안전재고 (장)</label><input type="number" id="pb_new_safety" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+          <div class="qc-field bn-wide"><label for="pb_new_supplier">공급처</label><input type="text" id="pb_new_supplier" class="qc-input"></div>
+        </div>
+        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbNewSaveBtn" onclick="savePaperKind()">종류 추가</button></div>
+        <div class="bn-note">• 추가한 박스는 냉장 <b>납품 출고</b>의 포장 박스에서도 고를 수 있습니다.<br>• 장수를 넣은 뒤부터 출고 때 재고에서 빠집니다.</div>`;
+      setPaperGroup('paper');
+      renderPaperView();
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function setPaperGroup(g) {
+      paperAddGroup = g;
+      document.querySelectorAll('[data-pb-group]').forEach(b => b.classList.toggle('on', b.dataset.pbGroup === g));
+    }
+    async function savePaperKind() {
+      const v = id => document.getElementById(id).value.trim();
+      const name = v('pb_new_name'), qty = v('pb_new_qty');
+      if (!name) { showToast('박스 이름을 입력해 주세요.'); return; }
+      if (Number(qty) < 0 || Number(v('pb_new_safety')) < 0) { showToast('장수를 0 이상으로 입력해 주세요.'); return; }
+      const btn = document.getElementById('pbNewSaveBtn');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'paperAddKind', payload: { group: paperAddGroup, name, qty, safety: v('pb_new_safety'), supplier: v('pb_new_supplier') } });
+        applyInvState(res.state);
+        closePaperSetting();
+        showToast(`${name} 추가${Number(qty) > 0 ? ` · ${btNum(qty)}장` : ''}`);
+      } catch (err) { alert('박스 종류 추가 실패: ' + err.message); }
+      finally { btn.disabled = false; }
+    }
+    async function deletePaperKind() {
+      const it = paperItems().find(x => x.key === paperSelKey);
+      if (!it || !confirm(`'${it.name}' 종류를 삭제할까요?`)) return;
+      try {
+        const res = await apiPost({ action: 'paperDeleteKind', payload: { key: it.key } });
+        applyInvState(res.state);
+        closePaperSetting();
+        showToast(`${it.name} 삭제`);
+      } catch (err) { alert('박스 종류 삭제 실패: ' + err.message); }
+    }
     function closePaperSetting() {
       paperSelKey = '';
+      document.getElementById('paperArea').classList.remove('pb-adding');
       document.getElementById('pbSetPanel').style.display = 'none';
       renderPaperView();
     }
     async function savePaperSetting() {
+      const nm = document.getElementById('pb_set_name');
+      if (nm && !nm.value.trim()) { showToast('박스 이름을 입력해 주세요.'); return; }
       try {
-        const res = await apiPost({ action: 'paperSaveSetting', payload: { key: paperSelKey, safety: document.getElementById('pb_set_safety').value, supplier: document.getElementById('pb_set_supplier').value.trim() } });
+        const res = await apiPost({ action: 'paperSaveSetting', payload: { key: paperSelKey, safety: document.getElementById('pb_set_safety').value, supplier: document.getElementById('pb_set_supplier').value.trim(), ...(nm ? { name: nm.value.trim() } : {}) } });
         applyInvState(res.state);
         closePaperSetting();
         showToast('박스 설정을 저장했습니다.');
@@ -23813,6 +23878,7 @@ ${overLabels.join(', ')}
 
     function focusInvForm() {
       if (invSubTab === 'paper') {
+        if (document.getElementById('paperArea').classList.contains('pb-adding')) closePaperSetting();
         setPaperKind('입고');
         document.getElementById('pbEntryPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
         document.getElementById('pb_key').focus();
