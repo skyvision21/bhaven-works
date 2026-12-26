@@ -24,7 +24,7 @@ test('글꼴: 서비스 워커가 글꼴 파일을 미리 저장 (오프라인 �
   }
 });
 
-test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크게, 시계와 안 겹침 (v7.23.4)', async ({ page, app }) => {
+test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 바로 아래 크게, 시계와 안 겹침 (v7.23.4, v7.30.0부터 날짜 아래)', async ({ page, app }) => {
   for (const [w, h] of [[1366, 768], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
     await app.open({ mode: 'home' });
@@ -33,7 +33,7 @@ test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크�
       await page.evaluate(() => { const t = homeLast.date || getTodayStr(); homeLast.days[t] = Object.assign(homeLast.days[t] || {}, { summary: '캔 생산일' }); renderHome(homeLast, false); });
       await expect(page.locator('.hm-daterow .hm-tags span')).toHaveText(['캔 생산일']);
       const [dt, tg, ck, nb] = await Promise.all(['#hmDate', '#hmTags span', '.hm-clockrow', '#hmNotice'].map(s => page.locator(s).boundingBox()));
-      if (w > 640) { expect(tg.x).toBeGreaterThan(dt.x + dt.width); expect(tg.y).toBeLessThan(dt.y + dt.height); }   // 날짜 오른쪽
+      expect(tg.y).toBeGreaterThanOrEqual(dt.y + dt.height - 1); expect(Math.abs(tg.x - dt.x)).toBeLessThanOrEqual(4);   // 날짜 바로 아래, 왼쪽 맞춤
       expect(tg.x + tg.width <= ck.x || tg.x >= ck.x + ck.width || tg.y + tg.height <= ck.y || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
       expect(tg.y + tg.height).toBeLessThan(nb.y);                              // 특이사항 줄에는 없음
       expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
