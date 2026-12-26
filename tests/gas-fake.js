@@ -178,10 +178,11 @@ function createGas(codePath) {
   const props = new Map();
   const logs = [];
   let lockHeld = false;
+  const lockLog = [];               // 잠금 순서 기록: wait(ms) · flush · release
 
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush: () => { lockLog.push('flush'); } },
     Utilities: {
       formatDate,
       getUuid: () => crypto.randomUUID(),
@@ -203,9 +204,9 @@ function createGas(codePath) {
     },
     LockService: {
       getScriptLock: () => ({
-        waitLock() { if (lockHeld) throw new Error('Lock timeout: another process was holding the lock'); lockHeld = true; },
+        waitLock(ms) { if (lockHeld) throw new Error('Lock timeout: another process was holding the lock'); lockHeld = true; lockLog.push('wait ' + ms); },
         tryLock() { if (lockHeld) return false; lockHeld = true; return true; },
-        releaseLock() { lockHeld = false; },
+        releaseLock() { lockHeld = false; lockLog.push('release'); },
         hasLock: () => lockHeld
       })
     },
@@ -238,6 +239,8 @@ function createGas(codePath) {
     rawPost(text) { return ctx.doPost({ postData: { contents: text } }).getContent(); },
     setToken(t) { if (t) props.set('API_TOKEN', t); else props.delete('API_TOKEN'); },
     holdLock(v) { lockHeld = v; },
+    isLocked: () => lockHeld,
+    lockLog,
     clearCache() { cache.clear(); },
     sheet: name => ss.raw(name)
   };
