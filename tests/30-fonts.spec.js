@@ -34,7 +34,7 @@ test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크�
     await expect(page.locator('.hm-daterow .hm-tags span')).toHaveText(['캔 생산일']);
     const [dt, tg, ck, nb] = await Promise.all(['#hmDate', '#hmTags span', '.hm-clockrow', '#hmNotice'].map(s => page.locator(s).boundingBox()));
     if (w > 640) { expect(tg.x).toBeGreaterThan(dt.x + dt.width); expect(tg.y).toBeLessThan(dt.y + dt.height); }   // 날짜 오른쪽
-    expect(tg.x + tg.width <= ck.x || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
+    expect(tg.x + tg.width <= ck.x || tg.x >= ck.x + ck.width || tg.y + tg.height <= ck.y || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
     expect(tg.y + tg.height).toBeLessThan(nb.y);                              // 특이사항 줄에는 없음
     expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
   }
@@ -49,7 +49,7 @@ test('구형 브라우저(LG 스탠바이미 등): 홈 타일 색은 color-mix �
       for (const r of rules) { if (!r.style) continue;
         for (const prop of [...r.style]) if (r.style.getPropertyValue(prop).includes('color-mix')) r.style.removeProperty(prop); } }
   });
-  const bgs = await page.locator('.hm-tile').evaluateAll(els => els.map(e => getComputedStyle(e).backgroundColor));
+  const bgs = await page.locator('.hm-tile .hm-ico').evaluateAll(els => els.map(e => getComputedStyle(e).backgroundColor));   // v7.24.0: 색은 카드 안 아이콘 네모
   for (const c of bgs) expect(c).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   expect(new Set(bgs).size).toBeGreaterThan(4);                       // 화면마다 다른 색
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'index.html'), 'utf8');
