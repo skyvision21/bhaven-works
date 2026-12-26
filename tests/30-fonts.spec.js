@@ -29,13 +29,15 @@ test('홈: 캔 생산일 같은 오늘 일정 표시는 날짜 오른쪽에 크�
     await page.setViewportSize({ width: w, height: h });
     await app.open({ mode: 'home' });
     await expect(page.locator('#hmNotice')).toBeVisible();
-    await page.evaluate(() => { const t = homeLast.date || getTodayStr(); homeLast.days[t] = Object.assign(homeLast.days[t] || {}, { summary: '캔 생산일' }); renderHome(homeLast, false); });
-    await expect(page.locator('.hm-daterow .hm-tags span')).toHaveText(['캔 생산일']);
-    const [dt, tg, ck, nb] = await Promise.all(['#hmDate', '#hmTags span', '.hm-clockrow', '#hmNotice'].map(s => page.locator(s).boundingBox()));
-    if (w > 640) { expect(tg.x).toBeGreaterThan(dt.x + dt.width); expect(tg.y).toBeLessThan(dt.y + dt.height); }   // 날짜 오른쪽
-    expect(tg.x + tg.width <= ck.x || tg.x >= ck.x + ck.width || tg.y + tg.height <= ck.y || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
-    expect(tg.y + tg.height).toBeLessThan(nb.y);                              // 특이사항 줄에는 없음
-    expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+    await expect(async () => {   // 자동 갱신이 홈을 다시 그리는 순간과 겹치면 처음부터 다시 잼
+      await page.evaluate(() => { const t = homeLast.date || getTodayStr(); homeLast.days[t] = Object.assign(homeLast.days[t] || {}, { summary: '캔 생산일' }); renderHome(homeLast, false); });
+      await expect(page.locator('.hm-daterow .hm-tags span')).toHaveText(['캔 생산일']);
+      const [dt, tg, ck, nb] = await Promise.all(['#hmDate', '#hmTags span', '.hm-clockrow', '#hmNotice'].map(s => page.locator(s).boundingBox()));
+      if (w > 640) { expect(tg.x).toBeGreaterThan(dt.x + dt.width); expect(tg.y).toBeLessThan(dt.y + dt.height); }   // 날짜 오른쪽
+      expect(tg.x + tg.width <= ck.x || tg.x >= ck.x + ck.width || tg.y + tg.height <= ck.y || tg.y >= ck.y + ck.height).toBe(true);   // 시계와 안 겹침
+      expect(tg.y + tg.height).toBeLessThan(nb.y);                              // 특이사항 줄에는 없음
+      expect(await page.locator('#hmTags span').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+    }).toPass({ timeout: 10000 });
   }
 });
 

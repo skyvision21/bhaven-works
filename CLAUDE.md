@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.25.0** / 서버 Code.gs **v4.21.2** (자동 테스트 233개 통과).
+- **현재 버전**: 앱 **v7.28.1** / 서버 Code.gs **v4.21.2** (자동 테스트 242개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -63,7 +63,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 품질 시트 `품질_농도기록`: L열 용량, M열 배수.
 
 **앱 (`app/index.html`)**
-- 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(v7.25.0부터 밝은 화면이 기본, `cfg.themeV` = 2일 때만 저장된 다크를 따름. 스케줄은 화이트 고정). 밝은 화면 새 디자인은 `body.theme-light:not(.mode-home)` 규칙 묶음(style 맨 아래), 제품 이름 크기는 `fitProductNames()`.
+- 설정 `cfg`(localStorage `bhaven_pwa_cfg_v1`), `apiGet`/`apiPost`, `switchMode`, `refreshActiveView`, `applyTheme`(v7.25.0부터 밝은 화면이 기본, `cfg.themeV` = 2일 때만 저장된 다크를 따름. 스케줄은 화이트 고정). v7.26.0 듀오링고 스타일은 밝음·다크가 같은 `body.ui` 규칙 묶음(style 맨 아래)을 쓰고 색만 `--c-*` 변수로 바뀜, 팝업은 항상 밝은 색, 제품 이름 크기는 `fitProductNames()`. v7.28.0 추출·주입(PC)은 대형 | P라인 | GiGa 세 기둥이고 `fitBoardRows()`가 폭에 맞춰 글자를 키우되 한가한 날은 위로 붙여 쌓고, 많은 날은 스크롤 없게 줄 높이를 줄임(전부 쉬는 기둥은 좁게). 이름표 색은 추출·주입 = 장비 색, 나머지는 파랑 = 보는 곳, 주황 = 적거나 누르는 곳, 회색 = 참고, 냉장 카드 = 용량 색.
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
 - 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES`(색 · 영문 제목) + 타일 전용 그림 `HOME_ICO` + `homeVisibleTiles()`(권한 none 제외). v7.16.5부터 컬러 네모 타일.

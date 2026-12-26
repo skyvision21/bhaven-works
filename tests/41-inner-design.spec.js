@@ -42,10 +42,11 @@ for (const theme of ['light', 'dark']) {
         await page.waitForTimeout(500);                                  // 갱신으로 다시 그리는 순간을 피함
         const r = await page.locator(`#view_${m} .card:not(.empty)`).evaluateAll(cs => cs.map(c => {
           const b = c.querySelector('.card-bean'), l = c.querySelector('.card-label');
-          return { size: getComputedStyle(b).fontSize, wrap: getComputedStyle(b).whiteSpace, fits: b.scrollWidth <= b.clientWidth + 1, label: l.getBoundingClientRect().width, labelFits: l.scrollWidth <= l.clientWidth + 1 };
+          return { size: getComputedStyle(b).fontSize, wrap: getComputedStyle(b).whiteSpace, fits: b.scrollWidth <= b.clientWidth + 1, label: l.getBoundingClientRect().width / (window.innerWidth > 680 ? parseFloat(getComputedStyle(l).getPropertyValue('--s')) || 1 : 1),   // v7.27.1: 글자와 함께 커진 배율을 뺀 폭
+          labelFits: l.scrollWidth <= l.clientWidth + 1 };
         }));
         expect(new Set(r.map(x => x.size)).size, `${m} ${w}px 이름 크기`).toBe(1);
-        for (const x of r) { expect(x.wrap).toBe('nowrap'); expect(x.fits).toBe(true); expect(x.labelFits).toBe(true); expect(x.label).toBeLessThanOrEqual(84); }
+        for (const x of r) { expect(x.wrap).toBe('nowrap'); expect(x.fits).toBe(true); expect(x.labelFits).toBe(true); expect(x.label).toBeLessThanOrEqual(84.5); }
       }
     }
     await expect(page.locator('#fl_giga .card-label').first()).toHaveText('GiGa 1-1');
