@@ -33,7 +33,7 @@ test('⚙️ 메뉴에서 화면 설정을 열고 닫을 수 있다', async ({ p
 
 test('🔄 아이콘은 지금 화면을 새로 불러온다', async ({ page, app }) => {
   await app.open({ mode: 'cold' });
-  await expect(page.locator('#coldKpiTotal')).toContainText('보틀');
+  await expect(page.locator('#coldKpiTotal')).toContainText('캔');
   const n = app.net.calls.filter(c => c.action === 'cold').length;
   await page.click('#refreshBtn');
   await expect.poll(() => app.net.calls.filter(c => c.action === 'cold').length).toBeGreaterThan(n);

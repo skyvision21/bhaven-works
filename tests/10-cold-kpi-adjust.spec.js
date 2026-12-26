@@ -14,22 +14,22 @@ async function openAdjust(page, product, vol) {
   await expect(page.locator('#coldOutModalBackdrop')).toHaveClass(/open/);
 }
 
-test('총 완제품 재고가 보틀과 캔으로 나뉘어 보인다', async ({ page, app }) => {
+test('총 완제품 재고가 용량별과 캔으로 나뉘어 보이고, 보틀 전체 칸은 없다', async ({ page, app }) => {
   app.gas.post({ action: 'coldInboundBatch', payload: { product: '콜드브루 블렌드', mfgDate: todayStr(-1), expDate: todayStr(59), lines: [{ vol: '캔', perBox: 24, boxes: 2, pcs: 5, location: '가용' }] } });
   await app.open({ mode: 'cold' });
   // 시드: 1L 12×10=120, 500ml 24×10=240 → 보틀 360 / 캔 53
-  await expect(page.locator('#coldKpiTotal .is-bottle .t-qty')).toContainText('360개');
+  await expect(page.locator('#coldKpiTotal .is-bottle')).toHaveCount(0);
   await expect(page.locator('#coldKpiTotal .is-can .t-qty')).toContainText('53개');
   await expect(page.locator('#coldKpiTotal .is-can .t-box')).toContainText('2박스 + 5개');
   await expect(page.locator('#coldKpiTotalSub')).toContainText('총 413개');
   await expect(page.locator('#coldKpiVolBars [data-vol-filter="500ml"] .v-qty')).toContainText('240');
   await expect(page.locator('#coldKpiVolBars [data-vol-filter="1L"] .v-qty')).toContainText('120');
-  await expect(page.locator('#coldKpiVolBars [data-vol-filter="캔"] .v-qty')).toContainText('53');
+  await expect(page.locator('#coldKpiVolBars [data-vol-filter="캔"]')).toHaveCount(0);   // 캔은 타일 하나로만
+  await expect(page.locator('#view_cold .v-track')).toHaveCount(0);                      // 그래프 없음
 });
 
 test('캔이 없으면 캔 0 으로 표시된다', async ({ page, app }) => {
   await app.open({ mode: 'cold' });
-  await expect(page.locator('#coldKpiTotal .is-bottle .t-qty')).toContainText('360개');
   await expect(page.locator('#coldKpiTotal .is-can .t-qty')).toContainText('0개');
   await expect(page.locator('#coldKpiVolBars [data-vol-filter="캔"]')).toHaveCount(0);
 });
@@ -82,7 +82,7 @@ test('서버는 조정이 아닌 0개 기록은 계속 거부한다', async ({ a
   expect(r.ok).toBe(false);
 });
 
-test('용량 막대를 누르면 그 용량 LOT만 보이고, 다시 누르면 해제된다', async ({ page, app }) => {
+test('용량 타일을 누르면 그 용량 LOT만 보이고, 다시 누르면 해제된다', async ({ page, app }) => {
   await app.open({ mode: 'cold' });
   const bar = page.locator('#coldKpiVolBars [data-vol-filter="1L"]');
   await bar.click();
@@ -97,4 +97,14 @@ test('오늘 입·출고는 입고/출고를 나눠 보여 주고, 출고가 없
   await app.open({ mode: 'cold' });
   await expect(page.locator('#coldKpiToday .cold-io-row.out b')).toHaveText('0');
   await expect(page.locator('#coldKpiToday .cold-io-row.in b')).toContainText('+');
+});
+
+test('캔 타일을 누르면 캔만 보이고, 다시 누르면 해제된다', async ({ page, app }) => {
+  app.gas.post({ action: 'coldInboundBatch', payload: { product: '콜드브루 블렌드', mfgDate: todayStr(-1), expDate: todayStr(59), lines: [{ vol: '캔', perBox: 24, boxes: 2, pcs: 0, location: '가용' }] } });
+  await app.open({ mode: 'cold' });
+  await page.locator('#coldKpiTotal .is-can').click();
+  await expect(page.locator('#coldKpiTotal .is-can')).toHaveClass(/is-active/);
+  await expect(page.locator('#coldStockGrid .fefo-group')).toHaveCount(1);
+  await page.locator('#coldKpiTotal .is-can').click();
+  await expect(page.locator('#coldStockGrid .fefo-group')).toHaveCount(3);
 });
