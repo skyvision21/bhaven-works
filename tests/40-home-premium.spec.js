@@ -9,7 +9,7 @@ test('새 홈: 사진 카드 안에 날짜 · 시계 · 특이사항, \'TODAY ·
   await expect(page.locator('#view_home')).not.toContainText('TODAY');
   await expect(page.locator('.hm-head .hm-logo img')).toBeVisible();     // 비웍스 로고는 맨 위 머리줄
   await expect(page.locator('#hmUpd')).toContainText('30초마다 자동');
-  await expect(page.locator('#hmVer')).toContainText('v7.24.0');
+  await expect(page.locator('#hmVer')).toContainText(/v7\.\d+\.\d+/);
   // 카드: 색 아이콘 · 한글 이름 · 영어 · 화살표, 바탕은 흰색
   const t = page.locator('.hm-tile').first();
   await expect(t.locator('.hm-go svg')).toHaveCount(1);

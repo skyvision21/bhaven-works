@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#f5f3f0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="B-Haven Works">
@@ -22,11 +22,9 @@
       --accent: #38bdf8;
     }
     /* v7.17.0 글꼴: 앱에 내장(오프라인에서도 보임). 라이선스는 저장소 docs/fonts/ 참고.
-       - KoPubWorld돋움체 Medium: (c) 문화체육관광부·한국출판인회의, KoPub 서체 라이선스 (무료 사용, 판매 금지)
        - 프리텐다드 Variable (v7.23.3, 홈): (c) Kil Hyung-jin(orioncactus), SIL Open Font License 1.1 */
-    @font-face { font-family: 'KoPubWorld Dotum'; src: url('KoPubWorld-Dotum-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
     @font-face { font-family: 'Pretendard Variable'; src: url('PretendardVariable.woff2') format('woff2-variations'), url('PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-style: normal; font-display: swap; }
-    :root { --font-body: 'KoPubWorld Dotum', 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; --font-home: 'Pretendard Variable', var(--font-body); }
+    :root { --font-body: 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; --font-home: var(--font-body); }
     button, input, select, textarea { font-family: inherit; }
     html, body {
       height: 100%;
@@ -1439,10 +1437,6 @@
     .bfm.is-full { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; border-radius: 0; padding: 2.2vh 2vw 2vh; gap: 1.5vh; height: auto !important; }
     .bfm-head { display: none; align-items: center; gap: 1.6vw; min-height: 0; }
     .bfm.is-full .bfm-head { display: flex; }
-    .bfm-list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: .4em; }
-    .bfm.grow { height: auto !important; }
-    .bfm.grow .bfm-grid { flex: none; }
-    .bfm.grow .bfm-list { flex: none; overflow: visible; }
     .bfm.is-full.grow { overflow-y: auto; }
     .bfm-tmr2 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1.2vw; flex-wrap: wrap; }
     .bfm-tk { display: flex; align-items: baseline; gap: .7em; white-space: nowrap; }
@@ -1466,56 +1460,120 @@
     .bfm-notice[hidden] { display: none; }
     .bfm-ntag { font-size: .9em; font-weight: 900; background: #dc2626; color: #fff; padding: .2em .7em; border-radius: .4em; white-space: nowrap; }
     .bfm-ntxt { font-size: 1.45em; font-weight: 900; color: #fecaca; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bfm-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1vw; }
-    .bfm-col { --a: #f97316; min-height: 0; display: flex; flex-direction: column; padding: 1.6vh 1.1vw 1.2vh; border-radius: 1.1em; background: linear-gradient(180deg, rgba(30, 41, 59, .78), rgba(15, 23, 42, .78)); border: 1px solid rgba(148, 163, 184, .16); border-top: .45vh solid var(--a); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
-    .bfm-col.c2 { --a: #3b82f6; } .bfm-col.c3 { --a: #14b8a6; } .bfm-col.c4 { --a: #a855f7; }
-    .bfm-ch { display: flex; align-items: center; gap: .55em; }
-    .bfm-ch h2 { margin: 0; font-size: 1.3em; font-weight: 900; color: #e2e8f0; }
-    .bfm-no { display: inline-grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: .45em; background: var(--a); color: #fff; font-size: .95em; font-weight: 900; }
-    .bfm-big { font-size: 4.3em; font-weight: 900; line-height: 1.05; margin-top: .12em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bfm-big small { font-size: .38em; font-weight: 800; margin-left: .15em; color: #94a3b8; }
-    .bfm-sub { font-size: .95em; font-weight: 700; color: #94a3b8; margin-bottom: .7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bfm-sub b { color: #e2e8f0; }
-    .t-bad { color: #f87171; } .t-warn { color: #fbbf24; } .t-ok { color: #34d399; }
-    .bfm-vchips { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .6em; }
-    .bfm-vchip { display: inline-flex; align-items: center; gap: .35em; font-size: .9em; font-weight: 800; padding: .2em .65em; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
-    .bfm-vchip i { width: .65em; height: .65em; border-radius: 50%; background: var(--c); }
-    .bfm-vchip b { color: #fff; }
-    .bfm-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .38em; border-top: 1px solid rgba(148, 163, 184, .14); padding-top: .7em; }
-    .bfm-row { display: flex; align-items: center; gap: .6em; padding: .36em .6em; border-radius: .6em; background: rgba(255, 255, 255, .035); flex: 0 0 auto; }
-    .bfm-row[hidden] { display: none; }
-    .bfm-row.done { opacity: .55; }
-    .bfm-tag, .bfm-eq { flex: 0 0 auto; font-size: .82em; font-weight: 900; color: #fff; background: var(--c); padding: .18em .5em; border-radius: .4em; min-width: 3.2em; text-align: center; }
-    .bfm-eq { background: rgba(148,163,184,0.3); background: color-mix(in srgb, var(--c) 30%, transparent); color: #fff; border: 1px solid var(--c); min-width: 2.6em; }
-    .bfm-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2em; }
-    .bfm-nm b { font-size: 1.12em; font-weight: 900; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bfm-nm small { font-size: .78em; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bfm-bar { position: relative; display: flex; height: .55em; border-radius: 999px; background: rgba(148, 163, 184, .16); overflow: hidden; }
-    .bfm-bar i { display: block; height: 100%; border-radius: 999px; background: #3b82f6; }
-    .bfm-bar.stack i { border-radius: 0; } .bfm-bar.stack i:first-child { border-radius: 999px 0 0 999px; }
-    .bfm-bar i.ok { background: #10b981; } .bfm-bar i.warn { background: #f59e0b; } .bfm-bar i.bad { background: #ef4444; }
-    .bfm-bar em { position: absolute; top: 0; bottom: 0; width: 2px; background: #e2e8f0; opacity: .8; }
-    .bfm-val { flex: 0 0 auto; font-size: 1.3em; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
-    .bfm-val small { font-size: .55em; font-weight: 800; color: #94a3b8; margin-left: .15em; }
-    .bfm-ok, .bfm-st { flex: 0 0 auto; font-size: .78em; font-weight: 900; padding: .2em .55em; border-radius: 999px; white-space: nowrap; }
-    .bfm-ok, .bfm-st.ok { background: rgba(16, 185, 129, .18); color: #34d399; }
-    .bfm-st.warn { background: rgba(245, 158, 11, .2); color: #fbbf24; }
-    .bfm-st.bad { background: rgba(239, 68, 68, .22); color: #fca5a5; }
-    .bfm-more { list-style: none; text-align: center; font-size: .88em; font-weight: 800; color: #94a3b8; padding: .3em; border: 1px dashed rgba(148, 163, 184, .3); border-radius: .6em; flex: 0 0 auto; }
+    /* v7.25.0 브리핑: 위 = 주입 · 추출(크게), 아래 = 보조 그래프 4개 */
+    .bfm { --t:#1a1612;--t2:#6b6158;--t3:#8d8379;--card:#fff;--ln:#ebe6df;--ls:#f3efe9;--tr:#efebe5;--red:#dc2626;--amb:#d97706;--grn:#15966a;--q1:#8fc7e8;--q2:#4f9fd0;--q3:#1f6fa8;--dim:#cfc8bf;min-height:0!important}
+    body:not(.theme-light) .bfm:not(.is-full) { --t:#eef2f8;--t2:#a9b5c6;--t3:#8593a8;--card:#131c2e;--ln:#26334b;--ls:#1d283c;--tr:#233049;--red:#f87171;--amb:#fbbf24;--grn:#34d399;--q1:#2f6f97;--q2:#4f9fd0;--q3:#a3d3f0;--dim:#46556d}
+    body:not(.theme-light) .bfm:not(.is-full) .bfm-liq { fill:#c08a5a}
+    body:not(.theme-light) .bfm:not(.is-full) .bfm-bt.warn em { color:var(--amb)}
+    .bfm:not(.is-full) { background:transparent;padding:0;border-radius:0;overflow:visible;gap:14px;color:var(--t)}
+    .bfm.is-full { --t:#f5f2ee;--t2:#b9b1a8;--t3:#8f877e;--card:#201c18;--ln:#352f29;--ls:#2b2621;--tr:#352f29;--red:#f87171;--amb:#fbbf24;--grn:#34d399;--q1:#2f6f97;--q2:#4f9fd0;--q3:#a3d3f0;--dim:#5a5149;background:#13110e!important}
+    .bfm .bfm-grid { display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:auto auto;gap:14px!important;flex:none!important}
+    .bfm.is-full .bfm-grid { flex:1!important;grid-template-rows:minmax(0,1.55fr) minmax(0,1fr);gap:1em!important}
+    .bfm .bfm-col { background:var(--card)!important;border:1px solid var(--ln)!important;border-radius:20px!important;color:var(--t)!important;min-width:0;padding:16px 20px!important}
+    .bfm.is-full .bfm-col { padding:1.1em 1.4em!important}
+    .bfm .bfm-main { grid-column:span 2}
+    .bfm #bfmFill, .bfm #bfmExtract { order:-1}
+    .bfm-mh { display:flex;align-items:center;gap:.7em}
+    .bfm-mh h2 { margin:0;font-size:1.65em;font-weight:800;letter-spacing:-.03em;color:var(--t)}
+    .bfm-ico { width:2.6em;height:2.6em;border-radius:.8em;background:var(--a);color:#fff;display:grid;place-items:center}
+    .bfm-ico svg { width:58%;height:58%;margin:0!important;opacity:1!important}
+    .bfm-big { margin-left:auto;font-size:3.9em;font-weight:900;line-height:1;letter-spacing:-.045em;color:var(--t)}
+    .bfm-big small { font-size:.36em;font-weight:800;color:var(--t2);margin-left:.2em;letter-spacing:0}
+    .bfm-seg { display:flex;gap:2px;height:10px;margin:.9em 0 .6em}
+    .bfm-seg i { border-radius:4px;min-width:3px}
+    .bfm-meta { display:flex;flex-wrap:wrap;gap:.2em 1.2em;font-size:1.02em;font-weight:700;color:var(--t2)}
+    .bfm-meta b { color:var(--t);font-weight:800}
+    .bfm-meta i, .bfm-dw li i { display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:.4em}
+    .bfm-meta .r { margin-left:auto}
+    .bfm-list { list-style:none;margin:.5em 0 0;padding:0;display:grid;column-gap:2em;border-top:1px solid var(--ln)}
+    .bfm-list.two { grid-template-rows:repeat(var(--r),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+    .is-full .bfm-list { flex:1;align-content:space-evenly;min-height:0}
+    .bfm-row { display:flex;align-items:center;gap:.7em;padding:.55em 0;border-bottom:1px solid var(--ls);min-width:0}
+    .bfm-row:last-child, .bfm-list.two li:nth-child(4n) { border-bottom-color:var(--ls)}
+    .bfm-row.done { opacity:.5}
+    .bfm-tag { flex:none;min-width:3.6em;text-align:center;font-size:.92em;font-weight:800;color:#fff;background:var(--c);border-radius:.55em;padding:.3em .3em}
+    .bfm-tag.soft { min-width:2.7em;background:rgba(148,138,126,.18);background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--t)}
+    .bfm-nm { flex:1;min-width:0;display:flex;flex-direction:column;gap:.25em}
+    .bfm-nm b { font-size:1.25em;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t)}
+    .bfm-nm small { font-size:.86em;font-weight:600;color:var(--t3);white-space:nowrap}
+    .bfm-nm u { display:block;height:6px;border-radius:3px;background:var(--tr);text-decoration:none}
+    .bfm-nm u i { display:block;height:100%;border-radius:0 3px 3px 0}
+    .bfm-val { flex:none;font-size:1.55em;font-weight:900;letter-spacing:-.03em;color:var(--t)}
+    .bfm-val small { font-size:.55em;font-weight:700;color:var(--t2);margin-left:.12em}
+    .bfm-val em { font-style:normal;color:var(--grn);margin-right:.25em;font-size:.8em}
+    .bfm-side { padding:14px 18px 12px!important}
+    .bfm-sh { display:flex;align-items:baseline;justify-content:space-between;gap:.6em;margin-bottom:.6em}
+    .bfm-sh h3 { margin:0;font-size:1.18em;font-weight:800;letter-spacing:-.02em;color:var(--t);white-space:nowrap}
+    .bfm-sh small { font-size:.86em;font-weight:600;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bfm-bts { list-style:none;margin:0;padding:0;display:flex;justify-content:space-around;flex:1;min-height:0;gap:.4em}
+    .bfm-bt { display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto;column-gap:.5em;align-content:center;justify-content:center;flex:1;min-width:0;color:var(--t)}
+    .bfm-bt { display:flex;flex-direction:column;align-items:center;line-height:1.25}
+    .bfm-bt svg { height:5.6em;width:auto;margin-bottom:.35em}
+    .is-full .bfm-bt svg { height:7em}
+    .bfm-body { fill:var(--tr)}
+    .bfm-liq { fill:#8a5a34}
+    .is-full .bfm-liq { fill:#c08a5a}
+    .bfm-bt.warn .bfm-liq { fill:var(--amb)}
+    .bfm-bt.bad .bfm-liq { fill:var(--red)}
+    .bfm-safe { stroke:var(--t);stroke-width:1.5;stroke-dasharray:4 3}
+    .bfm-bt b { font-size:.92em;font-weight:700;color:var(--t2)}
+    .bfm-bt span { font-size:1.1em;font-weight:800}
+    .bfm-bt em { font-style:normal;font-size:.82em;font-weight:800;color:var(--grn)}
+    .bfm-bt.warn em { color:#b45309}
+    .is-full .bfm-bt.warn em { color:var(--amb)}
+    .bfm-bt.bad em { color:var(--red)}
+    .bfm-dw { display:flex;align-items:center;justify-content:center;gap:1.2em;flex:1;min-height:0}
+    .bfm-donut { width:9.4em;flex:none}
+    .is-full .bfm-donut { width:11em}
+    .bfm-donut circle { fill:none;stroke-width:15}
+    .bfm-track { stroke:var(--tr)}
+    .bfm-dn { font-size:20px;font-weight:900;text-anchor:middle;fill:var(--t);letter-spacing:-.03em}
+    .bfm-du { font-size:10px;font-weight:700;text-anchor:middle;fill:var(--t2)}
+    .bfm-dw ul { list-style:none;margin:0;padding:0;font-size:1em;font-weight:700;color:var(--t2);flex:0 1 8.5em}
+    .bfm-dw li { display:flex;align-items:center;padding:.22em 0}
+    .bfm-dw li b { margin-left:auto;color:var(--t);font-weight:800}
+    .bfm-cbars { display:flex;align-items:stretch;gap:.5em;flex:1;min-height:9.6em}
+    .bfm-cbar { flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0;position:relative;height:100%;min-height:9.6em}
+    .bfm-cbar i { width:24px;max-width:70%;border-radius:4px 4px 0 0;background:var(--dim);flex:none}
+    .is-full .bfm-cbar i { width:1.6em}
+    .bfm-cbar span { font-size:.95em;font-weight:800;color:var(--t);margin-bottom:.2em}
+    .bfm-cbar b { width:100%;text-align:center;border-top:1px solid var(--ln);padding-top:.35em;font-size:.88em;font-weight:700;color:var(--t2);white-space:nowrap}
+    .bfm-cbar.bad i { background:var(--red)}
+    .bfm-cbar.q1 i { background:var(--q1)}
+    .bfm-cbar.q2 i { background:var(--q2)}
+    .bfm-cbar.q3 i { background:var(--q3)}
+    .bfm-cbar.now i { background:#1f86d1}
+    .bfm-cbar.now b { color:var(--t);font-weight:900}
+    .bfm-cbar.next i { background:rgba(148,138,126,.18);background:color-mix(in srgb,#1f86d1 35%,var(--card))}
+    .bfm.is-full .bfm-foot { background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:.7em 1.4em}
+    #bfmFill .bfm-nm { flex-direction:row;align-items:baseline;gap:.6em}
+    #bfmFill .bfm-nm b { flex:0 0 auto;max-width:100%}
+    #bfmFill .bfm-nm small { flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+    .bfm-row { padding:.42em 0}
+    #bfmExtract .bfm-row { padding:.3em 0}
+    .bfm-tag { min-width:4.3em}
+    .bfm.is-full .bfm-grid { grid-template-rows:minmax(max-content,1.55fr) minmax(0,1fr)}
+    .is-full .bfm-list { align-content:space-between}
+    .bfm-grid { min-height:0}
+    .bfm-col { display:flex;flex-direction:column;min-height:0}
+    .bfm-row { flex:0 0 auto}
     .bfm-empty { flex: 1; display: grid; place-items: center; font-size: 1em; font-weight: 700; color: #64748b; border-top: 1px solid rgba(148, 163, 184, .14); }
     .bfm-foot { display: flex; align-items: center; gap: 1.2vw; min-height: 0; padding: .7em 1em; border-radius: .9em; background: rgba(15, 23, 42, .8); border: 1px solid rgba(148, 163, 184, .16); }
-    .bfm-alerts { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5em; overflow: hidden; white-space: nowrap; }
     .bfm-fk { flex: 0 0 auto; font-size: .9em; font-weight: 900; color: #a5b4fc; margin-right: .3em; }
-    .bfm-chip { flex: 0 0 auto; font-size: 1em; font-weight: 800; padding: .3em .8em; border-radius: 999px; }
-    .bfm-chip.bad { background: rgba(239, 68, 68, .2); color: #fecaca; border: 1px solid rgba(248, 113, 113, .5); }
-    .bfm-chip.warn { background: rgba(245, 158, 11, .16); color: #fde68a; border: 1px solid rgba(251, 191, 36, .45); }
-    .bfm-chip[hidden] { display: none; }
-    .bfm-chip.more { background: rgba(148, 163, 184, .15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, .35); }
-    .bfm-chip.ok { background: rgba(16, 185, 129, .16); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .4); }
-    .bfm-tmr { flex: 0 0 auto; display: flex; align-items: center; gap: 1em; font-size: 1em; font-weight: 700; color: #cbd5e1; padding-left: 1.2vw; border-left: 1px solid rgba(148, 163, 184, .2); white-space: nowrap; }
-    .bfm-tmr b { color: #fff; font-weight: 900; }
-    @media (max-width: 759px) { .bfm:not(.is-full) { height: auto !important; min-height: 0; font-size: 14px; padding: 12px; } .bfm:not(.is-full) .bfm-grid { grid-template-columns: 1fr !important; grid-template-rows: none !important; flex: none; } .bfm:not(.is-full) .bfm-list { flex: none; overflow: visible; } .bfm-tmr2 { flex-direction: column; align-items: flex-start; } .bfm-tk { flex-wrap: wrap; white-space: normal; } .bfm:not(.is-full) .bfm-notice, .bfm:not(.is-full) .bfm-notice * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; } }
-    @media (max-aspect-ratio: 1/1) and (min-width: 760px) { .bfm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } .bfm { font-size: calc(0.75vh + 0.6vw); } }
+    @media(max-width:900px){ .bfm:not(.is-full) .bfm-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+    @media(max-width:680px){ .bfm:not(.is-full) { font-size:13px}
+    .bfm:not(.is-full) .bfm-grid { grid-template-columns:minmax(0,1fr)!important}
+    .bfm:not(.is-full) .bfm-main { grid-column:auto}
+    .bfm:not(.is-full) .bfm-list.two { display:block}
+    .bfm:not(.is-full) .bfm-col { padding:16px!important}}
+    .bfm.is-full.grow .bfm-grid { flex:none!important;grid-template-rows:auto auto}
+    @media(max-width:759px){ .bfm-tmr2 { flex-direction:column;align-items:flex-start}
+    .bfm-tk { flex-wrap:wrap;white-space:normal}
+    .bfm:not(.is-full) .bfm-notice, .bfm:not(.is-full) .bfm-notice * { white-space:normal!important;overflow:visible!important;text-overflow:clip!important}}
+    @media(min-width:681px) and (max-width:1180px){ .bfm:not(.is-full) .bfm-list.two { column-gap:1em}
+    .bfm:not(.is-full) #bfmFill .bfm-nm small { display:none}
+    .bfm:not(.is-full) .bfm-row { gap:.45em}
+    .bfm:not(.is-full) .bfm-dw { gap:.7em}}
     .bn-extra-box { margin: 4px 0 10px; padding: 10px; border: 1px dashed #f59e0b; border-radius: 10px; background: rgba(245, 158, 11, .08); display: flex; flex-direction: column; gap: 8px; }
     .bn-extra-title { font-weight: 800; font-size: 13px; color: #b45309; }
     .bn-extra-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -7335,6 +7393,252 @@
       .hm-sec .hm-foot { font-size: 11.5px; } .hm-sec h3 { white-space: nowrap; } .hm-kb, .hm-kbhint { display: none !important; }
       .hm-ft { flex-direction: column; gap: 4px; }
     }
+
+    /* ===== v7.25.0 안쪽 화면 새 디자인 (밝은 화면): 따뜻한 회색 바탕 + 흰 둥근 카드, 고른 메뉴 · 주요 버튼은 검정.
+       홈(.mode-home)은 따로, 달력 본문은 예전 그대로. 구형 브라우저용으로 :is() 없이 쓰고 color-mix 앞에 대체값을 둠 ===== */
+    body.theme-light:not(.mode-home) { --u-bg:#f5f3f0;--u-surface:#fff;--u-line:#ebe6df;--u-line-soft:#f3efe9;--u-text:#1a1612;--u-text-2:#6b6158;--u-text-3:#9a9087;--u-accent:var(--mc);--u-accent-soft:#fff;
+    --bg:#f5f3f0;--surface:#fff;--border:#ebe6df;--text:#1a1612;--muted:#7a6f66;--mc:#1a1612;--ink:#1a1612;--soft:#f8f6f3;--sh:0 1px 2px rgba(30,20,10,.04),0 8px 28px rgba(30,20,10,.06);
+    --font-body:'Pretendard Variable','Pretendard','Malgun Gothic',sans-serif;font-family:var(--font-body)!important;color:var(--ink);padding:16px 24px 20px!important;gap:14px!important;-webkit-font-smoothing:antialiased}
+    body.theme-light:not(.mode-home) button, body.theme-light:not(.mode-home) input, body.theme-light:not(.mode-home) select, body.theme-light:not(.mode-home) textarea { font-family:inherit}
+    body.theme-light:not(.mode-home)[data-m=calendar] { --mc:#6d4fd0}
+    body.theme-light:not(.mode-home)[data-m=extract] { --mc:#1a7cc9}
+    body.theme-light:not(.mode-home)[data-m=filling] { --mc:#dd6219}
+    body.theme-light:not(.mode-home)[data-m=warehouse] { --mc:#128358}
+    body.theme-light:not(.mode-home)[data-m=cold] { --mc:#0b8fae}
+    body.theme-light:not(.mode-home)[data-m=briefing] { --mc:#4555c4}
+    body.theme-light:not(.mode-home)[data-m=quality] { --mc:#c93450}
+    body.theme-light:not(.mode-home)[data-m=inventory] { --mc:#8f6228}
+    /* 머리줄 */
+    body.theme-light:not(.mode-home) .topbar { background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;row-gap:12px!important}
+    body.theme-light:not(.mode-home) .topbar.is-two-row .topbar-center { border-top:0!important;padding-top:0!important}
+    body.theme-light:not(.mode-home) .brand-logo-wrap { background:transparent!important;border:0!important;box-shadow:none!important;padding:0 10px 0 0!important}
+    body.theme-light:not(.mode-home) .brand-logo { height:25px!important}
+    body.theme-light:not(.mode-home) #modeTabs { background:#fff!important;border:1px solid var(--u-line)!important;box-shadow:var(--sh)!important;border-radius:14px!important;padding:4px!important;gap:1px!important}
+    body.theme-light:not(.mode-home) .mode-tab { border-radius:10px!important;font-weight:700!important;color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .mode-tab:hover { background:var(--soft)!important}
+    body.theme-light:not(.mode-home) .mode-tab.active, body.theme-light:not(.mode-home) .mgmt-group .mode-tab.active { background:var(--ink)!important;color:#fff!important;font-weight:800!important}
+    body.theme-light:not(.mode-home) .mode-tab-group.mgmt-group { border:0;background:transparent;padding:0}
+    body.theme-light:not(.mode-home) .mgmt-group-label { display:none}
+    body.theme-light:not(.mode-home) .mgmt-group .mode-tab { color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .mgmt-group .mode-tab:hover { background:var(--soft)!important}
+    body.theme-light:not(.mode-home) .mode-tab-sep { width:1px!important;margin:8px 6px!important}
+    body.theme-light:not(.mode-home) .tool-btn { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:12px!important;box-shadow:var(--sh)!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .clock { font-weight:800!important}
+    /* 버튼 */
+    body.theme-light:not(.mode-home) .btn, body.theme-light:not(.mode-home) #monthNavArea .btn, body.theme-light:not(.mode-home) .date-picker-wrap:not(.cal-title-picker), body.theme-light:not(.mode-home) .cal-find-wrap:not(.active) select { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:11px!important;box-shadow:0 1px 2px rgba(30,20,10,.04)!important;color:var(--ink)!important;font-weight:700!important}
+    body.theme-light:not(.mode-home) .btn:hover { background:var(--soft)!important}
+    body.theme-light:not(.mode-home) .btn-accent, body.theme-light:not(.mode-home) .topbar .btn-accent, body.theme-light:not(.mode-home) #monthNavArea .btn.btn-accent, body.theme-light:not(.mode-home) .qc-save-btn, body.theme-light:not(.mode-home) .btn-dispatch.zz { background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+    body.theme-light:not(.mode-home) .btn-accent:hover { background:#3a332c!important}
+    body.theme-light:not(.mode-home) #todayBtn { opacity:1!important}
+    body.theme-light:not(.mode-home) .date-title { color:var(--ink)!important;font-weight:800!important}
+    body.theme-light:not(.mode-home) .sub-badge { border-radius:999px!important;border:0!important;background:#fff4e6!important;color:#a14a08!important;font-weight:800!important;padding:6px 13px!important}
+    body.theme-light:not(.mode-home) .sub-badge.extract-ref { background:#eaf4fc!important;color:#15619e!important}
+    body.theme-light:not(.mode-home) #monthNavArea .cal-span-pills, body.theme-light:not(.mode-home) .bf-switch, body.theme-light:not(.mode-home) .qc-subtabs, body.theme-light:not(.mode-home) .inv-subtabs, body.theme-light:not(.mode-home) .cold-subtabs, body.theme-light:not(.mode-home) .inv-viewsw, body.theme-light:not(.mode-home) .cold-viewsw { background:#ece8e2!important;border:0!important;border-radius:12px!important;padding:4px!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) .qc-subtab, body.theme-light:not(.mode-home) .inv-subtab, body.theme-light:not(.mode-home) .cold-subtab, body.theme-light:not(.mode-home) .bf-switch button, body.theme-light:not(.mode-home) .inv-viewsw button, body.theme-light:not(.mode-home) .cold-viewsw button { background:transparent!important;border:0!important;border-radius:9px!important;color:var(--u-text-2)!important;font-weight:700!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) .qc-subtab.active, body.theme-light:not(.mode-home) .inv-subtab.active, body.theme-light:not(.mode-home) .cold-subtab.active, body.theme-light:not(.mode-home) .bf-switch button.active, body.theme-light:not(.mode-home) #monthNavArea .cal-span-btn.active, body.theme-light:not(.mode-home) .inv-viewsw button.active, body.theme-light:not(.mode-home) .cold-viewsw button.active { background:#fff!important;color:var(--ink)!important;font-weight:800!important;box-shadow:0 1px 2px rgba(30,20,10,.08),0 2px 8px rgba(30,20,10,.07)!important}
+    body.theme-light:not(.mode-home) .qc-subtab-bar, body.theme-light:not(.mode-home) .inv-notice-bar { background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+    body.theme-light:not(.mode-home) .qc-subtab, body.theme-light:not(.mode-home) .inv-subtab { font-size:15.5px!important;padding:9px 20px!important}
+    /* 카드(패널) */
+    body.theme-light:not(.mode-home) .group-box, body.theme-light:not(.mode-home) .wh-half-panel, body.theme-light:not(.mode-home) .kpi-bar, body.theme-light:not(.mode-home) .prep-panel, body.theme-light:not(.mode-home) .cold-kpi-card, body.theme-light:not(.mode-home) .cold-toolbar, body.theme-light:not(.mode-home) .cold-multiselect-bar, body.theme-light:not(.mode-home) .qc-panel, body.theme-light:not(.mode-home) .inv-panel, body.theme-light:not(.mode-home) .hyg-panel, body.theme-light:not(.mode-home) .bf-card, body.theme-light:not(.mode-home) .bf-kpi, body.theme-light:not(.mode-home) .inv-sum-big, body.theme-light:not(.mode-home) .cold-history-wrap, body.theme-light:not(.mode-home) .wh-left-col>.info-bar { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:20px!important;box-shadow:var(--sh)!important}
+    body.theme-light:not(.mode-home) .group-box { padding:18px 20px 16px!important}
+    body.theme-light:not(.mode-home) .wh-half-panel, body.theme-light:not(.mode-home) .qc-panel, body.theme-light:not(.mode-home) .inv-panel { padding:18px 20px!important}
+    body.theme-light:not(.mode-home) .group-top, body.theme-light:not(.mode-home) .wh-panel-top, body.theme-light:not(.mode-home) .qc-panel-head { border:0!important;padding-bottom:6px!important}
+    body.theme-light:not(.mode-home) .group-title, body.theme-light:not(.mode-home) .group-title.largeA, body.theme-light:not(.mode-home) .group-title.giga, body.theme-light:not(.mode-home) .group-title.pline, body.theme-light:not(.mode-home) .wh-panel-title, body.theme-light:not(.mode-home) .wh-panel-title.bean-title, body.theme-light:not(.mode-home) .wh-panel-title.sched-title, body.theme-light:not(.mode-home) .qc-panel-title, body.theme-light:not(.mode-home) .prep-title, body.theme-light:not(.mode-home) .cold-kpi-label { color:var(--ink)!important;font-weight:800!important;font-size:18px!important;letter-spacing:-.02em!important}
+    body.theme-light:not(.mode-home) .group-hint, body.theme-light:not(.mode-home) .col-legend, body.theme-light:not(.mode-home) .qc-sub { color:var(--u-text-3)!important;font-weight:600!important}
+    body.theme-light:not(.mode-home) .col-legend { border:0!important;background:transparent!important;font-size:12px!important}
+    body.theme-light:not(.mode-home) .pline-title-pill { border:0!important;border-radius:999px!important;background:var(--soft)!important;color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .board, body.theme-light:not(.mode-home) .board-side, body.theme-light:not(.mode-home) .wh-split-grid, body.theme-light:not(.mode-home) .wh-left-col { gap:14px!important}
+    /* 추출·주입 줄 */
+    body.theme-light:not(.mode-home) .cards { gap:0!important}
+    body.theme-light:not(.mode-home) .cards>.card, body.theme-light:not(.mode-home) .giga-group .card.unit-divider, body.theme-light:not(.mode-home) .pline-group .card.pline-divider { background:transparent!important;border:0!important;border-top:1px solid var(--u-line-soft)!important;border-radius:0!important;box-shadow:none!important;margin-top:0!important;padding-left:0!important;padding-right:0!important}
+    body.theme-light:not(.mode-home) .cards>.card:hover { background:var(--soft)!important}
+    body.theme-light:not(.mode-home) .cards>.card .card-label { border:0!important;border-radius:10px!important;font-weight:800!important;font-size:15px!important;align-self:center!important;height:auto!important;padding:9px 6px!important}
+    body.theme-light:not(.mode-home) .cards>.card .card-bean { font-weight:800!important;letter-spacing:-.025em!important;color:var(--ink)!important;padding-left:6px}
+    body.theme-light:not(.mode-home) .card-vol { border:0!important;border-radius:999px!important;font-weight:800!important;font-size:16px!important;align-self:center!important;height:auto!important;padding:7px 10px!important}
+    body.theme-light:not(.mode-home) .card-vol.vol-500 { background:#e8f3fc!important;color:#15619e!important}
+    body.theme-light:not(.mode-home) .card-vol.vol-1l { background:#fff0db!important;color:#a14a08!important}
+    body.theme-light:not(.mode-home) .card-vol.vol-2l { background:#f1ebfd!important;color:#5b36b8!important}
+    body.theme-light:not(.mode-home) .card-vol.vol-can { background:#e2f5ec!important;color:#0c6b46!important}
+    body.theme-light:not(.mode-home) .card-qty { color:var(--ink)!important;font-weight:900!important;letter-spacing:-.03em}
+    body.theme-light:not(.mode-home) .cards>.card.empty { opacity:.55!important}
+    body.theme-light:not(.mode-home) .cards>.card.empty .card-label { background:transparent!important;color:var(--u-text-3)!important;padding:0!important}
+    body.theme-light:not(.mode-home) .cards>.card.empty .card-bean { color:#b8afa6!important}
+    body.theme-light:not(.mode-home) .cards>.card.cancelled { background:transparent!important}
+    body.theme-light:not(.mode-home) .cards>.card.cancelled .card-bean { color:#c0392b!important;font-size:18px!important;opacity:.8}
+    body.theme-light:not(.mode-home) .cards>.card.done { background:#f0f9f4!important}
+    body.theme-light:not(.mode-home) .largeA-group .card-label { background:#e8f3fc!important;color:#15619e!important}
+    body.theme-light:not(.mode-home) .giga-group .card-label { background:#fbf1dc!important;color:#8a5a06!important}
+    body.theme-light:not(.mode-home) .giga-group .card[data-unit=giga2] .card-label { background:#f1ebfd!important;color:#5b36b8!important}
+    body.theme-light:not(.mode-home) .giga-group .card[data-unit=giga3] .card-label { background:#efebe5!important;color:#4d443c!important}
+    body.theme-light:not(.mode-home) .info-bar.notice:not(.empty) { background:#fff!important;border:1px solid #f6d5d2!important;border-radius:16px!important;box-shadow:var(--sh)!important;padding:10px 14px!important}
+    body.theme-light:not(.mode-home) .info-bar.notice .info-tag { border-radius:999px!important;background:#e5383b!important;padding:5px 12px!important}
+    body.theme-light:not(.mode-home) .info-bar.notice:not(.empty) .info-text { color:var(--ink)!important;font-weight:800!important}
+    body.theme-light:not(.mode-home) .info-bar .info-tag { border-radius:999px!important}
+    body.theme-light:not(.mode-home) .kpi-bar { border-radius:16px!important;padding:10px 16px!important}
+    body.theme-light:not(.mode-home) .kpi-pill, body.theme-light:not(.mode-home) .wh-pill, body.theme-light:not(.mode-home) .progress-pill { border:0!important;border-radius:999px!important;background:var(--soft)!important;color:var(--ink)!important;padding:7px 14px!important}
+    body.theme-light:not(.mode-home) .progress-pill { background:var(--ink)!important;color:#fff!important}
+    /* 창고 */
+    body.theme-light:not(.mode-home) .bottle-grid { gap:0!important}
+    body.theme-light:not(.mode-home) .bottle-card { background:transparent!important;border:0!important;border-top:1px solid var(--u-line-soft)!important;border-radius:0!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) .bottle-card:first-child { border-top:0!important}
+    body.theme-light:not(.mode-home) .wh-sched-item, body.theme-light:not(.mode-home) .bean-card-btn { background:var(--soft)!important;border:0!important;border-radius:14px!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) .wh-sched-item { padding:10px 12px!important}
+    body.theme-light:not(.mode-home) .bean-card-btn { padding:14px 16px!important}
+    body.theme-light:not(.mode-home) .wh-sched-eq { border:0!important;border-radius:8px!important}
+    body.theme-light:not(.mode-home) .bean-card-btn .b-chk { background:var(--ink)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:9px 16px!important}
+    body.theme-light:not(.mode-home) .bean-card-btn .b-name { font-weight:800!important;letter-spacing:-.02em}
+    body.theme-light:not(.mode-home) .bean-card-btn.done { background:#eaf7f0!important}
+    body.theme-light:not(.mode-home) .bean-card-btn.done .b-chk { background:#128358!important}
+    body.theme-light:not(.mode-home) .wh-total-badge, body.theme-light:not(.mode-home) .wh-bean-total-kg, body.theme-light:not(.mode-home) .wh-bean-progress, body.theme-light:not(.mode-home) .wh-sched-bean-count { background:var(--soft)!important;border:0!important;color:var(--ink)!important;border-radius:999px!important;padding:5px 12px!important;font-weight:800!important}
+    body.theme-light:not(.mode-home) .prep-counts .prep-pill { background:var(--soft)!important;border:0!important;border-radius:12px!important}
+    /* 냉장 */
+    body.theme-light:not(.mode-home) .cold-wrap { gap:14px!important}
+    body.theme-light:not(.mode-home) .cold-kpi-card { padding:18px 20px!important}
+    body.theme-light:not(.mode-home) .cold-total-tile { background:var(--soft)!important;border:0!important;border-radius:14px!important;padding:12px 16px!important}
+    body.theme-light:not(.mode-home) .cold-kpi-kind-list { border-top:0!important}
+    body.theme-light:not(.mode-home) .cold-kpi-kind-chip, body.theme-light:not(.mode-home) .cold-kpi-sku-pill { background:var(--soft)!important;border:0!important;border-radius:999px!important;color:var(--ink)!important;padding:6px 12px!important}
+    body.theme-light:not(.mode-home) .cold-kpi-kind-chip .k-qty { color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .cold-toolbar, body.theme-light:not(.mode-home) .cold-multiselect-bar { padding:14px 16px!important}
+    body.theme-light:not(.mode-home) .cold-vol-pill, body.theme-light:not(.mode-home) .cold-status-pill, body.theme-light:not(.mode-home) .cold-exp-adjust { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:999px!important;color:var(--ink)!important;font-weight:700!important}
+    body.theme-light:not(.mode-home) .cold-vol-pill.active, body.theme-light:not(.mode-home) .cold-status-pill.active, body.theme-light:not(.mode-home) .cold-status-pill.active[data-inv] { background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+    body.theme-light:not(.mode-home) .fefo-group { border-color:var(--u-line)!important;border-radius:20px!important;box-shadow:var(--sh)!important;--fh:var(--ink);--fm:#7a6f66;--fl:#f3efe9;--fl2:#ebe6df}
+    body.theme-light:not(.mode-home) .fefo-group:not(.is-expired-block) .fefo-group-head { background:#fff!important;border-bottom:1px solid var(--u-line-soft)!important;padding:18px 18px 12px!important}
+    body.theme-light:not(.mode-home) .fefo-dday { border-radius:12px!important}
+    body.theme-light:not(.mode-home) #coldStockGrid .fefo-row .cold-act-btn { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:11px!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) #coldStockGrid .fefo-group:not(.is-expired-block) .fefo-row .cold-act-btn.cold-act-out { background:#efebe5!important;border-color:#efebe5!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) #coldStockGrid .fefo-row .cold-act-btn.cold-act-out:hover { background:#ea580c!important;color:#fff!important}
+    body.theme-light:not(.mode-home) .btn-multi-out:not(.ready) { background:#efebe5!important;color:var(--u-text-2)!important;border:0!important;border-radius:11px!important}
+    body.theme-light:not(.mode-home) .btn-multi-out.ready { background:#ea580c!important;border-radius:11px!important}
+    /* 입력·표 */
+    body.theme-light:not(.mode-home) .qc-input, body.theme-light:not(.mode-home) .qc-select, body.theme-light:not(.mode-home) .cold-search, body.theme-light:not(.mode-home) .cold-select { background-color:var(--soft)!important;border:1px solid transparent!important;border-radius:12px!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .qc-input:focus, body.theme-light:not(.mode-home) .qc-select:focus, body.theme-light:not(.mode-home) .cold-search:focus { background:#fff!important;border-color:var(--ink)!important;box-shadow:0 0 0 3px rgba(26,22,18,.08)!important}
+    body.theme-light:not(.mode-home) .qc-field label { color:var(--u-text-2)!important;font-weight:700!important}
+    body.theme-light:not(.mode-home) .cold-table th, body.theme-light:not(.mode-home) table.inv-list th { background:transparent!important;color:var(--u-text-3)!important;font-weight:700!important;border-bottom:1px solid var(--u-line)!important}
+    body.theme-light:not(.mode-home) .cold-table td { border-bottom:1px solid var(--u-line-soft)!important;background:transparent!important}
+    body.theme-light:not(.mode-home) .qc-panel .cold-history-wrap, body.theme-light:not(.mode-home) .inv-panel .cold-history-wrap { border:0!important;border-radius:0!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) .qc-period-btn { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:999px!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .qc-period-btn.active { background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+    body.theme-light:not(.mode-home) .qc-pc { border:1px solid var(--u-line)!important;border-radius:16px!important;padding:14px 16px!important;background:#fff!important}
+    body.theme-light:not(.mode-home) .qc-pc.nodata { background:var(--soft)!important;border-color:transparent!important}
+    body.theme-light:not(.mode-home) .qc-pc.sel { border:2px solid var(--ink)!important}
+    body.theme-light:not(.mode-home) .qc-pc-more>summary, body.theme-light:not(.mode-home) .bt-add { border:1px solid var(--u-line)!important;border-radius:12px!important;background:#fff!important}
+    body.theme-light:not(.mode-home) .qc-sched-chip { background:var(--soft)!important;border:0!important;border-radius:12px!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .qc-save-btn, body.theme-light:not(.mode-home) .qc-reset-btn { border-radius:12px!important}
+    body.theme-light:not(.mode-home) .qc-reset-btn { background:#efebe5!important;color:var(--ink)!important;border:0!important}
+    body.theme-light:not(.mode-home) .bn-kind-sw button { border-radius:12px!important;border:1px solid var(--u-line)!important;background:#fff!important;color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .bn-kind-sw button.on { background:var(--ink)!important;border-color:var(--ink)!important;color:#fff!important}
+    body.theme-light:not(.mode-home) .bn-tag { border:0!important;background:var(--soft)!important;color:var(--u-text-2)!important;border-radius:999px!important}
+    body.theme-light:not(.mode-home) .inv-sum-big { padding:16px 20px!important}
+    body.theme-light:not(.mode-home) .inv-sum-big b { color:var(--ink)!important;letter-spacing:-.03em}
+    body.theme-light:not(.mode-home) .inv-card { border:1px solid var(--u-line)!important;border-radius:16px!important;padding:14px 16px!important}
+    body.theme-light:not(.mode-home) .inv-card-qty b { color:var(--ink)!important}
+    /* 달력: 머리줄만, 본문은 그대로 */
+    /* 브리핑 */
+    body.theme-light:not(.mode-home) #view_briefing { background:transparent!important;--bf-ink:#1a1612;--bf-ink2:#4d443c;--bf-muted:#7a6f66;--bf-line:#ebe6df;--bf-soft:#f8f6f3;--bf-accent:#1a1612}
+    body.theme-light:not(.mode-home) #view_briefing .bf-topline { border:0!important}
+    body.theme-light:not(.mode-home) .bf-h1 { font-weight:800!important;letter-spacing:-.03em!important}
+    body.theme-light:not(.mode-home) .bf-meet-btn { background:var(--ink)!important;border:0!important;border-radius:12px!important;box-shadow:none!important;padding:11px 16px!important}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-notice { background:#fff;border:1px solid #f6d5d2;border-radius:16px;box-shadow:var(--sh)}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-ntag { border-radius:999px;background:#e5383b}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-ntxt { color:var(--ink);font-weight:800;font-size:1.25em}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-foot { background:#fff;border:1px solid var(--u-line);border-radius:16px;color:var(--ink)}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-foot * { color:inherit}
+    @media(max-width:680px){ body.theme-light:not(.mode-home) { padding:12px 12px 20px!important;gap:12px!important}
+    body.theme-light:not(.mode-home) .topbar { row-gap:10px!important}
+    body.theme-light:not(.mode-home) .group-box, body.theme-light:not(.mode-home) .wh-half-panel, body.theme-light:not(.mode-home) .qc-panel, body.theme-light:not(.mode-home) .inv-panel { padding:16px!important}
+    body.theme-light:not(.mode-home) #modeTabs { border-radius:14px!important}}
+    body.theme-light:not(.mode-home) .topbar.is-mgmt-mode.is-mgmt-mode { background:transparent!important;border:0!important}
+    body.theme-light:not(.mode-home) .topbar .topbar-center { gap:8px!important}
+    body.theme-light:not(.mode-home) .topbar .topbar-right { gap:8px!important}
+    body.theme-light:not(.mode-home) .date-controls { gap:6px!important}
+    body.theme-light:not(.mode-home) .cal-mini-primary { background:var(--ink)!important;border:0!important;border-radius:10px!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row { background:var(--soft)!important;border:0!important;border-radius:14px!important;padding:14px 16px!important;box-shadow:none!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row .bean-sum-name { font-weight:800!important;letter-spacing:-.02em!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row .bean-sum-kg { color:var(--ink)!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row .bean-sum-chk { background:var(--ink)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:9px 16px!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row.all-done { background:#eaf7f0!important}
+    body.theme-light:not(.mode-home) button.bean-sum-row.all-done .bean-sum-chk { background:#128358!important}
+    body.theme-light:not(.mode-home) #view_cold .cold-total-tile, body.theme-light:not(.mode-home) #view_cold .cold-vol-bar { background:var(--soft)!important;border:1px solid transparent!important;border-radius:14px!important}
+    body.theme-light:not(.mode-home) #view_cold .cold-total-tile.is-active, body.theme-light:not(.mode-home) #view_cold .cold-vol-bar.is-active { background:#fff!important;border-color:var(--ink)!important;box-shadow:0 0 0 1px var(--ink) inset!important}
+    body.theme-light:not(.mode-home) .cold-hist-pagination { background:transparent!important;border:0!important}
+    body.theme-light:not(.mode-home) .cold-page-btn, body.theme-light:not(.mode-home) .cold-hist-date-btn { background:#fff!important;border:1px solid var(--u-line)!important;border-radius:10px!important;color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .cold-page-btn.active, body.theme-light:not(.mode-home) .cold-hist-date-btn.active { background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+    body.theme-light:not(.mode-home) .cold-ms-count { color:var(--u-text-2)!important}
+    body.theme-light:not(.mode-home) .fefo-group * { -webkit-text-stroke:0!important}
+    body.theme-light:not(.mode-home) .fefo-group .fefo-group-name { font-weight:900!important}
+    body.theme-light:not(.mode-home) #wh_memoBar { padding:18px 20px!important}
+    body.theme-light:not(.mode-home) #wh_memoBar .info-tag { background:transparent!important;color:var(--ink)!important;padding:0!important;font-size:18px!important;font-weight:800!important}
+    body.theme-light:not(.mode-home) .info-bar.empty .info-text { color:var(--u-text-3)!important}
+    body.theme-light:not(.mode-home) .giga-group .cards>.card.empty[data-unit] .card-label { background:transparent!important;color:var(--u-text-3)!important}
+    body.theme-light:not(.mode-home) .prep-title { font-size:17px!important}
+    body.theme-light:not(.mode-home) .prep-panel { padding:14px 20px!important}
+    body.theme-light:not(.mode-home) .bf-tag { background:#fff4e6!important;color:#a14a08!important}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-notice { padding:10px 14px}
+    body.theme-light:not(.mode-home) .bfm:not(.is-full) .bfm-foot { padding:10px 20px}
+    body.theme-light:not(.mode-home) #qcProdCards .qc-pc-sec-src { background:var(--soft)!important;color:var(--u-text-2)!important}
+    @media(max-width:680px){ body.theme-light:not(.mode-home) .topbar { position:relative}
+    body.theme-light:not(.mode-home) .topbar .topbar-right { position:absolute!important;right:0;top:0;width:auto!important;flex-wrap:nowrap!important}
+    body.theme-light:not(.mode-home) #modeTabs { margin-top:4px}
+    body.theme-light:not(.mode-home) .topbar .tool-btn { width:36px!important;height:36px!important}
+    body.theme-light:not(.mode-home) .topbar .topbar-center { flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;padding:2px 0!important}
+    body.theme-light:not(.mode-home) .topbar .topbar-center>* { flex:none}
+    body.theme-light:not(.mode-home) #view_filling .card.empty { grid-template-rows:auto!important}
+    body.theme-light:not(.mode-home) #view_filling .card.empty .card-exp, body.theme-light:not(.mode-home) #view_filling .card.empty .card-vol, body.theme-light:not(.mode-home) #view_filling .card.empty .card-qty { display:none!important}
+    body.theme-light:not(.mode-home) #view_filling .card.empty .card-label, body.theme-light:not(.mode-home) #view_filling .card.empty .card-bean { grid-row:1!important}
+    body.theme-light:not(.mode-home) #view_extract .cards>.card:not(.empty), body.theme-light:not(.mode-home) #view_filling .cards>.card:not(.empty) { padding-top:12px!important;padding-bottom:12px!important}
+    body.theme-light:not(.mode-home) .cards>.card .card-label { font-size:14px!important}}
+    body.theme-light:not(.mode-home) .inv-sum-big b { white-space:nowrap}
+    body.theme-light:not(.mode-home) .inv-sum-big { min-width:0}
+    @media(min-width:681px) and (max-width:1500px){ body.theme-light:not(.mode-home) #view_filling .cards>.card:not(.empty) .card-bean { font-size:21px!important}}
+    @media(max-width:680px){ body.theme-light:not(.mode-home) #dayNavArea { flex-wrap:wrap!important}}
+    body.theme-light:not(.mode-home) .plineA-group .card-label, body.theme-light:not(.mode-home) .pline-group .card[data-pgrp=plineA]:not(.empty) .card-label { background:#e4f5ec!important;color:#0c6b46!important}
+    body.theme-light:not(.mode-home) .pline-group .card[data-pgrp=plineB]:not(.empty) .card-label { background:#e0f4f7!important;color:#0b6b80!important}
+    /* 장비 칸 좁게, 제품명은 항상 한 줄 (글자 크기는 fitProductNames가 화면마다 하나로 맞춤) */
+    body.theme-light:not(.mode-home) .cards>.card .card-bean { white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;padding-left:4px!important;min-width:0}
+    body.theme-light:not(.mode-home) .cards>.card .card-label { padding:8px 2px!important;font-size:14px!important;white-space:nowrap!important;letter-spacing:-.02em!important;min-width:0!important}
+    @media(min-width:681px){ body.theme-light:not(.mode-home) #view_extract .card, body.theme-light:not(.mode-home) #view_extract .col-legend { grid-template-columns:82px minmax(0,1fr) 84px!important;gap:10px!important}
+    body.theme-light:not(.mode-home) #view_filling .card, body.theme-light:not(.mode-home) #view_filling .col-legend { grid-template-columns:80px minmax(0,1fr) 72px 70px 84px!important;gap:8px!important}
+    body.theme-light:not(.mode-home) .col-legend { padding-left:0!important;padding-right:0!important}
+    body.theme-light:not(.mode-home) .col-legend span:nth-child(2) { padding-left:4px}}
+    @media(max-width:680px){ body.theme-light:not(.mode-home) #view_extract .cards>.card { grid-template-columns:70px minmax(0,1fr) auto!important;gap:8px!important}
+    body.theme-light:not(.mode-home) #view_filling .cards>.card { grid-template-columns:70px minmax(0,1fr) auto auto!important}
+    body.theme-light:not(.mode-home) .cards>.card .card-label { font-size:13px!important}}
+    body.theme-light:not(.mode-home) #view_filling .card:not(.empty) .card-exp:not(.blank) { background:#f8f3e6!important;border:0!important;border-radius:8px!important;color:#7a5200!important;font-size:13.5px!important;font-weight:800!important;padding:6px 4px!important;text-align:center;letter-spacing:-.02em}
+    @media(min-width:681px){ body.theme-light:not(.mode-home) #view_filling .card:not(.empty) .card-vol { font-size:15px!important;padding:7px 4px!important}}
+    body.theme-light:not(.mode-home) .cards>.card .card-vol.vol-etc { background:#efebe5!important;color:#4d443c!important;font-size:12.5px!important;letter-spacing:-.04em;white-space:normal!important;line-height:1.15!important;border-radius:10px!important;padding:5px 4px!important;word-break:keep-all;text-overflow:clip!important}
+    @media(min-width:1025px){ body.theme-light:not(.mode-home) #view_extract .board-side .group-box, body.theme-light:not(.mode-home) #view_filling .board-side .group-box { flex:1 1 auto!important;min-height:max-content!important}
+    body.theme-light:not(.mode-home) #view_extract .cards>.card, body.theme-light:not(.mode-home) #view_filling .cards>.card { padding-top:3px!important;padding-bottom:3px!important;min-height:38px!important}
+    body.theme-light:not(.mode-home) #view_extract .cards>.card.empty, body.theme-light:not(.mode-home) #view_filling .cards>.card.empty { min-height:24px!important}
+    body.theme-light:not(.mode-home) #view_extract .group-box, body.theme-light:not(.mode-home) #view_filling .group-box { padding:14px 20px 10px!important}
+    body.theme-light:not(.mode-home) .cards>.card .card-label { padding:7px 2px!important}}
+    body.theme-light:not(.mode-home) .date-picker-icon { display:inline-flex;color:var(--u-text-2)}
+    body.theme-light:not(.mode-home) .cold-hist-pagination, body.theme-light:not(.mode-home) .cold-history-bar { border-color:var(--u-line)!important}
+    /* 팝업: 흰 머리줄 + 둥근 모서리, 저장 버튼은 검정 (출고 저장만 주황 유지). 스케줄 입력칸 배치는 그대로 */
+    body.theme-light .modal-backdrop { background-color:rgba(26,22,18,.45)!important}
+    body.theme-light .modal { border-radius:20px!important;border:0!important;box-shadow:0 24px 70px rgba(30,20,10,.28)!important}
+    body.theme-light .modal-header { background:#fff!important;border-bottom:1px solid #ebe6df!important;padding:16px 20px!important}
+    body.theme-light .modal-title { color:#1a1612!important;font-weight:800!important;letter-spacing:-.02em}
+    body.theme-light .modal-close { color:#7a6f66!important}
+    body.theme-light .modal-close:hover { color:#1a1612!important}
+    body.theme-light .modal-footer { background:#fff!important;border-top:1px solid #ebe6df!important}
+    body.theme-light .m-btn { border-radius:11px!important}
+    body.theme-light .modal-footer .m-btn-primary:not(#co_saveBtn):not(#cmo_saveBtn) { background:#1a1612!important;color:#fff!important}
+    body.theme-light.pv-calendar #calModalBackdrop .modal-title::after { color:#b45309!important}
+    /* 어두운 화면: 색은 예전 그대로, 장비 칸 너비와 한 줄 제품명만 같게 */
+    body:not(.theme-light) .cards>.card .card-bean { white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0}
+    body:not(.theme-light) .cards>.card .card-label { padding-left:2px!important;padding-right:2px!important;font-size:14px!important;white-space:nowrap!important;letter-spacing:-.02em!important;min-width:0!important}
+    @media(min-width:681px){ body:not(.theme-light) #view_extract .card, body:not(.theme-light) #view_extract .col-legend { grid-template-columns:82px minmax(0,1fr) 84px!important;gap:10px!important}
+    body:not(.theme-light) #view_filling .card, body:not(.theme-light) #view_filling .col-legend { grid-template-columns:82px minmax(0,1fr) 84px 78px 88px!important;gap:8px!important}
+    body:not(.theme-light) #view_filling .card-exp { font-size:14px!important;padding-left:2px!important;padding-right:2px!important}
+    body:not(.theme-light) #view_filling .card-vol { font-size:15px!important;padding-left:2px!important;padding-right:2px!important}
+    body:not(.theme-light) #view_filling .card-vol.vol-etc { font-size:12.5px!important;white-space:normal!important;line-height:1.15!important}}
+    @media(max-width:680px){ body:not(.theme-light) #view_extract .cards>.card { grid-template-columns:70px minmax(0,1fr) auto!important;gap:8px!important}
+    body:not(.theme-light) #view_filling .cards>.card { grid-template-columns:70px minmax(0,1fr) auto auto!important}
+    body:not(.theme-light) .cards>.card .card-label { font-size:13px!important}}
+    body:not(.theme-light) #view_extract .card-vol.vol-etc { font-size:13px!important;white-space:normal!important;line-height:1.15!important;padding-left:2px!important;padding-right:2px!important}
+    @media(min-width:1025px){ body:not(.theme-light) #view_extract .board-side .group-box, body:not(.theme-light) #view_filling .board-side .group-box { flex:1 1 auto!important;min-height:max-content!important}
+    body:not(.theme-light) #view_extract .cards>.card, body:not(.theme-light) #view_filling .cards>.card { padding-top:3px!important;padding-bottom:3px!important;min-height:38px!important}
+    body:not(.theme-light) #view_extract .cards>.card.empty, body:not(.theme-light) #view_filling .cards>.card.empty { min-height:22px!important}}
   </style>
 </head>
 <body>
@@ -7402,7 +7706,7 @@
       </div>
       <div class="date-picker-wrap" title="클릭하여 날짜 바로 이동">
         <div class="date-title" id="dateTitle">로딩 중...</div>
-        <span>📅</span>
+        <span class="date-picker-icon"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>
         <input type="date" id="datePicker" class="date-picker-input" onchange="jumpToDate(this.value)">
       </div>
       <div class="sub-badge extract-ref" id="extractRefBadge"></div>
@@ -7437,20 +7741,20 @@
     <!-- 냉장창고 전용 상단 컨트롤 -->
     <div class="topbar-center" id="coldNavArea" style="display:none;">
       <button class="btn btn-accent" onclick="openColdInModal()">+ 완제품 입고</button>
-      <button class="btn btn-dispatch" onclick="openColdDispatchModal()">🖨️ 일일 출고표</button>
-      <button class="btn" onclick="openColdMasterModal('coffee')">📦 제품·거래처 관리</button>
+      <button class="btn btn-dispatch" onclick="openColdDispatchModal()">일일 출고표</button>
+      <button class="btn" onclick="openColdMasterModal('coffee')">제품·거래처 관리</button>
     </div>
 
     <!-- 품질관리 전용 상단 컨트롤 -->
     <div class="topbar-center" id="qualityNavArea" style="display:none;">
-      <button class="btn" onclick="exportActiveQualityTabCsv()">📥 필터 이력 CSV</button>
-      <button class="btn" onclick="openColdMasterModal('coffee')">📦 제품 기준 관리</button>
+      <button class="btn" onclick="exportActiveQualityTabCsv()">필터 이력 CSV</button>
+      <button class="btn" onclick="openColdMasterModal('coffee')">제품 기준 관리</button>
     </div>
 
     <!-- 재고관리 전용 상단 컨트롤 -->
     <div class="topbar-center" id="inventoryNavArea" style="display:none;">
       <button class="btn btn-accent" id="invNavAdd" onclick="focusInvForm()">+ 기준 항목 추가</button>
-      <button class="btn" id="invNavCsv" onclick="exportActiveInventoryCsv()">📥 현재 기준 CSV</button>
+      <button class="btn" id="invNavCsv" onclick="exportActiveInventoryCsv()">현재 기준 CSV</button>
       <button class="btn" id="invNavReset" onclick="resetActiveInventorySamples()">↺ 샘플 포맷 복원</button>
     </div>
 
@@ -7467,7 +7771,7 @@
       <div class="tool-menu-wrap" id="toolMenuWrap">
         <button class="tool-btn" id="toolMenuBtn" onclick="toggleToolMenu(event)" title="화면 설정" aria-haspopup="true" aria-expanded="false"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <div class="tool-menu" id="toolMenu" role="menu">
-          <button class="tool-menu-item" role="menuitem" onclick="toggleTheme(); closeToolMenu();"><span class="tm-ico" id="themeBtn">☀️</span><span>다크 / 라이트 화면<small class="tm-sub">스케줄·브리핑은 화이트 고정</small></span></button>
+          <button class="tool-menu-item" role="menuitem" onclick="toggleTheme(); closeToolMenu();"><span class="tm-ico" id="themeBtn">☀️</span><span>다크 / 라이트 화면<small class="tm-sub">이 기기만 바뀜 · 홈·스케줄은 항상 밝게</small></span></button>
           <button class="tool-menu-item hide-on-lock" role="menuitem" id="wakeBtn" onclick="toggleWakeLockQuick(); closeToolMenu();"><span class="tm-ico">🔆</span><span>화면 꺼짐 방지</span></button>
           <button class="tool-menu-item hide-on-lock" role="menuitem" onclick="toggleFullscreen(); closeToolMenu();"><span class="tm-ico">⛶</span><span>전체화면</span></button>
           <button class="tool-menu-item install-btn" role="menuitem" id="installBtn" onclick="triggerInstall(); closeToolMenu();"><span class="tm-ico">📲</span><span>앱 설치</span></button>
@@ -7480,7 +7784,7 @@
   <!-- 생산스케줄 수정 알림 배너 (실시간 감지 시 자동 표시) -->
   <div class="mod-alert-bar" id="modAlertBar">
     <div class="mod-alert-main">
-      <span class="mod-alert-pill" id="modAlertPill">🔔 스케줄 수정됨</span>
+      <span class="mod-alert-pill" id="modAlertPill">스케줄 수정됨</span>
       <span class="mod-alert-text" id="modAlertText">생산스케줄이 변경되었습니다.</span>
     </div>
     <button type="button" class="mod-ack-btn" onclick="acknowledgeCurrentModAlert()">✓ 확인 완료</button>
@@ -7619,7 +7923,7 @@
       <div class="wh-left-col">
         <div class="wh-half-panel bottle-panel">
           <div class="wh-panel-top">
-            <div class="wh-panel-title">📦 오늘 투입 보틀 (익일 병입용)</div>
+            <div class="wh-panel-title">오늘 투입 보틀 (익일 병입용)</div>
             <div class="wh-total-badge" id="wh_totalBadge">총 0 개</div>
           </div>
           <div class="bottle-grid" id="wh_bottleGrid"></div>
@@ -7634,7 +7938,7 @@
       <!-- 중간 30%: 스케줄별 투입원두 내역 (세로 전체 높이 배치) -->
       <div class="wh-half-panel sched-bean-panel" id="wh_schedBeanBox">
         <div class="wh-panel-top">
-          <div class="wh-panel-title sched-title">📋 스케줄별 투입원두 내역</div>
+          <div class="wh-panel-title sched-title">스케줄별 투입원두 내역</div>
           <span class="wh-sched-bean-count" id="wh_schedBeanCount">0대 가동</span>
         </div>
         <div class="wh-sched-bean-grid" id="wh_schedBeanList"></div>
@@ -7643,7 +7947,7 @@
       <!-- 우측 35%: 오늘 투입원두 종류별 합산 (터치 완료 지원) -->
       <div class="wh-half-panel bean-panel">
         <div class="wh-panel-top">
-          <div class="wh-panel-title bean-title" id="wh_jobsRefTitle">☕ 오늘 투입원두 종류별 합산</div>
+          <div class="wh-panel-title bean-title" id="wh_jobsRefTitle">오늘 투입원두 종류별 합산</div>
           <div class="wh-bean-header-badges">
             <span class="wh-bean-total-kg" id="wh_beanTotalKg">총 0kg</span>
             <span class="wh-bean-progress" id="wh_beanProgress">0 / 0 완료</span>
@@ -7684,7 +7988,7 @@
           </div>
           <div class="bf-updated" id="bfWUpdated"></div>
         </div>
-        <button type="button" class="bf-meet-btn" id="bfMeetBtn" onclick="openBfMeet()" title="메뉴를 숨기고 TV에 꽉 차게 (Esc로 돌아옴)">⛶ 전체 화면</button>
+        <button type="button" class="bf-meet-btn" id="bfMeetBtn" onclick="openBfMeet()" title="메뉴를 숨기고 TV에 꽉 차게 (Esc로 돌아옴)">전체 화면</button>
         <div class="bf-switch" role="tablist">
           <button type="button" id="bfTabToday" class="active" onclick="setBfTab('today')">오늘</button>
           <button type="button" id="bfTabWeek" onclick="setBfTab('week')">주간</button>
@@ -7702,10 +8006,12 @@
         </div>
         <div class="bfm-notice" id="bfmNotice"></div>
         <div class="bfm-grid">
-          <section class="bfm-col c1" id="bfmFill"></section>
-          <section class="bfm-col c2" id="bfmExtract"></section>
-          <section class="bfm-col c3" id="bfmBottle"></section>
-          <section class="bfm-col c4" id="bfmCold"></section>
+          <section class="bfm-col bfm-main" id="bfmFill" style="--a:#e5702a"></section>
+          <section class="bfm-col bfm-main" id="bfmExtract" style="--a:#1f86d1"></section>
+          <section class="bfm-col bfm-side" id="bfmBottle"></section>
+          <section class="bfm-col bfm-side" id="bfmCold"></section>
+          <section class="bfm-col bfm-side" id="bfmExp"></section>
+          <section class="bfm-col bfm-side" id="bfmWeek"></section>
         </div>
         <div class="bfm-foot" id="bfmFoot"></div>
       </div>
@@ -7777,7 +8083,7 @@
 
       <!-- 주입 완료 → 냉장창고 입고 대기 연동 -->
       <div class="cold-pending-box" id="coldPendingBox">
-        <div class="cold-pending-title">📥 주입 완료 · 냉장창고 입고 대기 (<span id="coldPendingCount">0</span>건)</div>
+        <div class="cold-pending-title">주입 완료 · 냉장창고 입고 대기 (<span id="coldPendingCount">0</span>건)</div>
         <div class="cold-pending-list" id="coldPendingList"></div>
       </div>
 
@@ -7785,8 +8091,8 @@
       <div class="cold-toolbar">
         <div class="cold-toolbar-row">
           <div class="cold-subtabs">
-            <button class="cold-subtab active" id="coldTabLot" onclick="setColdSubTab('lot')">📦 선입선출</button>
-            <button class="cold-subtab" id="coldTabHistory" onclick="setColdSubTab('history')">📋 입출고 이력</button>
+            <button class="cold-subtab active" id="coldTabLot" onclick="setColdSubTab('lot')">선입선출</button>
+            <button class="cold-subtab" id="coldTabHistory" onclick="setColdSubTab('history')">입출고 이력</button>
           </div>
           <div class="cold-filters">
             <input type="text" id="coldSearchInput" class="cold-search" placeholder="제품명 · 거래처 · LOT 검색" oninput="onColdFilterChanged()">
@@ -7811,7 +8117,7 @@
             <button class="cold-vol-pill" data-vol="2L" onclick="setColdVolFilter('2L')">2L</button>
             <button class="cold-vol-pill" data-vol="기타보틀" onclick="setColdVolFilter('기타보틀')">기타보틀</button>
             <button class="cold-vol-pill" data-vol="캔" onclick="setColdVolFilter('캔')">캔</button>
-            <button class="cold-vol-pill warn-pill" id="coldExpOnlyBtn" onclick="toggleColdExpiringFilter()">⚠️ 임박만 (D-14↓)</button>
+            <button class="cold-vol-pill warn-pill" id="coldExpOnlyBtn" onclick="toggleColdExpiringFilter()">임박만 (D-14↓)</button>
             <div class="cold-exp-adjust" title="소비기한 임박 기준 일수 조정 (자동 저장)">
               <span>임박기준 D-</span>
               <input type="number" id="coldExpWarnDaysInput" min="1" max="365" value="14" oninput="setColdExpWarnDays(this.value)">
@@ -7824,8 +8130,8 @@
         <div class="cold-toolbar-row" id="coldStatusFilterRow">
           <div class="cold-status-pills">
             <button class="cold-status-pill active" data-inv="" onclick="setColdInvFilter('')">전체 상태</button>
-            <button class="cold-status-pill" data-inv="가용" onclick="setColdInvFilter('가용')">✅ 가용 <span id="invCntAvail">0</span></button>
-            <button class="cold-status-pill" data-inv="기타" onclick="setColdInvFilter('기타')">🏷️ 기타 <span id="invCntEtc">0</span></button>
+            <button class="cold-status-pill" data-inv="가용" onclick="setColdInvFilter('가용')">가용 <span id="invCntAvail">0</span></button>
+            <button class="cold-status-pill" data-inv="기타" onclick="setColdInvFilter('기타')">기타 <span id="invCntEtc">0</span></button>
           </div>
         </div>
       </div>
@@ -7834,13 +8140,13 @@
       <div id="coldLotSection">
         <div class="cold-multiselect-bar" id="coldMultiSelectBar">
           <div class="cold-ms-left">
-            <button type="button" class="cold-hist-date-btn" onclick="selectAllFilteredColdLots()">☑️ 전체 선택</button>
+            <button type="button" class="cold-hist-date-btn" onclick="selectAllFilteredColdLots()">전체 선택</button>
             <button type="button" class="cold-hist-date-btn" onclick="clearColdLotSelection()">선택 해제</button>
             <span class="cold-ms-count" id="coldMultiSelectCount">선택된 LOT: 0건 (다중 출고 시 체크박스 선택)</span>
           </div>
           <div class="cold-ms-right">
             <span class="inv-viewsw cold-viewsw" role="group" aria-label="보기 방식"><button type="button" id="coldViewC" onclick="setColdView('cards')">카드</button><button type="button" id="coldViewT" onclick="setColdView('table')">목록</button></span>
-            <button type="button" class="btn-multi-out" id="coldMultiOutOpenBtn" onclick="openColdMultiOutModal()">🚚 선택 다중 출고 (0건)</button>
+            <button type="button" class="btn-multi-out" id="coldMultiOutOpenBtn" onclick="openColdMultiOutModal()">선택 다중 출고 (0건)</button>
           </div>
         </div>
         <div class="cold-stock-grid" id="coldStockGrid">
@@ -7863,8 +8169,8 @@
             <span style="font-size:12.5px;color:#94a3b8;font-weight:700;margin-left:4px;" id="coldHistCountInfo"></span>
           </div>
           <div class="cold-history-bar-right">
-            <button type="button" class="btn btn-dispatch" style="padding:7px 12px;font-size:13.5px;" onclick="openColdDispatchFromHistory()">🖨️ 거래처별 출고표 / CSV</button>
-            <button type="button" class="btn" style="padding:7px 12px;font-size:13.5px;" onclick="exportFilteredColdHistoryCsv()">📥 현재 이력 CSV</button>
+            <button type="button" class="btn btn-dispatch" style="padding:7px 12px;font-size:13.5px;" onclick="openColdDispatchFromHistory()">거래처별 출고표 / CSV</button>
+            <button type="button" class="btn" style="padding:7px 12px;font-size:13.5px;" onclick="exportFilteredColdHistoryCsv()">현재 이력 CSV</button>
           </div>
         </div>
         <div class="cold-history-wrap">
@@ -7907,7 +8213,7 @@
         <!-- 3) 제품별 검색 · 통계 요약 · 측정 이력 (10줄 페이지네이션) -->
         <div class="qc-panel search-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">🔍 제품별 농도 · pH 검색 및 측정 이력</div>
+            <div class="qc-panel-title">제품별 농도 · pH 검색 및 측정 이력</div>
             <div class="qc-head-right">
               <span style="font-size:12.5px;font-weight:800;color:#94a3b8;" id="qcResultCountInfo">표시: 0건</span>
             </div>
@@ -7992,7 +8298,7 @@
         <!-- 1) 당일 추출 스케줄 원터치 불러오기 -->
         <div class="qc-panel sched-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">⚡ 주입 스케줄 원터치 불러오기 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(주입일 기준 · 전날 추출분 · 칩 터치 시 제품·장비·제조일(추출일) 자동 입력)</span></div>
+            <div class="qc-panel-title">주입 스케줄 원터치 불러오기 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(주입일 기준 · 전날 추출분 · 칩 터치 시 제품·장비·제조일(추출일) 자동 입력)</span></div>
             <div class="qc-head-right">
               <input type="date" id="qc_schedDate" class="qc-input" style="width:auto;min-height:34px;padding:4px 9px;font-size:13px;" onchange="onQcSchedDateChange()" title="주입일 (전날 추출한 제품을 불러옵니다)">
               <button type="button" class="btn" style="min-height:34px;padding:5px 10px;font-size:12.5px;" onclick="setQcSchedToday()">오늘 주입</button>
@@ -8007,7 +8313,7 @@
         <!-- 2) 제품별 농도(TDS · Brix · pH) 입력 폼 -->
         <div class="qc-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">🧪 제품별 농도 · pH 입력</div>
+            <div class="qc-panel-title">제품별 농도 · pH 입력</div>
             <div class="qc-head-right">
               <button type="button" class="cal-mini-btn cal-mini-primary" style="background:#0891b2;" onclick="openMasterFromProductLock('', '')">+ 새 제품 기준 등록</button>
             </div>
@@ -8094,7 +8400,7 @@
             </div>
             <div class="qc-form-actions">
               <button type="button" class="qc-reset-btn" onclick="resetQcForm()">초기화</button>
-              <button type="button" class="qc-save-btn" id="qcSaveBtn" onclick="submitQcRecord()">💾 농도 · pH 기록 저장</button>
+              <button type="button" class="qc-save-btn" id="qcSaveBtn" onclick="submitQcRecord()">농도 · pH 기록 저장</button>
             </div>
           </div>
         </div>
@@ -8122,7 +8428,7 @@
         <!-- 3) 위생점검 이력 조회 -->
         <div class="qc-panel hyg-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">📋 위생 · CIP 점검 이력</div>
+            <div class="qc-panel-title">위생 · CIP 점검 이력</div>
             <div class="qc-head-right">
               <span style="font-size:12.5px;font-weight:800;color:#94a3b8;" id="hygResultCountInfo">표시: 0건</span>
             </div>
@@ -8198,7 +8504,7 @@
         <!-- 2) 위생 · CIP 점검 기록 입력 폼 -->
         <div class="qc-panel hyg-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">🧼 위생 · CIP 점검 기록 입력</div>
+            <div class="qc-panel-title">위생 · CIP 점검 기록 입력</div>
             <div class="qc-head-right">
               <span style="font-size:12px;font-weight:700;color:#94a3b8;">시트 '품질_위생점검' 자동 저장</span>
             </div>
@@ -8261,7 +8567,7 @@
           <div class="qc-auto-tds-bar" style="justify-content:flex-end;">
             <div class="qc-form-actions">
               <button type="button" class="qc-reset-btn" onclick="resetHygieneForm()">초기화</button>
-              <button type="button" class="qc-save-btn" style="background:#0f766e;" id="hygSaveBtn" onclick="submitHygieneRecord()">💾 위생점검 저장</button>
+              <button type="button" class="qc-save-btn" style="background:#0f766e;" id="hygSaveBtn" onclick="submitHygieneRecord()">위생점검 저장</button>
             </div>
           </div>
         </div>
@@ -8269,7 +8575,7 @@
         <!-- 1) 표준 위생점검 빠른 항목 선택 & 일괄등록 -->
         <div class="qc-panel hyg-panel">
           <div class="qc-panel-head">
-            <div class="qc-panel-title">⚡ HACCP 표준 위생 · CIP 점검 항목 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(칩 터치 시 입력칸 자동 채움)</span></div>
+            <div class="qc-panel-title">HACCP 표준 위생 · CIP 점검 항목 <span style="font-size:12px;font-weight:700;color:#94a3b8;">(칩 터치 시 입력칸 자동 채움)</span></div>
             <div class="qc-head-right">
               <button type="button" class="btn btn-accent" style="background:#0f766e;" onclick="submitDailyStandardHygiene()">✓ 오늘 표준 위생점검 5종 일괄 적합 등록</button>
             </div>
@@ -8286,7 +8592,7 @@
   <section class="view-panel" id="view_inventory">
     <div class="inv-wrap">
       <div class="inv-notice-bar">
-        <div class="inv-format-pill">📐 기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)</div>
+        <div class="inv-format-pill">기준 포맷 (시트 '재고_기준' 연동 · 모든 기기 공유)</div>
         <div class="inv-subtabs" role="tablist" aria-label="재고관리 기준 분류">
           <button type="button" class="inv-subtab active" id="invTabBottle" onclick="setInvSubTab('bottle')">보틀</button>
           <button type="button" class="inv-subtab" id="invTabBean" onclick="setInvSubTab('bean')">원두</button>
@@ -8327,14 +8633,14 @@
             <div class="inv-panel" id="btLegacyPanel" style="display:none;"></div>
             <div class="inv-panel" id="btListPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📋 보틀·캡 재고 <span class="bn-tag">보틀마다 쓰는 캡 지정</span><span class="bn-tag">투입 완료 때 보틀 1 + 캡 1</span></div>
+                <div class="qc-panel-title">보틀·캡 재고 <span class="bn-tag">보틀마다 쓰는 캡 지정</span><span class="bn-tag">투입 완료 때 보틀 1 + 캡 1</span></div>
                 <div class="qc-head-right"><span class="bn-muted" id="btUpdated"></span><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="btViewC" onclick="setInvView('cards')">카드</button><button type="button" id="btViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div class="bt-sizes" id="btSizes"></div>
             </div>
             <div class="inv-panel" id="btHistPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">🧾 입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
+                <div class="qc-panel-title">입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
                 <div class="qc-head-right">
                   <select id="btHistFilter" class="qc-select" style="width:auto;min-width:150px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderBottleHistory()"><option value="">전체 품목</option></select>
                   <span class="bn-muted" id="btHistCount"></span>
@@ -8351,11 +8657,11 @@
           <div class="qc-side">
             <div class="inv-panel" id="btEntryPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">🧴 보틀·캡 입고 · 불량 등록</div>
+                <div class="qc-panel-title">보틀·캡 입고 · 불량 등록</div>
               </div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label>품목</label><select id="bt_key" class="qc-select" onchange="updateBottleCalc()"></select></div>
-                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-bt-kind="입고" onclick="setBottleEntryKind('입고')">📦 입고</button><button type="button" data-bt-kind="기초재고" onclick="setBottleEntryKind('기초재고')">⚖ 기초 재고</button><button type="button" data-bt-kind="불량" onclick="setBottleEntryKind('불량')">🗑 불량</button></div><div class="bn-muted" id="btKindHint" style="margin-top:4px"></div></div>
+                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-bt-kind="입고" onclick="setBottleEntryKind('입고')">입고</button><button type="button" data-bt-kind="기초재고" onclick="setBottleEntryKind('기초재고')">기초 재고</button><button type="button" data-bt-kind="불량" onclick="setBottleEntryKind('불량')">불량</button></div><div class="bn-muted" id="btKindHint" style="margin-top:4px"></div></div>
                 <div class="qc-field"><label>박스 수</label><input type="number" id="bt_boxes" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="0" oninput="updateBottleCalc()"></div>
                 <div class="qc-field"><label>낱개</label><input type="number" id="bt_loose" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="0" oninput="updateBottleCalc()"></div>
                 <div class="qc-field bn-wide"><div class="bt-calc" id="btCalc"></div></div>
@@ -8364,8 +8670,8 @@
                 <div class="qc-field bt-supplier-field"><label>공급처</label><input type="text" id="bt_supplier" class="qc-input" placeholder="예: 보틀공급사"></div>
                 <div class="qc-field bn-wide"><label>비고</label><input type="text" id="bt_memo" class="qc-input" placeholder="예: 입고검사 이상 없음"></div>
               </div>
-              <div class="bn-actions"><button type="button" class="btn" onclick="resetBottleEntryForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="btSaveBtn" onclick="saveBottleEntry()">📥 입고 등록</button></div>
-              <div class="bn-note">• <b>현재고 = 입고 − 사용 − 불량</b> 자동 계산 (직접 고치지 않음)<br>• 일반창고 투입 완료 때 <b>보틀 1개 + 그 보틀이 쓰는 캡 1개</b>가 함께 빠집니다 (500ml·1L은 공용 캡).<br>• 불량은 구분에서 <b>🗑 불량</b>을 골라 개수·사유 입력 (일반창고 보틀 카드에서도 가능)<br>• 박스당 입수·안전재고·쓰는 캡은 카드를 눌러 <b>품목 설정</b>에서 바꿉니다.</div>
+              <div class="bn-actions"><button type="button" class="btn" onclick="resetBottleEntryForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="btSaveBtn" onclick="saveBottleEntry()">입고 등록</button></div>
+              <div class="bn-note">• <b>현재고 = 입고 − 사용 − 불량</b> 자동 계산 (직접 고치지 않음)<br>• 일반창고 투입 완료 때 <b>보틀 1개 + 그 보틀이 쓰는 캡 1개</b>가 함께 빠집니다 (500ml·1L은 공용 캡).<br>• 불량은 구분에서 <b>불량</b>을 골라 개수·사유 입력 (일반창고 보틀 카드에서도 가능)<br>• 박스당 입수·안전재고·쓰는 캡은 카드를 눌러 <b>품목 설정</b>에서 바꿉니다.</div>
             </div>
             <div class="inv-panel" id="btSetPanel" style="display:none;"></div>
           </div>
@@ -8379,14 +8685,14 @@
           <div class="qc-main">
             <div class="inv-panel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📦 박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
+                <div class="qc-panel-title">박스 재고 <span class="bn-tag">냉장 출고 때 고른 박스가 빠짐</span></div>
                 <div class="qc-head-right"><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="pbViewC" onclick="setInvView('cards')">카드</button><button type="button" id="pbViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div id="pbList"></div>
             </div>
             <div class="inv-panel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">🧾 입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
+                <div class="qc-panel-title">입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
                 <div class="qc-head-right"><select id="pbHistFilter" class="qc-select" aria-label="종류 고르기" style="width:auto;min-width:150px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderPaperHistory()"></select><span class="bn-muted" id="pbHistCount"></span></div>
               </div>
               <div class="cold-history-wrap bn-hist-wrap">
@@ -8399,17 +8705,17 @@
           </div>
           <div class="qc-side">
             <div class="inv-panel" id="pbEntryPanel">
-              <div class="qc-panel-head"><div class="qc-panel-title">📦 박스 입고 · 불량 등록</div></div>
+              <div class="qc-panel-head"><div class="qc-panel-title">박스 입고 · 불량 등록</div></div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label for="pb_key">종류</label><select id="pb_key" class="qc-select"></select></div>
-                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-pb-kind="입고" onclick="setPaperKind('입고')">📦 입고</button><button type="button" data-pb-kind="기초재고" onclick="setPaperKind('기초재고')">⚖ 기초 재고</button><button type="button" data-pb-kind="불량" onclick="setPaperKind('불량')">🗑 불량</button></div><div class="bn-muted" id="pbKindHint"></div></div>
+                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw bt-kind3" role="group" aria-label="구분"><button type="button" class="on" data-pb-kind="입고" onclick="setPaperKind('입고')">입고</button><button type="button" data-pb-kind="기초재고" onclick="setPaperKind('기초재고')">기초 재고</button><button type="button" data-pb-kind="불량" onclick="setPaperKind('불량')">불량</button></div><div class="bn-muted" id="pbKindHint"></div></div>
                 <div class="qc-field bn-wide" id="pbReasonRow" style="display:none;"><label>불량 사유</label><div class="bn-kind-sw bt-kind3" id="pbReasonSw"></div></div>
                 <div class="qc-field"><label for="pb_qty">수량 (장)</label><input type="number" id="pb_qty" class="qc-input" min="0" step="1" inputmode="numeric" placeholder="예: 200"></div>
                 <div class="qc-field" id="pbDateRow"><label for="pb_date" id="pbDateLbl">입고일</label><input type="date" id="pb_date" class="qc-input"></div>
                 <div class="qc-field bn-wide" id="pbSupplierRow"><label for="pb_supplier">공급처</label><input type="text" id="pb_supplier" class="qc-input" placeholder="예: 박스공급사"></div>
                 <div class="qc-field bn-wide"><label for="pb_memo">비고</label><input type="text" id="pb_memo" class="qc-input"></div>
               </div>
-              <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSaveBtn" onclick="savePaperEntry()">📥 입고 등록</button></div>
+              <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSaveBtn" onclick="savePaperEntry()">입고 등록</button></div>
               <div class="bn-note">• 처음에는 <b>기초 재고</b>로 지금 있는 장수를 넣으세요. 넣은 종류부터 출고 때 빠집니다.<br>• 냉장 <b>납품 출고</b>에서 고른 박스가 적은 장수만큼 빠지고, 출고 기록을 취소하면 되돌아옵니다.<br>• 샘플 · 폐기는 빠지지 않습니다.</div>
             </div>
             <div class="inv-panel" id="pbSetPanel" style="display:none;"></div>
@@ -8425,7 +8731,7 @@
             <div class="inv-panel bean-accent" id="beanLegacyPanel" style="display:none;"></div>
             <div class="inv-panel bean-accent" id="beanListPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">📋 원두 재고 <span class="bn-tag">입고 − 사용 자동 계산</span><span class="bn-tag">소요량 스케줄 연동</span></div>
+                <div class="qc-panel-title">원두 재고 <span class="bn-tag">입고 − 사용 자동 계산</span><span class="bn-tag">소요량 스케줄 연동</span></div>
                 <div class="qc-head-right"><span class="bn-muted" id="beanUpdated"></span><span class="inv-viewsw" role="group" aria-label="보기 방식"><button type="button" id="beanViewC" onclick="setInvView('cards')">카드</button><button type="button" id="beanViewT" onclick="setInvView('table')">목록</button></span></div>
               </div>
               <div class="inv-cards" id="beanCards"></div>
@@ -8433,7 +8739,7 @@
             </div>
             <div class="inv-panel bean-accent" id="beanHistPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">🧾 입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
+                <div class="qc-panel-title">입고·사용 기록 <span class="bn-tag">삭제 없음 · 기록 기기 표시</span></div>
                 <div class="qc-head-right">
                   <select id="beanHistFilter" class="qc-select" style="width:auto;min-width:150px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderBeanHistory()"><option value="">전체 원두</option></select>
                   <span class="bn-muted" id="beanHistCount"></span>
@@ -8451,12 +8757,12 @@
             <div class="inv-panel bean-accent" id="beanAdjustPanel" style="display:none;"></div>
             <div class="inv-panel bean-accent" id="beanInboundPanel">
               <div class="qc-panel-head">
-                <div class="qc-panel-title">☕ 원두 입고 등록</div>
+                <div class="qc-panel-title">원두 입고 등록</div>
                 <div class="qc-head-right"><span class="bn-muted">입고 1번 = 묶음 1개</span></div>
               </div>
               <div class="inv-form-grid bn-form">
                 <div class="qc-field bn-wide"><label>원두 (제품 기준에 등록한 제품명)</label><select id="bn_product" class="qc-select" onchange="onBeanProductPick()"></select></div>
-                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw" role="group" aria-label="입고 구분"><button type="button" class="on" data-bn-kind="입고" onclick="setBeanInboundKind('입고')">📦 택배 입고</button><button type="button" data-bn-kind="기초재고" onclick="setBeanInboundKind('기초재고')">⚖ 기초 재고 (실사)</button></div><div class="bn-muted" id="bnKindHint">의뢰처에서 택배로 받은 원두</div></div>
+                <div class="qc-field bn-wide"><label>구분</label><div class="bn-kind-sw" role="group" aria-label="입고 구분"><button type="button" class="on" data-bn-kind="입고" onclick="setBeanInboundKind('입고')">택배 입고</button><button type="button" data-bn-kind="기초재고" onclick="setBeanInboundKind('기초재고')">기초 재고 (실사)</button></div><div class="bn-muted" id="bnKindHint">의뢰처에서 택배로 받은 원두</div></div>
                 <div class="qc-field"><label id="bnInDateLbl">입고일</label><input type="date" id="bn_inDate" class="qc-input"></div>
                 <div class="qc-field"><label>로스팅일 (묶음 구분)</label><input type="date" id="bn_roastDate" class="qc-input"></div>
                 <div class="qc-field"><label id="bnKgLbl">입고량 (kg)</label><input type="number" id="bn_kg" class="qc-input" step="0.1" min="0" inputmode="decimal" placeholder="예: 20"></div>
@@ -8464,7 +8770,7 @@
                 <div class="qc-field bn-wide"><label>보관 위치</label><input type="text" id="bn_storage" class="qc-input" placeholder="예: 원두렉 A-1"></div>
                 <div class="qc-field bn-wide"><label>비고 (택배 · 박스 · 포장 상태)</label><input type="text" id="bn_memo" class="qc-input" placeholder="예: CJ택배 2박스, 포장 양호"></div>
               </div>
-              <div class="bn-actions"><button type="button" class="btn" onclick="resetBeanInboundForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="bnSaveBtn" onclick="saveBeanInbound()">📥 입고 등록</button></div>
+              <div class="bn-actions"><button type="button" class="btn" onclick="resetBeanInboundForm()">초기화</button><button type="button" class="btn btn-accent bn-primary" id="bnSaveBtn" onclick="saveBeanInbound()">입고 등록</button></div>
               <div class="bn-note">• <b>현재고는 직접 고치지 않습니다.</b> 입고 − 사용으로 자동 계산합니다.<br>• 처음 재고를 맞출 때는 구분을 <b>기초 재고 (실사)</b>로 골라 지금 있는 무게를 넣으세요.<br>• 일반창고에서 원두 <b>투입 완료</b>를 누르면 로스팅일이 빠른 묶음부터 빠집니다.<br>• 실제 무게가 다르면 카드를 눌러 <b>실사 조정</b> (묶음별 수량 + 사유)<br>• 제품이 목록에 없으면 냉장창고 &gt; 커피 마스터에 먼저 등록하세요.</div>
             </div>
           </div>
@@ -8474,7 +8780,7 @@
       <!-- v7.20.0 그라인더 버 교체주기 (스케줄 원두량 누적) -->
       <div class="inv-panel equip-accent" id="grinderArea">
         <div class="qc-panel-head">
-          <div class="qc-panel-title">⚙️ 그라인더 버 교체주기 <span class="bn-tag">버 1개 20톤 × 3대 = 60톤</span></div>
+          <div class="qc-panel-title">그라인더 버 교체주기 <span class="bn-tag">버 1개 20톤 × 3대 = 60톤</span></div>
           <div class="qc-head-right" id="grBadge"></div>
         </div>
         <div id="grBody"></div>
@@ -8488,7 +8794,7 @@
         <div class="qc-main">
       <div class="inv-panel" id="invListPanel">
         <div class="qc-panel-head">
-          <div class="qc-panel-title" id="invListTitle">📋 보틀 재고 관리기준 목록</div>
+          <div class="qc-panel-title" id="invListTitle">보틀 재고 관리기준 목록</div>
           <div class="qc-head-right">
             <select id="invStatusFilter" class="qc-select" style="width:auto;min-width:110px;min-height:34px;padding:4px 9px;font-size:13px;" onchange="renderInventoryView()">
               <option value="">전체 상태</option>
@@ -8513,7 +8819,7 @@
         <div class="qc-side">
       <div class="inv-panel" id="invFormPanel">
         <div class="qc-panel-head">
-          <div class="qc-panel-title" id="invFormTitle">🧴 보틀 재고 관리기준 항목 입력</div>
+          <div class="qc-panel-title" id="invFormTitle">보틀 재고 관리기준 항목 입력</div>
           <div class="qc-head-right">
             <span style="font-size:12px;font-weight:700;color:#94a3b8;" id="invFormHint">안전재고 미만 시 자동으로 '발주필요' 표시</span>
           </div>
@@ -8526,7 +8832,7 @@
         <div class="qc-auto-tds-bar" style="justify-content:flex-end;">
           <div class="qc-form-actions">
             <button type="button" class="qc-reset-btn" onclick="resetInvForm()">초기화</button>
-            <button type="button" class="inv-save-btn" id="invSaveBtn" onclick="saveInvRecord()">💾 기준 항목 저장</button>
+            <button type="button" class="inv-save-btn" id="invSaveBtn" onclick="saveInvRecord()">기준 항목 저장</button>
           </div>
         </div>
       </div>
@@ -8696,7 +9002,7 @@
   <div class="modal-backdrop" id="joinBackdrop">
     <div class="modal dv-modal dv-join">
       <div class="modal-header">
-        <div class="modal-title">🔗 이 기기를 B-Haven Works에 연결</div>
+        <div class="modal-title">이 기기를 B-Haven Works에 연결</div>
         <button class="modal-close" onclick="closeJoinModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -8723,7 +9029,7 @@
   <div class="modal-backdrop" id="devBackdrop">
     <div class="modal dv-modal dv-wide">
       <div class="modal-header">
-        <div class="modal-title">🖥️ 연결된 기기 관리</div>
+        <div class="modal-title">연결된 기기 관리</div>
         <button class="modal-close" onclick="closeDevModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -8736,7 +9042,7 @@
         <div class="test-result" id="dev_err"></div>
       </div>
       <div class="modal-footer">
-        <div style="display:flex;gap:8px;"><button class="m-btn" onclick="loadDeviceList()">새로고침</button><button class="m-btn" onclick="openRolesModal()">🔐 권한 설정</button></div>
+        <div style="display:flex;gap:8px;"><button class="m-btn" onclick="loadDeviceList()">새로고침</button><button class="m-btn" onclick="openRolesModal()">권한 설정</button></div>
         <div style="display:flex;gap:8px;"><button class="m-btn m-btn-primary" onclick="closeDevModal(); openPairModal();">＋ 새 기기 연결</button><button class="m-btn" onclick="closeDevModal()">닫기</button></div>
       </div>
     </div>
@@ -8746,7 +9052,7 @@
   <div class="modal-backdrop" id="rolesBackdrop">
     <div class="modal dv-modal dv-xwide">
       <div class="modal-header">
-        <div class="modal-title">🔐 기기 권한 설정</div>
+        <div class="modal-title">기기 권한 설정</div>
         <button class="modal-close" onclick="closeRolesModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -8766,7 +9072,7 @@
   <div class="modal-backdrop" id="settingsBackdrop">
     <div class="modal settings-modal">
       <div class="modal-header">
-        <div class="modal-title">⚙️ B-Haven Works 앱 설정</div>
+        <div class="modal-title">B-Haven Works 앱 설정</div>
         <button class="modal-close" onclick="closeSettings()">&times;</button>
       </div>
       <div class="modal-body">
@@ -8866,7 +9172,7 @@
   <div class="modal-backdrop" id="coldInModalBackdrop">
     <div class="modal cold-modal">
       <div class="modal-header" style="background:#155e75;">
-        <div class="modal-title" id="coldInTitle">📥 완제품 냉장창고 입고</div>
+        <div class="modal-title" id="coldInTitle">완제품 냉장창고 입고</div>
         <button class="modal-close" onclick="closeColdInModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -8941,7 +9247,7 @@
         <!-- 옵션: 분할 입고 (체크 시 펼침 · 입고 갯수 → 박스 수 → 낱개 순) -->
         <div class="cold-split-box" id="ci_splitBox" style="display:none;">
           <div class="cold-split-head">
-            <span style="font-size:13px;font-weight:900;color:#0e7490;">📦 분할 입고 (500ml · 1L · 2L 동시 입력)</span>
+            <span style="font-size:13px;font-weight:900;color:#0e7490;">분할 입고 (500ml · 1L · 2L 동시 입력)</span>
             <div class="cold-quick-row">
               <span style="font-size:12px;font-weight:800;color:#0e7490;">전체 입수량:</span>
               <button type="button" class="pb-quick-btn" onclick="setAllColdSplitPerBox(5)">5입</button>
@@ -9010,7 +9316,7 @@
   <div class="modal-backdrop" id="coldOutModalBackdrop">
     <div class="modal cold-modal-sm">
       <div class="modal-header" style="background:#9a3412;">
-        <div class="modal-title">📤 완제품 출고 · 조정 · 상태 변경</div>
+        <div class="modal-title">완제품 출고 · 조정 · 상태 변경</div>
         <button class="modal-close" onclick="closeColdOutModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -9035,8 +9341,8 @@
         <div class="field-row" id="co_targetStatusRow" style="display:none;">
           <label>변경할 재고 상태 (가용 또는 기타 직접 기입)</label>
           <div class="cold-inv-pills" id="co_targetInvPills" style="grid-template-columns: repeat(2, 1fr);">
-            <button type="button" class="cold-inv-pill" data-inv="가용" onclick="setColdTargetInvStatus('가용')">✅ 가용</button>
-            <button type="button" class="cold-inv-pill" data-inv="기타" onclick="setColdTargetInvStatus('기타')">🏷️ 기타 (직접 기입)</button>
+            <button type="button" class="cold-inv-pill" data-inv="가용" onclick="setColdTargetInvStatus('가용')">가용</button>
+            <button type="button" class="cold-inv-pill" data-inv="기타" onclick="setColdTargetInvStatus('기타')">기타 (직접 기입)</button>
           </div>
           <input type="text" id="co_targetInvCustom" style="display:none;margin-top:6px;font-weight:800;" placeholder="기타 상태명을 직접 입력하세요 (예: 보류, 예약, 샘플용)">
         </div>
@@ -9049,7 +9355,7 @@
         </div>
 
         <div class="cold-calc-box">
-          <div style="font-size:13px;font-weight:900;color:#9a3412;" id="co_calcLabel">📦 출고 수량 (박스 + 낱개 환산)</div>
+          <div style="font-size:13px;font-weight:900;color:#9a3412;" id="co_calcLabel">출고 수량 (박스 + 낱개 환산)</div>
           <div class="cold-calc-inputs">
             <div class="field-row"><label>박스 수</label><input type="number" id="co_boxes" min="0" value="0" oninput="updateColdOutCalc()"></div>
             <div class="cold-calc-sym">&times;</div>
@@ -9124,7 +9430,7 @@
   <div class="modal-backdrop" id="coldMultiOutModalBackdrop">
     <div class="modal multi-out-modal">
       <div class="modal-header" style="background:#9a3412;">
-        <div class="modal-title" id="cmo_modalTitle">🚚 다중 완제품 일괄 출고</div>
+        <div class="modal-title" id="cmo_modalTitle">다중 완제품 일괄 출고</div>
         <button class="modal-close" onclick="closeColdMultiOutModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -9179,13 +9485,13 @@
   <div class="modal-backdrop" id="coldMasterModalBackdrop">
     <div class="modal cold-modal">
       <div class="modal-header" style="background:#0f172a;">
-        <div class="modal-title">📦 제품 · 거래처 기준 관리</div>
+        <div class="modal-title">제품 · 거래처 기준 관리</div>
         <button class="modal-close" onclick="closeColdMasterModal()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="cold-quick-row">
-          <button type="button" class="m-btn m-btn-primary" id="cm_tabCoffeeBtn" style="background:#0891b2;" onclick="switchColdMasterTab('coffee')">📦 제품·입수량</button>
-          <button type="button" class="m-btn" id="cm_tabCustBtn" onclick="switchColdMasterTab('customer')">🏢 거래처 목록</button>
+          <button type="button" class="m-btn m-btn-primary" id="cm_tabCoffeeBtn" style="background:#0891b2;" onclick="switchColdMasterTab('coffee')">제품·입수량</button>
+          <button type="button" class="m-btn" id="cm_tabCustBtn" onclick="switchColdMasterTab('customer')">거래처 목록</button>
         </div>
 
         <div id="cm_panelCoffee" style="display:flex;flex-direction:column;gap:10px;">
@@ -9274,7 +9580,7 @@
   <div class="modal-backdrop" id="planSummaryBackdrop">
     <div class="modal summary-modal">
       <div class="modal-header" style="background:#0f172a;">
-        <div class="modal-title" id="sumModalTitle">📊 주간 · 월간 원두·보틀 소요량 자동 집계</div>
+        <div class="modal-title" id="sumModalTitle">주간 · 월간 원두·보틀 소요량 자동 집계</div>
         <button class="modal-close" onclick="closePlanSummaryModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -9289,7 +9595,7 @@
             <input type="date" id="sumStartDate" onchange="onPlanSummaryDateInput()">
             <span style="font-weight:800;color:#64748b;">~</span>
             <input type="date" id="sumEndDate" onchange="onPlanSummaryDateInput()">
-            <button type="button" class="m-btn m-btn-primary" style="padding:6px 12px;font-size:13px;" onclick="runPlanSummary(true)">🔄 집계 조회</button>
+            <button type="button" class="m-btn m-btn-primary" style="padding:6px 12px;font-size:13px;" onclick="runPlanSummary(true)">집계 조회</button>
           </div>
         </div>
 
@@ -9303,22 +9609,22 @@
 
         <div class="sum-kpi-grid">
           <div class="sum-kpi-card k-bean">
-            <div class="sum-kpi-lbl">☕ 총 소요 원두</div>
+            <div class="sum-kpi-lbl">총 소요 원두</div>
             <div class="sum-kpi-val" id="sumKpiBeanKg">0kg</div>
             <div class="sum-kpi-sub" id="sumKpiBeanMeta">0종 · 0배치 · 0일 가동</div>
           </div>
           <div class="sum-kpi-card k-500">
-            <div class="sum-kpi-lbl">🧴 500ml 보틀 (126병/박스)</div>
+            <div class="sum-kpi-lbl">500ml 보틀 (126병/박스)</div>
             <div class="sum-kpi-val" id="sumKpi500Box">0박스</div>
             <div class="sum-kpi-sub" id="sumKpi500Qty">0개</div>
           </div>
           <div class="sum-kpi-card k-1000">
-            <div class="sum-kpi-lbl">🧴 1L 보틀 (115병/박스)</div>
+            <div class="sum-kpi-lbl">1L 보틀 (115병/박스)</div>
             <div class="sum-kpi-val" id="sumKpi1000Box">0박스</div>
             <div class="sum-kpi-sub" id="sumKpi1000Qty">0개</div>
           </div>
           <div class="sum-kpi-card k-2000">
-            <div class="sum-kpi-lbl">🧴 2L 보틀 (64병/박스)</div>
+            <div class="sum-kpi-lbl">2L 보틀 (64병/박스)</div>
             <div class="sum-kpi-val" id="sumKpi2000Box">0박스</div>
             <div class="sum-kpi-sub" id="sumKpi2000Qty">0개</div>
           </div>
@@ -9327,7 +9633,7 @@
         <div class="sum-two-col">
           <div class="sum-panel">
             <div class="sum-panel-hdr">
-              <span>☕ 원두 종류별 소요량</span>
+              <span>원두 종류별 소요량</span>
               <span style="font-size:12.5px;color:#b45309;" id="sumBeanHeadTotal">총 0kg</span>
             </div>
             <div style="overflow-x:auto;">
@@ -9342,7 +9648,7 @@
 
           <div class="sum-panel">
             <div class="sum-panel-hdr">
-              <span>📦 보틀 · 용기 소요량 (올림 박스)</span>
+              <span>보틀 · 용기 소요량 (올림 박스)</span>
               <span style="font-size:12.5px;color:#0369a1;" id="sumBottleHeadTotal">총 0개</span>
             </div>
             <div style="overflow-x:auto;">
@@ -9358,7 +9664,7 @@
 
         <details class="sum-daily-details" id="sumDailyDetails">
           <summary>
-            <span>📅 일자별 상세 소요 내역 (<span id="sumDailyCount">0</span>일)</span>
+            <span>일자별 상세 소요 내역 (<span id="sumDailyCount">0</span>일)</span>
             <span style="font-size:12px;color:#64748b;">클릭하여 펼치기 / 접기</span>
           </summary>
           <div style="overflow-x:auto;">
@@ -9374,9 +9680,9 @@
       <div class="modal-footer">
         <span class="setting-hint">박스 수는 기간 총수량 기준 올림(500ml 126입 · 1L 115입 · 2L 64입)으로 발주량에 맞춰 산출됩니다.</span>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" class="m-btn m-btn-green" onclick="copyPlanSummaryText()">📋 발주 텍스트 복사</button>
-          <button type="button" class="m-btn" onclick="downloadPlanSummaryCsv()">📥 엑셀(CSV)</button>
-          <button type="button" class="m-btn" onclick="printPlanSummary()">🖨️ 인쇄</button>
+          <button type="button" class="m-btn m-btn-green" onclick="copyPlanSummaryText()">발주 텍스트 복사</button>
+          <button type="button" class="m-btn" onclick="downloadPlanSummaryCsv()">엑셀(CSV)</button>
+          <button type="button" class="m-btn" onclick="printPlanSummary()">인쇄</button>
           <button type="button" class="m-btn" onclick="closePlanSummaryModal()">닫기</button>
         </div>
       </div>
@@ -9388,7 +9694,7 @@
   <div class="modal-backdrop" id="coldDispatchBackdrop">
     <div class="modal dispatch-modal">
       <div class="modal-header" style="background:#9a3412;">
-        <div class="modal-title">🖨️ 일일 출고 내역 · 거래처별 출하 검수표 / CSV</div>
+        <div class="modal-title">일일 출고 내역 · 거래처별 출하 검수표 / CSV</div>
         <button class="modal-close" onclick="closeColdDispatchModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -9404,7 +9710,7 @@
             <input type="date" id="cd_startDate" onchange="onColdDispatchDateChange()">
             <span style="font-weight:800;color:#64748b;">~</span>
             <input type="date" id="cd_endDate" onchange="onColdDispatchDateChange()">
-            <button type="button" class="m-btn" style="padding:6px 11px;font-size:13px;" onclick="refreshColdDispatchData()">🔄 최신 이력</button>
+            <button type="button" class="m-btn" style="padding:6px 11px;font-size:13px;" onclick="refreshColdDispatchData()">최신 이력</button>
           </div>
         </div>
 
@@ -9428,22 +9734,22 @@
 
         <div class="sum-kpi-grid">
           <div class="sum-kpi-card cd-kpi-card">
-            <div class="sum-kpi-lbl">🏢 출고 거래처 / 건수</div>
+            <div class="sum-kpi-lbl">출고 거래처 / 건수</div>
             <div class="sum-kpi-val" id="cdKpiCust">0곳</div>
             <div class="sum-kpi-sub" style="color:#c2410c;" id="cdKpiCount">총 0건</div>
           </div>
           <div class="sum-kpi-card cd-kpi-card k-qty">
-            <div class="sum-kpi-lbl">📦 총 출고 수량</div>
+            <div class="sum-kpi-lbl">총 출고 수량</div>
             <div class="sum-kpi-val" id="cdKpiTotalQty">0개</div>
             <div class="sum-kpi-sub" id="cdKpiTotalBox">0박스</div>
           </div>
           <div class="sum-kpi-card cd-kpi-card k-out">
-            <div class="sum-kpi-lbl">🚚 납품 출고</div>
+            <div class="sum-kpi-lbl">납품 출고</div>
             <div class="sum-kpi-val" id="cdKpiOutQty">0개</div>
             <div class="sum-kpi-sub" style="color:#047857;" id="cdKpiOutMeta">0건</div>
           </div>
           <div class="sum-kpi-card cd-kpi-card k-smp">
-            <div class="sum-kpi-lbl">🎁 샘플 / 기타</div>
+            <div class="sum-kpi-lbl">샘플 / 기타</div>
             <div class="sum-kpi-val" id="cdKpiSampleQty">0개</div>
             <div class="sum-kpi-sub" style="color:#6d28d9;" id="cdKpiSampleMeta">0건</div>
           </div>
@@ -9454,9 +9760,9 @@
       <div class="modal-footer">
         <span class="setting-hint" id="cd_footerInfo">거래처별 출하 검수표(A4) 인쇄 및 정산용 엑셀(CSV) 내보내기를 지원합니다.</span>
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" class="m-btn m-btn-green" onclick="copyColdDispatchText()">📋 카톡/문자 복사</button>
-          <button type="button" class="m-btn" onclick="downloadColdDispatchCsv()">📥 정산용 CSV</button>
-          <button type="button" class="m-btn m-btn-primary" style="background:#ea580c;" onclick="printColdDispatch()">🖨️ 거래처별 인쇄</button>
+          <button type="button" class="m-btn m-btn-green" onclick="copyColdDispatchText()">카톡/문자 복사</button>
+          <button type="button" class="m-btn" onclick="downloadColdDispatchCsv()">정산용 CSV</button>
+          <button type="button" class="m-btn m-btn-primary" style="background:#ea580c;" onclick="printColdDispatch()">거래처별 인쇄</button>
           <button type="button" class="m-btn" onclick="closeColdDispatchModal()">닫기</button>
         </div>
       </div>
@@ -11799,7 +12105,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.24.0';
+    const APP_VERSION = 'v7.25.0';
 
     function loadConfig() {
       let saved = {};
@@ -11812,7 +12118,9 @@ var qrcode = function() {
         lockMode: Boolean(saved.lockMode),
         pin: saved.pin || '',
         wakeLock: saved.wakeLock !== undefined ? Boolean(saved.wakeLock) : true,
-        theme: saved.theme === 'light' ? 'light' : 'dark',
+        /* v7.25.0 모든 기기 밝은 화면이 기본: 예전 설정의 dark는 한 번 무시하고, 그 뒤 기기에서 고른 다크는 기억 */
+        theme: (saved.themeV === 2 && saved.theme === 'dark') ? 'dark' : 'light',
+        themeV: 2,
         scale: Number(saved.scale) || 100,
         coldExpWarnDays: Math.max(1, Math.min(365, Number(saved.coldExpWarnDays) || 14)),
         calViewSpan: saved.calViewSpan === '2week' ? '2week' : 'month',
@@ -12384,7 +12692,7 @@ var qrcode = function() {
         modDates.sort((a, b) => (b.rec.ts || 0) - (a.rec.ts || 0));
         if (modDates.length > 0) {
           const latest = modDates[0];
-          pill.textContent = `🔔 스케줄 수정 (${modDates.length}일)`;
+          pill.textContent = `스케줄 수정 (${modDates.length}일)`;
           const summary = modDates.slice(0, 3).map(x => `${Number(x.date.slice(8))}일(${x.rec.labels.slice(0, 2).join(', ')})`).join(' · ');
           text.textContent = `수정된 날짜: ${summary}` + (modDates.length > 3 ? ` 외 ${modDates.length - 3}건` : '') + ` (최근 ${latest.rec.changedAt})`;
           bar.classList.add('show');
@@ -12600,6 +12908,7 @@ var qrcode = function() {
       if (!MODE_LABELS[mode]) return;
       if (typeof bwNoteModeChange === 'function') bwNoteModeChange(activeMode, mode);   // v7.18.0 뒤로가기용 화면 기록
       activeMode = mode;
+      document.body.dataset.m = mode;
       try { sessionStorage.setItem(LAST_MODE_KEY, mode); } catch (e) {}
       document.title = `B-Haven Works · ${MODE_LABELS[mode]}`;
       if (typeof applyTheme === 'function' && cfg) applyTheme(cfg.theme);
@@ -12956,7 +13265,7 @@ var qrcode = function() {
         card.dataset.unit = unitKey;
         if (isPline) card.dataset.pgrp = item.group;
 
-        const fullLabel = item.name;
+        const fullLabel = String(item.name || '').replace(/(\d)호기-(\d)/, '$1-$2');   // GiGa 1호기-1 → GiGa 1-1 (좁은 장비 칸)
         const beanLines = String(item.bean || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         const isMultiBean = !isEmpty && !isCancelled && beanLines.length > 1;
         const beanHtml = isEmpty
@@ -12986,6 +13295,23 @@ var qrcode = function() {
       });
     }
 
+    /* v7.25.0 한 화면의 제품 이름은 모두 같은 크기: 가장 긴 이름이 한 줄에 들어가는 크기를 찾아 전부에 적용 (최소 15px, 브리핑 12px) */
+    const FIT_NAME_SEL = { extract: '#view_extract .card:not(.empty):not(.cancelled) .card-bean', filling: '#view_filling .card:not(.empty):not(.cancelled) .card-bean', briefing: '#bfMeet .bfm-row .bfm-nm b' };
+    function fitProductNames() {
+      const sel = FIT_NAME_SEL[activeMode];
+      if (!sel) return;
+      const els = Array.from(document.querySelectorAll(sel)).filter(e => e.offsetParent);
+      if (!els.length) return;
+      els.forEach(e => e.style.removeProperty('font-size'));
+      let size = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize)));
+      const apply = () => els.forEach(e => e.style.setProperty('font-size', size + 'px', 'important'));
+      const min = Math.min(activeMode === 'briefing' ? 12 : 15, size);
+      apply();
+      while (size > min && els.some(e => e.scrollWidth > e.clientWidth + 1)) { size = Math.max(min, size - 0.5); apply(); }
+    }
+    window.addEventListener('resize', () => { clearTimeout(window.__fitNamesT); window.__fitNamesT = setTimeout(fitProductNames, 80); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitProductNames());
+
     /* ===== 1. 추출 공정 ===== */
     function renderExtract(data, isCached) {
       extractData = data;
@@ -13003,6 +13329,7 @@ var qrcode = function() {
       renderEquipCards('ex_giga',   items.filter(x => x.group === 'giga'),   [], '작업 없음', '', null, modSlots);
       renderEquipCards('ex_largeA', items.filter(x => x.group === 'largeA'), [], '작업 없음', '', null, modSlots);
       renderEquipCards('ex_pline',  items.filter(x => x.group === 'plineA' || x.group === 'plineB'), [], '작업 없음', '', null, modSlots);
+      fitProductNames();
 
       const nBar = document.getElementById('ex_noticeBar');
       const nText = document.getElementById('ex_noticeText');
@@ -13211,6 +13538,7 @@ var qrcode = function() {
       renderEquipCards('fl_giga',   items.filter(x => x.group === 'giga'),   fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
       renderEquipCards('fl_largeA', items.filter(x => x.group === 'largeA'), fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
       renderEquipCards('fl_pline',  items.filter(x => x.group === 'plineA' || x.group === 'plineB'), fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
+      fitProductNames();
 
       const nBar = document.getElementById('fl_noticeBar');
       const nText = document.getElementById('fl_noticeText');
@@ -13395,7 +13723,7 @@ var qrcode = function() {
           const db = document.createElement('button');
           db.type = 'button';
           db.className = 'wh-bt-defect';
-          db.textContent = '🗑 불량';
+          db.textContent = '불량';
           db.onclick = (ev) => { ev.stopPropagation(); openBottleDefectDialog(s.key, s.label); };
           card.appendChild(db);
         }
@@ -13413,7 +13741,7 @@ var qrcode = function() {
         mText.textContent = '등록된 일반창고 메모가 없습니다.';
       }
 
-      document.getElementById('wh_jobsRefTitle').textContent = `☕ 오늘 투입원두 종류별 합산`;
+      document.getElementById('wh_jobsRefTitle').textContent = `오늘 투입원두 종류별 합산`;
       const eqOrder = EQUIP_DEFS.map(e => e.short);
       const legacyShortToCur = { '5-1': 'P1', '5-2': 'P2', '5-3': 'P3', '6-1': 'P4', '6-2': 'P5', '6-3': 'P6' };
       const eqLabelMap = {
@@ -13701,12 +14029,12 @@ var qrcode = function() {
       const reasons = info.reasons || ['찌그러짐·파손', '오염·이물', '기타'];
       const dim = document.createElement('div'); dim.id = 'btDlgDim'; dim.className = 'bt-dlg-dim'; dim.onclick = closeBottleDefectDialog;
       const dlg = document.createElement('div'); dlg.id = 'btDlg'; dlg.className = 'bt-dlg'; dlg.setAttribute('role', 'dialog');
-      dlg.innerHTML = `<h3>🗑 불량 등록 · ${escapeHtml(label)}</h3>
+      dlg.innerHTML = `<h3>불량 등록 · ${escapeHtml(label)}</h3>
         <div class="qc-field"><label>품목</label><div class="bn-kind-sw" id="btDlgKey">${pair.map((k, i) => `<button type="button" data-k="${k}" class="${i === 0 ? 'on' : ''}">${escapeHtml((st[k] && st[k].name) || k)}</button>`).join('')}</div></div>
         <div class="qc-field"><label>불량 개수</label><input type="number" id="btDlgQty" class="qc-input" min="1" step="1" inputmode="numeric" placeholder="예: 6"></div>
         <div class="qc-field"><label>사유</label><div class="bn-kind-sw bt-kind3" id="btDlgReason">${reasons.map(r => `<button type="button" data-r="${escapeHtml(r)}">${escapeHtml(r)}</button>`).join('')}</div></div>
         <div class="qc-field"><label>메모 (선택)</label><input type="text" id="btDlgMemo" class="qc-input" placeholder="예: 박스 하단 눌림"></div>
-        <div class="bn-actions"><button type="button" class="btn" id="btDlgClose">닫기</button><button type="button" class="btn btn-accent bn-primary bt-danger" id="btDlgSave">🗑 불량 등록</button></div>`;
+        <div class="bn-actions"><button type="button" class="btn" id="btDlgClose">닫기</button><button type="button" class="btn btn-accent bn-primary bt-danger" id="btDlgSave">불량 등록</button></div>`;
       document.body.appendChild(dim); document.body.appendChild(dlg);
       const pick = (boxId, attr) => dlg.querySelectorAll(`#${boxId} button`).forEach(b => b.onclick = () => {
         dlg.querySelectorAll(`#${boxId} button`).forEach(x => x.classList.toggle('on', x === b));
@@ -13715,7 +14043,7 @@ var qrcode = function() {
       pick('btDlgKey', 'k'); pick('btDlgReason', 'r');
       dlg.querySelector('#btDlgClose').onclick = closeBottleDefectDialog;
       const qtyEl = dlg.querySelector('#btDlgQty');
-      const syncBtn = () => { const n = Math.round(Number(qtyEl.value) || 0); dlg.querySelector('#btDlgSave').textContent = n > 0 ? `🗑 불량 등록 (재고 −${btNum(n)})` : '🗑 불량 등록'; };
+      const syncBtn = () => { const n = Math.round(Number(qtyEl.value) || 0); dlg.querySelector('#btDlgSave').textContent = n > 0 ? `불량 등록 (재고 −${btNum(n)})` : '불량 등록'; };
       qtyEl.oninput = syncBtn;
       qtyEl.focus();
       dlg.querySelector('#btDlgSave').onclick = async () => {
@@ -14553,7 +14881,7 @@ var qrcode = function() {
             })()}
           </div>
           ${(isNarrowDay && jobCount > 0)
-            ? `<div class="wkend-prod" title="생산 ${jobCount}건 · 눌러서 상세 보기·편집"><span>🏭 생산</span><b>${jobCount}건</b></div>`
+            ? `<div class="wkend-prod" title="생산 ${jobCount}건 · 눌러서 상세 보기·편집"><span>생산</span><b>${jobCount}건</b></div>`
             : `<div class="cell-split">
             <div class="mini-col left">${entry ? renderMini(leftDefs, entry.slots) : ''}</div>
             <div class="mini-col">${entry ? renderMini(rightDefs, entry.slots) : ''}</div>
@@ -15363,7 +15691,7 @@ var qrcode = function() {
     function syncColdExpWarnUI() {
       const days = getColdExpWarnDays();
       const btn = document.getElementById('coldExpOnlyBtn');
-      if (btn) btn.textContent = `⚠️ 임박만 (D-${days}↓)`;
+      if (btn) btn.textContent = `임박만 (D-${days}↓)`;
       const inp = document.getElementById('coldExpWarnDaysInput');
       if (inp && String(inp.value) !== String(days)) inp.value = days;
     }
@@ -15432,9 +15760,9 @@ var qrcode = function() {
 
     function formatInvStatusLabel(st, isShort) {
       const v = normalizeInvStatus(st);
-      if (v === '가용') return isShort ? '가용' : '✅ 가용';
-      if (v === '기타') return isShort ? '기타' : '🏷️ 기타';
-      return isShort ? `기타(${v})` : `🏷️ 기타 (${v})`;
+      if (v === '가용') return isShort ? '가용' : '가용';
+      if (v === '기타') return isShort ? '기타' : '기타';
+      return isShort ? `기타(${v})` : `기타 (${v})`;
     }
 
     function cleanColdProductName(raw) {
@@ -15926,7 +16254,7 @@ var qrcode = function() {
       if (!el) return;
       const topCusts = getVisibleCustomerNames().slice(0, 8);
       el.innerHTML = topCusts.map(c =>
-        `<span class="cust-chip-wrap"><button type="button" class="cold-chip-btn" data-val="${escapeHtml(c)}">🏢 ${escapeHtml(c)}</button><button type="button" class="cust-chip-del" data-del-cust="${escapeHtml(c)}" title="오타 거래처 목록에서 삭제">&times;</button></span>`
+        `<span class="cust-chip-wrap"><button type="button" class="cold-chip-btn" data-val="${escapeHtml(c)}">${escapeHtml(c)}</button><button type="button" class="cust-chip-del" data-del-cust="${escapeHtml(c)}" title="오타 거래처 목록에서 삭제">&times;</button></span>`
       ).join('');
     }
 
@@ -15937,9 +16265,9 @@ var qrcode = function() {
       const meta = findCustomerMetaByName(inp.value);
       if (meta && (meta.address || meta.phone || meta.cleanMemo)) {
         const parts = [];
-        if (meta.phone) parts.push(`📞 ${escapeHtml(meta.phone)}`);
-        if (meta.address) parts.push(`📍 ${escapeHtml(meta.address)}`);
-        if (meta.cleanMemo) parts.push(`📝 ${escapeHtml(meta.cleanMemo)}`);
+        if (meta.phone) parts.push(`${escapeHtml(meta.phone)}`);
+        if (meta.address) parts.push(`${escapeHtml(meta.address)}`);
+        if (meta.cleanMemo) parts.push(`${escapeHtml(meta.cleanMemo)}`);
         hint.innerHTML = parts.join(' &nbsp;·&nbsp; ');
         hint.classList.add('show');
       } else {
@@ -16242,9 +16570,9 @@ var qrcode = function() {
         const statusHtml = (lot) => {
           const etcStates = lot.activeStates.filter(st => st !== '가용');
           let badge = '';
-          if (coldInvFilter === '가용') badge = `<span class="cold-inv-badge inv-가용">✅ 가용</span>`;
+          if (coldInvFilter === '가용') badge = `<span class="cold-inv-badge inv-가용">가용</span>`;
           else if (coldInvFilter === '기타') {
-            const etcLbl = etcStates.length === 1 ? formatInvStatusLabel(etcStates[0], false) : `🏷️ 기타 (${etcStates.length}종)`;
+            const etcLbl = etcStates.length === 1 ? formatInvStatusLabel(etcStates[0], false) : `기타 (${etcStates.length}종)`;
             badge = `<span class="cold-inv-badge inv-기타">${escapeHtml(etcLbl)}</span>`;
           } else if (lot.activeStates.length === 1) {
             if (lot.primaryStatus !== '가용') badge = `<span class="cold-inv-badge inv-${getInvStatusClass(lot.primaryStatus)}">${escapeHtml(formatInvStatusLabel(lot.primaryStatus, false))}</span>`;
@@ -16636,8 +16964,8 @@ var qrcode = function() {
         : ((preset && preset.equipName) ? preset.equipName : '');
 
       document.getElementById('coldInTitle').textContent = eqSummary
-        ? `📥 주입 완료 합산 입고 (${eqSummary})`
-        : '📥 완제품 냉장창고 입고';
+        ? `주입 완료 합산 입고 (${eqSummary})`
+        : '완제품 냉장창고 입고';
 
       // v5.9: 등록 제품만 선택 잠금 (순수 제품명으로 마스터 매칭, 미등록 시 등록 유도 배너 표시)
       syncAllProductSelectOptions();
@@ -16674,7 +17002,7 @@ var qrcode = function() {
       const pBar = document.getElementById('ci_plannedBar');
       if (coldInPlannedQty > 0) {
         document.getElementById('ci_plannedText').textContent =
-          `💡 ${isMergedPreset ? '합산 ' : ''}예정 수량: ${coldInPlannedQty.toLocaleString()}개 (${eqSummary}) — 실물 확인 후 입력하세요.`;
+          `${isMergedPreset ? '합산 ' : ''}예정 수량: ${coldInPlannedQty.toLocaleString()}개 (${eqSummary}) — 실물 확인 후 입력하세요.`;
         pBar.classList.add('show');
       } else {
         pBar.classList.remove('show');
@@ -16876,7 +17204,7 @@ var qrcode = function() {
       const opt = it => `<option value="${it.key}"${it.key === sel.key ? ' selected' : ''}>${escapeHtml(it.name)}${it.started ? ` (${it.stock.toLocaleString()}장)` : ' (재고 미입력)'}</option>`;
       const ice = it => it.key.startsWith('ice');
       const main = x < 0;
-      return `<div class="paper-row" data-box-row="${x}"><label>📦 ${main ? '포장 박스' : '추가 박스'} <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}', ${x})">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup>${main ? `<option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option>` : ''}</select></label>
+      return `<div class="paper-row" data-box-row="${x}"><label>${main ? '포장 박스' : '추가 박스'} <select data-box-pick onchange="pickPaperBox(this, '${rowIdx}', ${x})">${sel.key ? '' : '<option value="" selected>박스를 골라 주세요</option>'}<optgroup label="종이박스">${p.items.filter(it => !ice(it)).map(opt).join('')}</optgroup><optgroup label="아이스박스">${p.items.filter(ice).map(opt).join('')}</optgroup>${main ? `<option value="none"${sel.key === 'none' ? ' selected' : ''}>박스 안 씀</option>` : ''}</select></label>
         <label data-box-count-wrap><input type="number" data-box-count min="0" step="1" inputmode="numeric" aria-label="${main ? '포장 박스' : '추가 박스'} 장수" oninput="setPaperCount(this, '${rowIdx}', ${x})"> 장</label>${main ? '' : `<button type="button" class="paper-del" data-box-del aria-label="추가 박스 빼기" onclick="removePaperBox('${rowIdx}', ${x})">✕</button>`}<span data-box-info></span></div>`;
     }
     function paperPickHtml(sel, rowIdx) {
@@ -17137,14 +17465,14 @@ var qrcode = function() {
       const pb = Math.max(1, Number(document.getElementById('co_perBox').value) || (coldOutTargetLot ? coldOutTargetLot.perBox : 24));
 
       if (isAdj && coldOutTargetLot) {
-        calcLabel.textContent = '🔧 실사 후 실제 창고 수량 입력 (차이 자동 계산)';
+        calcLabel.textContent = '실사 후 실제 창고 수량 입력 (차이 자동 계산)';
         document.getElementById('co_boxes').value = Math.floor(coldOutTargetLot.qty / pb);
         document.getElementById('co_pcs').value = coldOutTargetLot.qty % pb;
         saveBtn.textContent = '실사 조정 저장';
         saveBtn.style.background = '#6d28d9';
         hint.textContent = '현재고와 실제 수량의 차이만큼 조정 이력이 기록됩니다. 수량이 같아도 박스입수 등 수정 내용은 저장됩니다.';
       } else if (isStatus && coldOutTargetLot) {
-        calcLabel.textContent = '🔄 상태 변경 수량 (기본 전량 선택됨 · 부분 변경 가능)';
+        calcLabel.textContent = '상태 변경 수량 (기본 전량 선택됨 · 부분 변경 가능)';
         document.getElementById('co_boxes').value = Math.floor(coldOutTargetLot.qty / pb);
         document.getElementById('co_pcs').value = coldOutTargetLot.qty % pb;
         saveBtn.textContent = '상태 변경 저장';
@@ -17153,7 +17481,7 @@ var qrcode = function() {
         const defaultNext = curInv === '가용' ? '기타' : '가용';
         setColdTargetInvStatus(defaultNext);
       } else {
-        calcLabel.textContent = `📦 ${type} 수량 (박스 + 낱개 환산)`;
+        calcLabel.textContent = `${type} 수량 (박스 + 낱개 환산)`;
         document.getElementById('co_boxes').value = 0;
         document.getElementById('co_pcs').value = 0;
         saveBtn.textContent = `${type} 저장`;
@@ -17322,7 +17650,7 @@ var qrcode = function() {
       cntEl.textContent = cnt > 0
         ? `선택된 LOT: ${cnt}건`
         : '선택된 LOT: 0건 (다중 출고할 LOT를 체크하세요)';
-      btn.textContent = `🚚 선택 다중 출고 (${cnt}건)`;
+      btn.textContent = `선택 다중 출고 (${cnt}건)`;
       btn.classList.toggle('ready', cnt > 0);
     }
 
@@ -17391,7 +17719,7 @@ var qrcode = function() {
         return;
       }
 
-      document.getElementById('cmo_modalTitle').textContent = `🚚 다중 완제품 일괄 출고 (${coldMultiOutRows.length}건 선택)`;
+      document.getElementById('cmo_modalTitle').textContent = `다중 완제품 일괄 출고 (${coldMultiOutRows.length}건 선택)`;
       document.getElementById('cmo_customer').value = '';
       document.getElementById('cmo_memo').value = '';
       renderCustomerChipButtons('cmo_customerChips');
@@ -17667,7 +17995,7 @@ ${overLabels.join(', ')}
             const grp = filtered.filter(c => c._meta.containerType === ct)
               .sort((a, b) => String(a._meta.displayName || '').localeCompare(String(b._meta.displayName || ''), 'ko'));
             if (grp.length === 0) return;
-            htmlRows += `<tr class="cm-group-hdr-row"><td colspan="5">📦 ${escapeHtml(ct)} (${grp.length}종)</td></tr>`;
+            htmlRows += `<tr class="cm-group-hdr-row"><td colspan="5">${escapeHtml(ct)} (${grp.length}종)</td></tr>`;
             htmlRows += grp.map(rowHtml).join('');
           });
           tbody.innerHTML = htmlRows;
@@ -18820,7 +19148,7 @@ ${overLabels.join(', ')}
           ${tags.map(t => `<span class="bf-wday-tag">${escapeHtml(t)}</span>`).join('')}
           ${p.lines.length ? `<div class="bf-wday-sum">원두 <b>${(Math.round(p.total * 10) / 10).toLocaleString()}kg</b> · 장비 ${new Set(p.lines.map(l => l.def.id)).size}대</div>
           <ul>${items.slice(0, 6).map(([n, kg]) => `<li><span>${escapeHtml(n)}</span><b>${(Math.round(kg * 10) / 10).toLocaleString()}</b></li>`).join('')}${items.length > 6 ? `<li class="more">외 ${items.length - 6}종</li>` : ''}</ul>` : '<div class="bf-wday-off">생산 없음</div>'}
-          ${p.e && p.e.notice ? `<div class="bf-wday-note">★ ${escapeHtml(p.e.notice)}</div>` : ''}
+          ${p.e && p.e.notice ? `<div class="bf-wday-note">${escapeHtml(p.e.notice)}</div>` : ''}
         </div>`;
       }).join('');
       if (!isCached) setSyncStatus('ok', `주간 브리핑 갱신 ${formatTime12(new Date())}`);
@@ -18835,7 +19163,8 @@ ${overLabels.join(', ')}
       const cached = loadCache(cacheKey);
       if (cached) renderBriefing(cached, true);
       setSyncStatus('loading', '브리핑 불러오는 중...');
-      const need = Array.from(new Set([today.slice(0, 7), addDaysStr(today, 1).slice(0, 7)]));   // v7.15.2 내일 추출 요약
+      const wkMon = bfMondayOf(today);
+      const need = Array.from(new Set([today, addDaysStr(today, 1), wkMon, addDaysStr(wkMon, 6)].map(d => d.slice(0, 7))));   // 내일 추출 + 이번 주 추출(지난달 · 다음 달에 걸칠 수 있음)
       const jobs = need.map(ym => apiGet({ action: 'month', year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) }).then(r => ({ kind: 'month', ym, r })));
       jobs.push(apiGet({ action: 'filling', date: today }).then(r => ({ kind: 'filling', r })));
       jobs.push(apiGet({ action: 'cold', force: '0' }).then(r => ({ kind: 'cold', r })));
@@ -19222,134 +19551,147 @@ ${overLabels.join(', ')}
       }, 2000);
     });
 
-    /* v7.15.2 목록은 모두 보여 줌: 칸에 넘치면 그 칸 글씨를 조금씩 줄여 맞추고(최소 72%),
-       그래도 넘치면 판 전체를 아래로 늘림(숨기지 않음). 화면 안에서는 남은 화면 높이에 맞춤 */
+    /* v7.25.0 브리핑 화면 = 위에 주입 · 추출(크게), 아래에 보조 그래프 4개(보틀 병 모양 · 냉장 도넛 · 소비기한 막대 · 이번 주 추출 막대) + 내일 추출
+       화면 안에서는 내용만큼 길어지고, 전체 화면(TV)에서는 한 화면에 들어올 때까지 글씨를 조금씩 줄임(최소 70%). 그래도 넘치면 스크롤 */
     function bfMeetFit() {
       const el = document.getElementById('bfMeet');
-      if (!el || !el.offsetParent && !el.classList.contains('is-full')) return;
+      if (!el) return;
       el.classList.remove('grow');
-      if (window.innerWidth < 760 && !el.classList.contains('is-full')) {   // 휴대폰: 한 줄로 쌓고 모두 펼침
-        el.style.height = '';
-        el.querySelectorAll('.bfm-list').forEach(ul => { ul.style.fontSize = ''; ul.classList.remove('two'); });
-        return;
+      el.style.fontSize = '';
+      if (el.classList.contains('is-full')) {
+        const cols = Array.from(el.querySelectorAll('.bfm-col'));
+        const over = () => el.scrollHeight > el.clientHeight + 1 || cols.some(c => c.scrollHeight > c.clientHeight + 1);
+        const base = parseFloat(getComputedStyle(el).fontSize);
+        let k = 1;
+        fitProductNames();
+        while (k > 0.7 && over()) { k -= 0.03; el.style.fontSize = (base * k).toFixed(2) + 'px'; fitProductNames(); }
+        if (over()) el.classList.add('grow');
       }
-      if (el.classList.contains('is-full')) el.style.height = '';
-      else {
-        const top = el.getBoundingClientRect().top + (window.scrollY || 0);
-        el.style.height = Math.max(560, Math.floor(window.innerHeight - top - 14)) + 'px';
-      }
-      let over = false;
-      const fits = ul => ul.scrollHeight <= ul.clientHeight + 1;
-      const shrink = (ul, min, start) => { let sc = start || 1; ul.style.fontSize = start ? start + 'em' : ''; while (!fits(ul) && sc > min) { sc = Math.round((sc - 0.04) * 100) / 100; ul.style.fontSize = sc + 'em'; } };
-      el.querySelectorAll('.bfm-list').forEach(ul => {
-        ul.classList.remove('two');
-        shrink(ul, 0.84);                                  // 1) 글씨 조금 줄이기
-        if (!fits(ul) && ul.children.length > 5) {         // 2) 두 줄로 나눠 놓기
-          ul.classList.add('two');
-          shrink(ul, 0.68, 0.8);                           //    두 줄일 땐 글씨를 작게 시작해 이름이 잘리지 않게
-        }
-        if (!fits(ul)) over = true;                        // 3) 그래도 넘치면 판을 아래로 늘림
-      });
-      if (over) { el.classList.add('grow'); if (!el.classList.contains('is-full')) el.style.height = ''; }
+      fitProductNames();
+    }
+    function bfMondayOf(ds) { return addDaysStr(ds, -((new Date(ds + 'T12:00:00').getDay() + 6) % 7)); }
+
+    const BF_VOL_ORDER = ['500ml', '1L', '2L', '캔', '기타보틀'];
+    const bfNumText = v => Number(v || 0).toLocaleString();
+    const bfKgText = v => (Math.round(v * 10) / 10).toLocaleString();
+
+    /* 병 모양: 채움 = 오늘 주입 후 남는 양, 점선 = 안전재고 */
+    function bfBottleSvg(r, i) {
+      const left = Math.max(0, r.stock - r.use), scale = Math.max(r.stock, r.safety * 1.6, 1), top = 8, bottom = 96;
+      const y = v => (bottom - (bottom - top) * Math.min(1, v / scale)).toFixed(1);
+      const st = r.stock - r.use < 0 ? ['bad', `부족 −${bfNumText(r.use - r.stock)}`] : (r.safety > 0 && left < r.safety ? ['warn', '발주 필요'] : ['ok', '충분']);
+      const p = 'M18 4h16v14c0 6 10 9 10 20v50a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V38c0-11 10-14 10-20z';
+      return `<li class="bfm-bt ${st[0]}" title="${escapeHtml(r.name)}: 남음 ${bfNumText(left)} · 안전재고 ${bfNumText(r.safety)}"><svg viewBox="0 0 52 100" aria-hidden="true"><clipPath id="bfmClip${i}"><path d="${p}"/></clipPath><path d="${p}" class="bfm-body"/><rect clip-path="url(#bfmClip${i})" x="0" width="52" y="${y(left)}" height="100" class="bfm-liq"/>${r.safety > 0 ? `<path d="M2 ${y(r.safety)}H50" class="bfm-safe"/>` : ''}</svg><b>${escapeHtml(r.label)}</b><span>${bfNumText(left)}</span><em>${st[1]}</em></li>`;
+    }
+    function bfRing(parts, total) {
+      const R = 44, C = 2 * Math.PI * R, gap = parts.length > 1 ? 2.5 : 0;
+      let off = 0;
+      const arcs = parts.map(p => {
+        const len = p.v / total * C;
+        const s = `<circle cx="60" cy="60" r="${R}" stroke="${BF_VOL_COLOR[p.k]}" stroke-dasharray="${Math.max(0.5, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"><title>${p.k} ${bfNumText(p.v)}개</title></circle>`;
+        off += len;
+        return s;
+      }).join('');
+      return `<svg viewBox="0 0 120 120" class="bfm-donut" role="img" aria-label="냉장 재고 용량별 비율"><circle cx="60" cy="60" r="${R}" class="bfm-track"/>${arcs}<text x="60" y="61" class="bfm-dn">${bfNumText(total)}</text><text x="60" y="76" class="bfm-du">개</text></svg>`;
+    }
+    /* 세로 막대: [{ l: 이름, v: 값, c: 색 이름, z: 0일 때 글자, t: 설명 }] */
+    function bfColumns(list, fmt) {
+      const max = Math.max(...list.map(x => x.v), 1);
+      return `<div class="bfm-cbars">${list.map(x => `<div class="bfm-cbar ${x.c || ''}" title="${escapeHtml(x.t || x.l)} ${fmt(x.v)}"><span>${x.v ? fmt(x.v) : x.z}</span><i style="height:${x.v ? Math.max(0.25, x.v / max * 6).toFixed(2) : 0}em"></i><b>${x.l}</b></div>`).join('')}</div>`;
     }
 
     function renderBfMeet(d, isCached) {
       const today = d.date || getTodayStr();
-      const entry = (d.days || {})[today] || null;
+      const days = d.days || {};
+      const entry = days[today] || null;
       const md = ds => { const x = new Date(ds + 'T12:00:00'); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${['일', '월', '화', '수', '목', '금', '토'][x.getDay()]})`; };
-      const num = v => Number(v || 0).toLocaleString();
-      const kgS = v => (Math.round(v * 10) / 10).toLocaleString();
       const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      const empty = t => `<div class="bfm-empty">${t}</div>`;
+      const dot = (c, name, v) => `<span><i style="background:${c}"></i>${name} <b>${v}</b></span>`;
+      const main = (ico, title, big, unit, bar, meta, body) => `<header class="bfm-mh"><span class="bfm-ico">${ico}</span><h2>${title}</h2><div class="bfm-big">${big}${unit ? `<small>${unit}</small>` : ''}</div></header>
+        <div class="bfm-seg">${bar}</div><div class="bfm-meta">${meta}</div>${body}`;
+      const side = (title, note, body) => `<header class="bfm-sh"><h3>${title}</h3><small>${note}</small></header>${body}`;
+      const listOf = rows => `<ul class="bfm-list${rows.length > 4 ? ' two' : ''}" style="--r:${Math.ceil(rows.length / 2)}">${rows.join('')}</ul>`;
+
       set('bfmDate', md(today));
       set('bfmTags', entry && entry.summary ? String(entry.summary).split(/[·,]/).map(x => x.trim()).filter(Boolean).map(t => `<span>${escapeHtml(t)}</span>`).join('') : '');
       set('bfmUpd', (isCached ? '저장된 화면 · ' : '') + '갱신 ' + formatTime12(new Date(d.at || Date.now())));
       const nb = document.getElementById('bfmNotice');
       if (nb) { const t = entry && entry.notice ? String(entry.notice).trim() : ''; nb.innerHTML = t ? `<span class="bfm-ntag">특이사항</span><span class="bfm-ntxt">${escapeHtml(t).replace(/\n/g, ' · ')}</span>` : ''; nb.hidden = !t; }
 
-      const head = (n, title, big, unit, sub) => `<header class="bfm-ch"><span class="bfm-no">${n}</span><h2>${title}</h2></header>
-        <div class="bfm-big">${big}${unit ? `<small>${unit}</small>` : ''}</div><div class="bfm-sub">${sub}</div>`;
-      const empty = t => `<div class="bfm-empty">${t}</div>`;
-
-      /* 1 주입 (전일 추출분) */
+      /* 주입 (전일 추출분) */
       const f = d.filling || {};
-      const fItems = (f && f.found !== false) ? expandSlotItemsForBoard(f.items || []) : [];
-      const fActive = fItems.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
-      const totals = { '500ml': 0, '1L': 0, '2L': 0, '캔': 0, '기타보틀': 0 };
-      fActive.forEach(it => { const k = getVolKey(it.vol); if (k && k in totals) totals[k] += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0; });
-      const fillTotal = Object.values(totals).reduce((a, b) => a + b, 0);
+      const fActive = (f.found !== false ? expandSlotItemsForBoard(f.items || []) : []).filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
       const doneList = f.fillDoneList || [];
-      const fillDone = fActive.filter(it => isExpandedItemDone(it, doneList)).length;
-      const byF = {};
+      const totals = {}, byF = {};
+      let fillDone = 0;
       fActive.forEach(it => {
-        const nm = (splitBeanAndKg(String(it.bean || '')).name || String(it.bean || '')).trim() || '(제품 미입력)';
-        const vk = getVolKey(it.vol) || '';
-        const r = byF[nm + '|' + vk] = byF[nm + '|' + vk] || { name: nm, vol: vk, qty: 0, eq: [], n: 0, done: 0 };
-        r.qty += Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0;
-        if (it.name) r.eq.push(String(it.name));
-        r.n++; if (isExpandedItemDone(it, doneList)) r.done++;
+        const qty = Number(String(it.qty || '').replace(/[^0-9]/g, '')) || 0;
+        const vol = getVolKey(it.vol) || '';
+        const name = (splitBeanAndKg(String(it.bean || '')).name || String(it.bean || '')).trim() || '(제품 미입력)';
+        const done = isExpandedItemDone(it, doneList);
+        if (vol) totals[vol] = (totals[vol] || 0) + qty;
+        const r = byF[name + '|' + vol] = byF[name + '|' + vol] || { name, vol, qty: 0, eq: [], n: 0, done: 0 };
+        r.qty += qty; r.n++;
+        if (it.name) r.eq.push(String(it.name).replace('대형 ', '대').replace('GiGa ', 'G').replace('호기', ''));
+        if (done) { r.done++; fillDone++; }
       });
+      const fillTotal = Object.values(totals).reduce((a, b) => a + b, 0);
+      const vols = BF_VOL_ORDER.filter(k => totals[k]);
       const fRows = Object.values(byF).sort((a, b) => b.qty - a.qty);
-      const volChips = Object.keys(totals).filter(k => totals[k] > 0).map(k => `<span class="bfm-vchip" style="--c:${BF_VOL_COLOR[k]}"><i></i>${k} <b>${num(totals[k])}</b></span>`).join('');
-      set('bfmFill', head(1, '오늘 주입', fillTotal ? num(fillTotal) : '-', fillTotal ? '개' : '', fActive.length ? `전일 추출분 ${fActive.length}건 · 완료 <b>${fillDone}/${fActive.length}</b>` : '주입할 전일 추출분 없음')
-        + (volChips ? `<div class="bfm-vchips">${volChips}</div>` : '')
-        + (fRows.length ? `<ul class="bfm-list">${fRows.map(r => `<li class="bfm-row${r.done === r.n ? ' done' : ''}"><span class="bfm-tag" style="--c:${BF_VOL_COLOR[r.vol] || '#64748b'}">${escapeHtml(r.vol || '용량?')}</span><span class="bfm-nm"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.eq.join(' · '))}</small></span><span class="bfm-val">${num(r.qty)}<small>개</small></span>${r.done === r.n ? '<span class="bfm-ok">완료</span>' : ''}</li>`).join('')}</ul>` : empty('오늘 주입할 제품이 없습니다')));
+      set('bfmFill', main(HOME_ICO.filling, '오늘 주입', fillTotal ? bfNumText(fillTotal) : '-', fillTotal ? '개' : '',
+        vols.map(k => `<i style="flex:${totals[k]} 1 0;background:${BF_VOL_COLOR[k]}" title="${k} ${bfNumText(totals[k])}개"></i>`).join(''),
+        vols.map(k => dot(BF_VOL_COLOR[k], k, bfNumText(totals[k]))).join('') + (fActive.length ? `<span class="r">완료 <b>${fillDone}/${fActive.length}</b></span>` : ''),
+        fRows.length ? listOf(fRows.map(r => `<li class="bfm-row${r.done === r.n ? ' done' : ''}"><span class="bfm-tag" style="--c:${BF_VOL_COLOR[r.vol] || '#64748b'}">${escapeHtml(r.vol || '용량?')}</span><span class="bfm-nm"><b title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</b><small>${escapeHtml(r.eq.join(' · '))}</small></span><span class="bfm-val">${r.done === r.n ? '<em>✓</em>' : ''}${bfNumText(r.qty)}<small>개</small></span></li>`)) : empty('주입할 전일 추출분이 없습니다')));
 
-      /* 2 추출 */
+      /* 추출 */
       const lines = bfEntryLines(entry);
       const kgTotal = lines.reduce((a, l) => a + l.kg, 0);
-      const activeEquip = new Set(lines.map(l => l.def.id)).size;
-      const prodCnt = new Set(lines.map(l => l.name)).size;
       const kgMax = Math.max(...lines.map(l => l.kg), 1);
-      set('bfmExtract', head(2, '오늘 추출', kgTotal ? kgS(kgTotal) : '-', kgTotal ? 'kg' : '', lines.length ? `제품 <b>${prodCnt}</b>종 · 장비 <b>${activeEquip}</b>/${EQUIP_DEFS.length}대 가동` : '오늘 추출 일정 없음')
-        + (lines.length ? `<ul class="bfm-list">${lines.map(l => `<li class="bfm-row bar"><span class="bfm-eq" style="--c:${BF_GRP_COLOR[l.def.group] || '#2563eb'}">${escapeHtml(l.label)}</span><span class="bfm-nm"><b>${escapeHtml(l.name)}</b><span class="bfm-bar"><i style="width:${(l.kg / kgMax * 100).toFixed(1)}%;background:${BF_GRP_COLOR[l.def.group] || '#2563eb'}"></i></span></span><span class="bfm-val">${l.kg ? kgS(l.kg) : '-'}<small>kg</small></span></li>`).join('')}</ul>` : empty('오늘 추출할 제품이 없습니다')));
+      const byG = {};
+      lines.forEach(l => { const g = BF_GRP_NAME[l.def.group]; byG[g] = byG[g] || { c: BF_GRP_COLOR[l.def.group], kg: 0 }; byG[g].kg += l.kg; });
+      const grps = ['대형', 'GiGa', 'P라인'].filter(g => byG[g] && byG[g].kg);
+      set('bfmExtract', main(HOME_ICO.extract, '오늘 추출', kgTotal ? bfKgText(kgTotal) : '-', kgTotal ? 'kg' : '',
+        grps.map(g => `<i style="flex:${byG[g].kg} 1 0;background:${byG[g].c}" title="${g} ${bfKgText(byG[g].kg)}kg"></i>`).join(''),
+        grps.map(g => dot(byG[g].c, g, bfKgText(byG[g].kg))).join('') + (lines.length ? `<span class="r">장비 <b>${new Set(lines.map(l => l.def.id)).size}/${EQUIP_DEFS.length}</b>대</span>` : ''),
+        lines.length ? listOf(lines.map(l => `<li class="bfm-row"><span class="bfm-tag soft" style="--c:${BF_GRP_COLOR[l.def.group]}">${escapeHtml(l.label)}</span><span class="bfm-nm"><b title="${escapeHtml(l.name)}">${escapeHtml(l.name)}</b><u><i style="width:${(l.kg / kgMax * 100).toFixed(1)}%;background:${BF_GRP_COLOR[l.def.group]}"></i></u></span><span class="bfm-val">${l.kg ? bfKgText(l.kg) : '-'}<small>kg</small></span></li>`)) : empty('오늘 추출할 제품이 없습니다')));
 
-      /* 3 보틀 (오늘 주입 후 남는 양) */
-      const bRows = bfBottleSource(d.inv).map(it => { const vol = bfBottleVolKey(it.name); return { name: it.name || '(이름 없음)', vol, stock: Number(it.stockQty) || 0, safety: Number(it.safetyQty) || 0, use: vol ? (totals[vol] || 0) : 0 }; })
-        .sort((a, b) => (['500ml', '1L', '2L', '캔', ''].indexOf(a.vol) - ['500ml', '1L', '2L', '캔', ''].indexOf(b.vol)));
-      const bst = r => { const left = r.stock - r.use; return left < 0 ? { c: 'bad', t: `부족 −${num(-left)}` } : (r.safety > 0 && left < r.safety ? { c: 'warn', t: '발주 필요' } : { c: 'ok', t: '충분' }); };
-      const bShort = bRows.filter(r => r.stock - r.use < 0), bLow = bRows.filter(r => bst(r).c === 'warn');
-      const bOrder = { bad: 0, warn: 1, ok: 2 };
-      const bList = bRows.slice().sort((a, b) => bOrder[bst(a).c] - bOrder[bst(b).c]);
-      const bBig = !bRows.length ? '-' : (bShort.length ? `<span class="t-bad">부족 ${bShort.length}종</span>` : (bLow.length ? `<span class="t-warn">발주 ${bLow.length}종</span>` : '<span class="t-ok">충분</span>'));
-      set('bfmBottle', head(3, '보틀 재고', bBig, '', bRows.length ? `오늘 주입 후 남는 양 · ${bRows.length}종` : '재고관리에 보틀이 없습니다')
-        + (bRows.length ? `<ul class="bfm-list">${bList.map(r => {
-          const left = r.stock - r.use, st = bst(r), scale = Math.max(r.stock, r.safety * 2, 1);
-          const tick = r.safety > 0 ? `<em style="left:${Math.min(100, r.safety / scale * 100).toFixed(1)}%"></em>` : '';
-          return `<li class="bfm-row bar"><span class="bfm-nm"><b>${escapeHtml(r.name)}</b><span class="bfm-bar"><i class="${st.c}" style="width:${(Math.max(0, left) / scale * 100).toFixed(1)}%"></i>${tick}</span></span><span class="bfm-val">${num(Math.max(0, left))}<small>남음</small></span><span class="bfm-st ${st.c}">${st.t}</span></li>`;
-        }).join('')}</ul>` : empty('재고관리 탭에서 보틀을 등록하세요')));
+      /* 보틀 (오늘 주입 후 남는 양) */
+      const bottles = bfBottleSource(d.inv).map(it => { const vol = bfBottleVolKey(it.name); return { name: it.name || '(이름 없음)', vol, stock: Number(it.stockQty) || 0, safety: Number(it.safetyQty) || 0, use: vol ? (totals[vol] || 0) : 0 }; })
+        .sort((a, b) => BF_VOL_ORDER.concat('').indexOf(a.vol) - BF_VOL_ORDER.concat('').indexOf(b.vol));
+      bottles.forEach(r => { r.label = r.vol && bottles.filter(x => x.vol === r.vol).length === 1 ? r.vol : r.name; });
+      set('bfmBottle', side('보틀 재고', '오늘 주입 후 · 점선 안전재고', bottles.length ? `<ul class="bfm-bts">${bottles.map(bfBottleSvg).join('')}</ul>` : empty('재고 화면에서 보틀을 등록하세요')));
 
-      /* 4 냉장 */
-      const c = d.cold || {};
-      const lots = buildUnifiedLots(c.stock || []);
+      /* 냉장: 용량별 비율 + 소비기한까지 남은 날 */
+      const lots = buildUnifiedLots((d.cold || {}).stock || []).filter(l => l.totalQty > 0);
+      const byV = {};
+      lots.forEach(l => { const k = getVolKey(l.vol) || '기타보틀'; byV[k] = (byV[k] || 0) + l.totalQty; });
       const stockTotal = lots.reduce((a, l) => a + l.totalQty, 0);
-      const canTotal = lots.filter(l => getVolKey(l.vol) === '캔').reduce((a, l) => a + l.totalQty, 0);
-      const expired = lots.filter(l => l.expStatus === 'expired' && l.totalQty > 0);
-      const near = lots.filter(l => (l.expStatus === 'danger' || l.expStatus === 'warn') && l.totalQty > 0);
-      const vOrder = ['500ml', '1L', '2L', '캔', '기타보틀'];
-      const byP = {};
-      lots.forEach(l => {
-        if (!(l.totalQty > 0)) return;
-        const nm = stripVolSuffixFromProduct(l.product) || l.product || '(이름 없음)';
-        const vk = getVolKey(l.vol) || '기타보틀';
-        const p = byP[nm] = byP[nm] || { name: nm, total: 0, v: {}, exp: 0, near: 0 };
-        p.total += l.totalQty; p.v[vk] = (p.v[vk] || 0) + l.totalQty;
-        if (l.expStatus === 'expired') p.exp++; else if (l.expStatus === 'danger' || l.expStatus === 'warn') p.near++;
-      });
-      const cRows = Object.values(byP).sort((a, b) => b.total - a.total);
-      const cMax = Math.max(...cRows.map(r => r.total), 1);
-      set('bfmCold', head(4, '냉장 재고', num(stockTotal), '개', `보틀 ${num(stockTotal - canTotal)} · 캔 ${num(canTotal)}${expired.length ? ` · <span class="t-bad">기한 지남 ${expired.length}</span>` : ''}${near.length ? ` · <span class="t-warn">임박 ${near.length}</span>` : ''}`)
-        + (cRows.length ? `<ul class="bfm-list">${cRows.map(r => `<li class="bfm-row bar"><span class="bfm-nm"><b>${escapeHtml(r.name)}</b><span class="bfm-bar stack">${vOrder.filter(k => r.v[k]).map(k => `<i style="width:${(r.v[k] / cMax * 100).toFixed(1)}%;background:${BF_VOL_COLOR[k]}" title="${k} ${num(r.v[k])}"></i>`).join('')}</span></span><span class="bfm-val">${num(r.total)}<small>개</small></span>${r.exp ? `<span class="bfm-st bad">기한 ${r.exp}</span>` : (r.near ? `<span class="bfm-st warn">임박 ${r.near}</span>` : '')}</li>`).join('')}</ul>` : empty('냉장창고 재고가 없습니다')));
+      const parts = BF_VOL_ORDER.filter(k => byV[k]).map(k => ({ k, v: byV[k] }));
+      set('bfmCold', side('냉장 재고', '용량별 비율', stockTotal ? `<div class="bfm-dw">${bfRing(parts, stockTotal)}<ul>${parts.map(p => `<li><i style="background:${BF_VOL_COLOR[p.k]}"></i>${p.k}<b>${bfNumText(p.v)}</b></li>`).join('')}</ul></div>` : empty('냉장창고 재고가 없습니다')));
+      const sumDays = (a, b) => lots.filter(l => l.dDay != null && l.dDay >= a && l.dDay <= b).reduce((s, l) => s + l.totalQty, 0);
+      const exp = [{ l: '14일 이내', c: 'bad', v: sumDays(0, 14) }, { l: '15~30일', c: 'q1', v: sumDays(15, 30) }, { l: '31~45일', c: 'q2', v: sumDays(31, 45) }, { l: '46일~', c: 'q3', v: sumDays(46, Infinity) }];
+      const past = sumDays(-Infinity, -1), noDate = lots.filter(l => l.dDay == null).reduce((s, l) => s + l.totalQty, 0);
+      if (past) exp.unshift({ l: '지남', c: 'bad', v: past });
+      if (noDate) exp.push({ l: '날짜 없음', c: '', v: noDate });
+      exp.forEach(x => { x.z = '0'; });
+      set('bfmExp', side('소비기한 남은 재고', '냉장 재고 · 개', stockTotal ? bfColumns(exp, bfNumText) : empty('냉장창고 재고가 없습니다')));
 
-      /* 아래 줄: 내일 추출 요약 (v7.15.2 챙길 것은 뺌 → 칸마다 상태로) */
+      /* 이번 주 추출 (월~일) */
+      const mon = bfMondayOf(today);
+      const week = ['월', '화', '수', '목', '금', '토', '일'].map((l, i) => { const ds = addDaysStr(mon, i); return { l, v: bfEntryLines(days[ds]).reduce((a, x) => a + x.kg, 0), c: ds === today ? 'now' : (ds < today ? 'past' : 'next'), z: '–', t: md(ds) }; });
+      set('bfmWeek', side('이번 주 추출', `합계 ${bfKgText(week.reduce((a, x) => a + x.v, 0))}kg`, bfColumns(week, v => bfNumText(Math.round(v)))));
+
+      /* 아래 줄: 내일 추출 요약 */
       const tm = addDaysStr(today, 1);
-      const tEntry = (d.days || {})[tm] || null;
+      const tEntry = days[tm] || null;
       const tl = bfEntryLines(tEntry);
       const tKg = tl.reduce((a, l) => a + l.kg, 0);
       const byT = {};
       tl.forEach(l => { const r = byT[l.name] = byT[l.name] || { name: l.name, kg: 0, eq: [], g: l.def.group }; r.kg += l.kg; r.eq.push(l.label); });
       const tRows = Object.values(byT).sort((a, b) => b.kg - a.kg);
-      set('bfmFoot', `<div class="bfm-tmr2"><div class="bfm-tk"><span class="bfm-fk">내일 추출</span><b>${md(tm)}</b><span class="bfm-tsum">${tl.length ? `제품 <b>${tRows.length}</b>종 · 원두 <b>${kgS(tKg)}</b>kg · 장비 <b>${new Set(tl.map(l => l.def.id)).size}</b>대` : (tEntry ? '추출 일정 없음' : '아직 스케줄 없음')}</span></div>`
-        + (tRows.length ? `<div class="bfm-tchips">${tRows.map(r => `<span class="bfm-tchip" style="--c:${BF_GRP_COLOR[r.g] || '#3b82f6'}"><b>${escapeHtml(r.name)}</b> ${r.kg ? kgS(r.kg) + 'kg' : ''}<small>${escapeHtml(r.eq.join('·'))}</small></span>`).join('')}</div>` : '') + `</div>`);
+      set('bfmFoot', `<div class="bfm-tmr2"><div class="bfm-tk"><span class="bfm-fk">내일 추출</span><b>${md(tm)}</b><span class="bfm-tsum">${tl.length ? `제품 <b>${tRows.length}</b>종 · 원두 <b>${bfKgText(tKg)}</b>kg · 장비 <b>${new Set(tl.map(l => l.def.id)).size}</b>대` : (tEntry ? '추출 일정 없음' : '아직 스케줄 없음')}</span></div>`
+        + (tRows.length ? `<div class="bfm-tchips">${tRows.map(r => `<span class="bfm-tchip" style="--c:${BF_GRP_COLOR[r.g] || '#3b82f6'}"><b>${escapeHtml(r.name)}</b> ${r.kg ? bfKgText(r.kg) + 'kg' : ''}<small>${escapeHtml(r.eq.join('·'))}</small></span>`).join('')}</div>` : '') + `</div>`);
       requestAnimationFrame(bfMeetFit);
     }
 
@@ -20315,21 +20657,21 @@ ${overLabels.join(', ')}
 
         const cMeta = findCustomerMetaByName(g.customer);
         const cInfoParts = [];
-        if (cMeta && cMeta.phone) cInfoParts.push(`📞 ${escapeHtml(cMeta.phone)}`);
-        if (cMeta && cMeta.address) cInfoParts.push(`📍 ${escapeHtml(cMeta.address)}`);
+        if (cMeta && cMeta.phone) cInfoParts.push(`${escapeHtml(cMeta.phone)}`);
+        if (cMeta && cMeta.address) cInfoParts.push(`${escapeHtml(cMeta.address)}`);
         const cSubLine = cInfoParts.length > 0
           ? `<div style="width:100%;font-size:12px;font-weight:700;color:#7c2d12;margin-top:2px;">${cInfoParts.join(' · ')}</div>`
           : '';
         return `<div class="cd-cust-card">
           <div class="cd-cust-head">
             <div class="cd-cust-title-wrap">
-              <span class="cd-cust-name">🏢 ${escapeHtml(g.customer)}</span>
+              <span class="cd-cust-name">${escapeHtml(g.customer)}</span>
               <span class="cd-cust-meta">${g.items.length}품목 · ${escapeHtml(boxSumTxt)} (총 ${g.totalQty.toLocaleString()}개)</span>
               ${cSubLine}
             </div>
             <div class="cd-cust-actions">
-              <button type="button" class="cd-mini-btn" onclick="downloadColdDispatchCsv(${gIdx})">📥 CSV</button>
-              <button type="button" class="cd-mini-btn print-one" onclick="printColdDispatch(${gIdx})">🖨️ 이 거래처만 인쇄</button>
+              <button type="button" class="cd-mini-btn" onclick="downloadColdDispatchCsv(${gIdx})">CSV</button>
+              <button type="button" class="cd-mini-btn print-one" onclick="printColdDispatch(${gIdx})">이 거래처만 인쇄</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
@@ -20527,10 +20869,10 @@ ${overLabels.join(', ')}
           <div class="haccp-box">
             <div class="haccp-title">HACCP 냉장 출하 점검</div>
             <div class="haccp-checks">
-              <span>☐ 수량 · 규격 일치</span>
-              <span>☐ 소비기한 · 표시사항 확인</span>
-              <span>☐ 용기 파손 · 누수 이상무</span>
-              <span>☐ 냉장차량/품온: _______ ℃</span>
+              <span>수량 · 규격 일치</span>
+              <span>소비기한 · 표시사항 확인</span>
+              <span>용기 파손 · 누수 이상무</span>
+              <span>냉장차량/품온: _______ ℃</span>
               <span>출하 담당: _____________ (서명)</span>
             </div>
           </div>
@@ -20579,7 +20921,7 @@ ${overLabels.join(', ')}
         btn.title = prefLight ? '다크 모드로 전환' : '화이트 모드로 전환';
       }
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', isLight ? '#f1f5f9' : '#0f172a');
+      if (meta) meta.setAttribute('content', isLight ? '#f5f3f0' : '#0f172a');
     }
 
     function toggleTheme() {
@@ -21108,7 +21450,7 @@ ${overLabels.join(', ')}
       qcSelectedSourceKey = item.sourceKey || '';
       qcLastCalcSource = 'tds';
       document.getElementById('qcEditBanner').classList.remove('show');
-      document.getElementById('qcSaveBtn').textContent = '💾 농도 · pH 기록 저장';
+      document.getElementById('qcSaveBtn').textContent = '농도 · pH 기록 저장';
 
       document.getElementById('qc_mfgDate').value = item.date || qcExtractDateStr();   // v7.17.2 제조일(LOT) = 추출일
       setQcProductValue(item.rawProduct || '');
@@ -21138,7 +21480,7 @@ ${overLabels.join(', ')}
       qcSelectedSourceKey = '';
       qcLastCalcSource = 'tds';
       document.getElementById('qcEditBanner').classList.remove('show');
-      document.getElementById('qcSaveBtn').textContent = '💾 농도 · pH 기록 저장';
+      document.getElementById('qcSaveBtn').textContent = '농도 · pH 기록 저장';
       document.getElementById('qc_mfgDate').value = getTodayStr();
       document.getElementById('qc_product').value = '';
       document.getElementById('qc_equip').value = '';
@@ -21526,7 +21868,7 @@ ${overLabels.join(', ')}
       if (!p) return;
       hygEditingId = '';
       document.getElementById('hygEditBanner').classList.remove('show');
-      document.getElementById('hygSaveBtn').textContent = '💾 위생점검 저장';
+      document.getElementById('hygSaveBtn').textContent = '위생점검 저장';
       document.getElementById('hyg_checkDate').value = getTodayStr();
       document.getElementById('hyg_category').value = p.category;
       document.getElementById('hyg_area').value = p.area;
@@ -21539,7 +21881,7 @@ ${overLabels.join(', ')}
     function resetHygieneForm() {
       hygEditingId = '';
       document.getElementById('hygEditBanner').classList.remove('show');
-      document.getElementById('hygSaveBtn').textContent = '💾 위생점검 저장';
+      document.getElementById('hygSaveBtn').textContent = '위생점검 저장';
       document.getElementById('hyg_checkDate').value = getTodayStr();
       document.getElementById('hyg_category').value = '작업전 위생점검';
       document.getElementById('hyg_area').value = '전 구역';
@@ -22296,7 +22638,7 @@ ${overLabels.join(', ')}
       set('bnKindHint', op ? '처음 재고를 맞출 때: 지금 창고에 있는 무게를 재서 넣습니다 (기록 표에 기초 재고로 남음)' : '의뢰처에서 택배로 받은 원두');
       set('bnInDateLbl', op ? '실사일' : '입고일');
       set('bnKgLbl', op ? '지금 있는 무게 (kg)' : '입고량 (kg)');
-      set('bnSaveBtn', op ? '⚖ 기초 재고 등록' : '📥 입고 등록');
+      set('bnSaveBtn', op ? '기초 재고 등록' : '입고 등록');
     }
     function resetBeanInboundForm() {
       ['bn_product', 'bn_roastDate', 'bn_kg', 'bn_client', 'bn_storage', 'bn_memo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -22338,7 +22680,7 @@ ${overLabels.join(', ')}
         if (err.openingCancelled) showToast('이미 기초 재고가 있습니다. 실사 조정을 쓰세요.');
         else alert('원두 입고 저장 실패: ' + err.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = beanInboundKind === '기초재고' ? '⚖ 기초 재고 등록' : '📥 입고 등록'; }
+        if (btn) { btn.disabled = false; btn.textContent = beanInboundKind === '기초재고' ? '기초 재고 등록' : '입고 등록'; }
       }
     }
 
@@ -22397,12 +22739,12 @@ ${overLabels.join(', ')}
           <div class="bn-extra-row"><small class="bn-muted">잘못 들어간 이름이면 남은 묶음을 0kg으로 정리합니다.</small><button type="button" class="btn bn-del-btn" id="bnDelBtn" onclick="deleteBeanExtra()">삭제</button></div>
         </div>` : '';
       panel.style.display = '';
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚖ 실사 조정</div><div class="qc-head-right"><span class="bn-muted">묶음별 실제 무게</span></div></div>
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">실사 조정</div><div class="qc-head-right"><span class="bn-muted">묶음별 실제 무게</span></div></div>
         <div class="qc-field"><label>제품</label><select class="qc-select" id="bn_adj_product" onchange="beanAdjustKey=this.value;renderBeanAdjust()">${opts}</select></div>
         ${extraBox}
         ${rows || '<div class="bn-muted">남은 묶음이 없습니다. 입고를 먼저 등록하세요.</div>'}
         <div class="qc-field" style="margin-top:8px"><label>사유 (필수)</label><input type="text" class="qc-input" id="bn_adj_reason" placeholder="예: 계량 오차, 포장 파손 폐기" value="${escapeHtml(prevReason)}"></div>
-        <div class="bn-actions"><button type="button" class="btn" onclick="closeBeanAdjust()">닫기</button><button type="button" class="btn btn-accent bn-primary" id="bnAdjBtn" onclick="saveBeanAdjust()"${rows ? '' : ' disabled'}>⚖ 조정 저장</button></div>`;
+        <div class="bn-actions"><button type="button" class="btn" onclick="closeBeanAdjust()">닫기</button><button type="button" class="btn btn-accent bn-primary" id="bnAdjBtn" onclick="saveBeanAdjust()"${rows ? '' : ' disabled'}>조정 저장</button></div>`;
       if (restoreTyped) restoreTyped();
     }
     /* v7.14.3 제품 기준에 없는 이름 → 등록된 원두 이름으로 (남은 묶음 · 기록이 그 원두로 합쳐짐) */
@@ -22460,7 +22802,7 @@ ${overLabels.join(', ')}
         showToast(n ? `실사 조정 ${n}건 기록` : '바뀐 수량이 없습니다.');
       } catch (err) {
         alert('실사 조정 저장 실패: ' + err.message);
-        if (btn) { btn.disabled = false; btn.textContent = '⚖ 조정 저장'; }
+        if (btn) { btn.disabled = false; btn.textContent = '조정 저장'; }
       }
     }
 
@@ -22498,7 +22840,7 @@ ${overLabels.join(', ')}
       const names = beanRegistered();
       const opt = (sel) => '<option value="">옮기지 않음</option>' + names.map(n => `<option value="${escapeHtml(n)}"${n === sel ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('');
       panel.style.display = '';
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">📦 기존 원두 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전에 손으로 적은 현재고 → 기초 재고 묶음</span></div></div>
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">기존 원두 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전에 손으로 적은 현재고 → 기초 재고 묶음</span></div></div>
         <div class="bn-muted" style="margin-bottom:6px">각 줄에 맞는 등록 제품을 고르세요. 이름이 같은 제품은 미리 골라 두었습니다. 예시 자료처럼 옮길 필요가 없는 줄은 '옮기지 않음'으로 두세요.</div>
         ${items.map(it => `<div class="bn-legacy-row" data-id="${escapeHtml(it.id)}"><span>📦</span><span><b>${escapeHtml(it.name || '-')}</b><small>${escapeHtml([it.client, it.roastDate ? '로스팅 ' + it.roastDate : '', it.storage].filter(x => x && x !== '-').join(' · '))}</small></span><span><b>${fmtBeanKg(it.stockKg)}kg</b></span><select class="qc-select bn-legacy-sel">${opt(matchRegisteredCoffeeNameIn(it.name, names))}</select></div>`).join('')}
         <div class="bn-actions"><button type="button" class="btn" onclick="hideBeanLegacy()">옮길 것 없음 (숨기기)</button><button type="button" class="btn btn-accent bn-primary" id="bnLegacyBtn" onclick="importBeanLegacy()">기초 재고로 옮기기</button></div>`;
@@ -22625,9 +22967,9 @@ ${overLabels.join(', ')}
         const grp = (title, arr) => arr.length ? `<tr class="inv-grp"><td colspan="8">${title}</td></tr>` + arr.map(btRow).join('') : '';
         const hiddenN = all.filter(it => it.hidden).length;
         box.innerHTML = `<div class="cold-history-wrap inv-list-wrap"><table class="cold-table inv-list"><thead><tr><th>품목</th><th>상태</th><th class="num">현재고</th><th class="opt">박스</th><th class="num opt">안전재고</th><th class="num">7일 예정</th><th class="opt">캡 / 쓰는 보틀</th><th class="num opt">이번 달 불량</th></tr></thead><tbody>`
-          + grp('🧴 기본 보틀', items.filter(it => it.type === 'bottle' && it.fixed))
-          + grp('🧴 기타보틀', items.filter(it => it.type === 'bottle' && !it.fixed))
-          + grp('⚪ 캡', items.filter(it => it.type === 'cap'))
+          + grp('기본 보틀', items.filter(it => it.type === 'bottle' && it.fixed))
+          + grp('기타보틀', items.filter(it => it.type === 'bottle' && !it.fixed))
+          + grp('캡', items.filter(it => it.type === 'cap'))
           + '</tbody></table></div>'
           + (edit ? `<div class="inv-list-add"><button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button><button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button></div>` : '')
           + (hiddenN ? `<div class="bt-hidden-toggle"><button type="button" class="cal-mini-btn" id="btHiddenToggle" onclick="toggleBottleHidden()">${bottleShowHidden ? '숨긴 품목 감추기' : `숨긴 품목 ${hiddenN}개 보기`}</button></div>` : '');
@@ -22637,12 +22979,12 @@ ${overLabels.join(', ')}
         const fixed = items.filter(it => it.type === 'bottle' && it.fixed), etc = items.filter(it => it.type === 'bottle' && !it.fixed), caps = items.filter(it => it.type === 'cap');
         const hiddenN = all.filter(it => it.hidden).length;
         box.innerHTML = `<div class="bt-cols">
-          <div class="bt-col" id="btColBottle"><h4><span class="bt-sec">🧴 보틀</span><small>카드를 누르면 설정 (박스 입수 · 안전재고 · 쓰는 캡)</small></h4><div class="bt-list">
+          <div class="bt-col" id="btColBottle"><h4><span class="bt-sec">보틀</span><small>카드를 누르면 설정 (박스 입수 · 안전재고 · 쓰는 캡)</small></h4><div class="bt-list">
             <div class="bt-grp">기본 보틀</div>${fixed.map(btCard).join('')}
             <div class="bt-grp">기타보틀 (종류별)</div>${etc.length ? etc.map(btCard).join('') : '<div class="bn-muted bt-empty">아직 만든 기타보틀 종류가 없습니다.</div>'}
             ${edit ? `<button type="button" class="bt-add" id="btAddBottle" onclick="openBottleSetting('new:bottle')">+ 기타보틀 종류 만들기</button>` : ''}
           </div></div>
-          <div class="bt-col" id="btColCap"><h4><span class="bt-sec">⚪ 캡</span></h4><div class="bt-list">
+          <div class="bt-col" id="btColCap"><h4><span class="bt-sec">캡</span></h4><div class="bt-list">
             ${caps.map(btCard).join('')}
             ${edit ? `<button type="button" class="bt-add" id="btAddCap" onclick="openBottleSetting('new:cap')">+ 캡 종류 만들기</button>` : ''}
           </div></div></div>
@@ -22705,7 +23047,7 @@ ${overLabels.join(', ')}
       set('btDateLbl', isOp ? '실사일' : '입고일');
       set('btKindHint', isBad ? '파손·오염 등으로 못 쓰는 개수 → 재고에서 빠지고 불량으로 남음' : (isOp ? '처음 재고를 맞출 때: 지금 창고에 있는 개수를 세어 넣습니다' : '공급처에서 받은 보틀·캡'));
       const btn = document.getElementById('btSaveBtn');
-      if (btn) { btn.textContent = isBad ? '🗑 불량 등록' : (isOp ? '⚖ 기초 재고 등록' : '📥 입고 등록'); btn.classList.toggle('bt-danger', isBad); }
+      if (btn) { btn.textContent = isBad ? '불량 등록' : (isOp ? '기초 재고 등록' : '입고 등록'); btn.classList.toggle('bt-danger', isBad); }
       updateBottleCalc();
     }
     function setBottleReason(r) {
@@ -22788,24 +23130,24 @@ ${overLabels.join(', ')}
       const capSel = isCap ? '' : `<div class="qc-field bn-wide"><label>쓰는 캡 (투입 완료 때 보틀과 같은 개수만큼 빠짐)</label><select id="bt_set_cap" class="qc-select"><option value="">캡 없음 (보틀만 차감)</option>${caps.map(c => `<option value="${c.key}"${c.key === it.cap ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>`;
       const nameField = it.fixed ? '' : `<div class="qc-field bn-wide"><label>이름</label><input type="text" id="bt_set_name" class="qc-input" maxlength="40" value="${escapeHtml(it.name)}" placeholder="${isCap ? '예: 사각 캡 (흰색)' : '예: 250ml 사각보틀'}"></div>`
         + (isCap || it.fixed ? '' : `<div class="qc-field bn-wide"><label>용량 (ml) · 생산스케줄 용량에서 이 보틀을 고르면 병 수를 이 용량으로 계산</label><input type="number" id="bt_set_ml" class="qc-input" min="1" step="1" value="${Number(it.ml) > 0 ? Number(it.ml) : ''}" placeholder="예: 250"></div>`);
-      const hideBtn = isNew || it.fixed ? '' : `<button type="button" class="btn" id="btHideBtn" onclick="saveBottleHidden(${it.hidden ? 'false' : 'true'})">${it.hidden ? '↩ 다시 씀' : '🚫 더 안 씀 (목록에서 숨김)'}</button>`;
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">${isNew ? `➕ 새 ${kindName} 종류` : `⚙ 품목 설정 · ${escapeHtml(it.name)}`}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closeBottleSetting()">닫기</button></div></div>
+      const hideBtn = isNew || it.fixed ? '' : `<button type="button" class="btn" id="btHideBtn" onclick="saveBottleHidden(${it.hidden ? 'false' : 'true'})">${it.hidden ? '↩ 다시 씀' : '더 안 씀 (목록에서 숨김)'}</button>`;
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">${isNew ? `➕ 새 ${kindName} 종류` : `품목 설정 · ${escapeHtml(it.name)}`}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closeBottleSetting()">닫기</button></div></div>
         <div class="inv-form-grid bn-form">
           ${nameField}${capSel}
           <div class="qc-field"><label>박스당 입수 (개)</label><input type="number" id="bt_set_perBox" class="qc-input" min="1" step="1" value="${it.perBox === '' ? '' : (Number(it.perBox) || 1)}" placeholder="예: 120"></div>
           <div class="qc-field"><label>안전재고 (개)</label><input type="number" id="bt_set_safety" class="qc-input" min="0" step="1" value="${Number(it.safety) || 0}"></div>
           <div class="qc-field bn-wide"><label>공급처</label><input type="text" id="bt_set_supplier" class="qc-input" value="${escapeHtml(it.supplier || '')}" placeholder="예: 보틀공급사"></div>
         </div>
-        <div class="bn-actions">${hideBtn}<button type="button" class="btn btn-accent bn-primary" id="btSetSaveBtn" onclick="saveBottleSetting()">${isNew ? '➕ 만들기' : '💾 설정 저장'}</button></div>
+        <div class="bn-actions">${hideBtn}<button type="button" class="btn btn-accent bn-primary" id="btSetSaveBtn" onclick="saveBottleSetting()">${isNew ? '➕ 만들기' : '설정 저장'}</button></div>
         ${isNew ? `<div class="bn-note">• 만든 뒤 구분 '기초 재고'로 지금 개수를 넣으세요.${isCap ? '' : '<br>• 생산스케줄 편집의 기타보틀 칸에서 이 종류를 고를 수 있습니다.'}</div>` : `
         ${it.fixed ? '' : '<div class="bn-note">• 기록이 있는 종류는 지우지 않고 \'더 안 씀\'으로 숨깁니다 (기록 보존).</div>'}
         <div class="bt-set-sec">
-          <h4>⚖ 실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}개</span></h4>
+          <h4>실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}개</span></h4>
           <div class="inv-form-grid bn-form">
             <div class="qc-field"><label>실제 개수</label><input type="number" id="bt_adj_actual" class="qc-input" min="0" step="1" value="${Math.max(0, Number(it.stock) || 0)}"></div>
             <div class="qc-field"><label>사유 (필수)</label><input type="text" id="bt_adj_reason" class="qc-input" placeholder="예: 월말 실사"></div>
           </div>
-          <div class="bn-actions"><button type="button" class="btn" id="btAdjBtn" onclick="saveBottleAdjust()">⚖ 조정 저장</button></div>
+          <div class="bn-actions"><button type="button" class="btn" id="btAdjBtn" onclick="saveBottleAdjust()">조정 저장</button></div>
         </div>`}`;
       if (restoreTyped) restoreTyped();
     }
@@ -22919,7 +23261,7 @@ ${overLabels.join(', ')}
       panel.dataset.sig = sig;
       const opts = (sel) => '<option value="">옮기지 않음</option>' + bottleItems().map(i => `<option value="${i.key}"${i.key === sel ? ' selected' : ''}>${escapeHtml(i.name)}</option>`).join('');
       panel.style.display = '';
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">📦 기존 보틀 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전 현재고 → 기초 재고 · 박스 입수·안전재고도 함께</span></div></div>
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">기존 보틀 재고 옮기기 <span class="bn-tag">처음 한 번</span></div><div class="qc-head-right"><span class="bn-muted">예전 현재고 → 기초 재고 · 박스 입수·안전재고도 함께</span></div></div>
         <div class="bn-muted" style="margin-bottom:6px">각 줄에 맞는 품목을 고르세요. 이름으로 짐작한 품목은 미리 골라 두었습니다. 맞는 품목이 없는 줄은 '옮기지 않음'으로 두고, 필요하면 종류를 만든 뒤 기초 재고로 넣으세요.</div>
         ${olds.map(o => `<div class="bt-legacy-row" data-id="${escapeHtml(o.id)}"><span><b>${escapeHtml(o.name)}</b><small>${escapeHtml(['박스당 ' + (o.perBox || '-') + '개', '안전 ' + (o.safetyQty || 0), o.supplier].filter(x => x && x !== '-').join(' · '))}</small></span><span><b>${btNum(o.stockQty)}개</b></span><select class="qc-select">${opts(guessBottleKey(o.name))}</select></div>`).join('')}
         <div class="bn-actions"><button type="button" class="btn" onclick="hideBottleLegacy()">옮길 것 없음 (숨기기)</button><button type="button" class="btn btn-accent bn-primary" id="btLegacyBtn" onclick="importBottleLegacy()">기초 재고로 옮기기</button></div>`;
@@ -23030,7 +23372,7 @@ ${overLabels.join(', ')}
       document.getElementById('pbDateLbl').textContent = op ? '실사일' : '입고일';
       document.getElementById('pbKindHint').textContent = bad ? '찢어지거나 젖어서 못 쓰는 장수' : (op ? '처음 한 번: 지금 창고에 있는 장수를 세어 넣습니다' : '공급처에서 받은 박스');
       const btn = document.getElementById('pbSaveBtn');
-      btn.textContent = bad ? '🗑 불량 등록' : (op ? '⚖ 기초 재고 등록' : '📥 입고 등록');
+      btn.textContent = bad ? '불량 등록' : (op ? '기초 재고 등록' : '입고 등록');
       btn.classList.toggle('bt-danger', bad);
     }
     function setPaperReason(r) {
@@ -23063,18 +23405,18 @@ ${overLabels.join(', ')}
       document.getElementById('pb_key').value = it.key;
       const panel = document.getElementById('pbSetPanel');
       panel.style.display = '';
-      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">⚙ ${escapeHtml(it.name)}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closePaperSetting()">닫기</button></div></div>
+      panel.innerHTML = `<div class="qc-panel-head"><div class="qc-panel-title">${escapeHtml(it.name)}</div><div class="qc-head-right"><button type="button" class="cal-mini-btn" style="background:#475569;" onclick="closePaperSetting()">닫기</button></div></div>
         <div class="inv-form-grid bn-form">
           <div class="qc-field"><label for="pb_set_safety">안전재고 (장)</label><input type="number" id="pb_set_safety" class="qc-input" min="0" step="1" value="${it.safety}"></div>
           <div class="qc-field"><label for="pb_set_supplier">공급처</label><input type="text" id="pb_set_supplier" class="qc-input" value="${escapeHtml(it.supplier)}"></div>
         </div>
-        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSetSaveBtn" onclick="savePaperSetting()">💾 설정 저장</button></div>
-        <div class="bt-set-sec"><h4>⚖ 실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}장</span></h4>
+        <div class="bn-actions"><button type="button" class="btn btn-accent bn-primary" id="pbSetSaveBtn" onclick="savePaperSetting()">설정 저장</button></div>
+        <div class="bt-set-sec"><h4>실사 조정 <span class="bn-muted">기록상 ${btNum(it.stock)}장</span></h4>
           <div class="inv-form-grid bn-form">
             <div class="qc-field"><label for="pb_adj_actual">실제 장수</label><input type="number" id="pb_adj_actual" class="qc-input" min="0" step="1" value="${Math.max(0, it.stock)}"></div>
             <div class="qc-field"><label for="pb_adj_reason">사유 (필수)</label><input type="text" id="pb_adj_reason" class="qc-input" placeholder="예: 월말 실사"></div>
           </div>
-          <div class="bn-actions"><button type="button" class="btn" id="pbAdjBtn" onclick="savePaperAdjust()">⚖ 조정 저장</button></div>
+          <div class="bn-actions"><button type="button" class="btn" id="pbAdjBtn" onclick="savePaperAdjust()">조정 저장</button></div>
         </div>`;
       renderPaperView();
       panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -23197,7 +23539,7 @@ ${overLabels.join(', ')}
           <div class="gr-num"><b id="grUsed">${g.started ? grTon(g.usedKg, 1) : '-'}</b><span>/ ${grTon(g.limitKg)}톤${g.started ? ` · ${Math.floor(pct)}%` : ''}</span></div>
           <div class="gr-msg">${msg}</div>
           ${g.started ? `<div class="gr-facts">${fact('마지막 교체일', grDay(g.date))}${fact('하루 평균 (최근 4주)', g.avgKg ? Math.round(g.avgKg).toLocaleString() + 'kg' : '-')}${fact('예상 교체일', left <= 0 ? '지금' : (g.dueDate ? grDay(g.dueDate) : '-'))}${g.orderDate ? fact('버 발주일', grDay(g.orderDate)) : ''}</div>` : ''}
-          ${canEdit ? `<div class="gr-acts">${g.started ? `${needOrder ? `<button type="button" class="btn btn-accent bn-primary" id="grOrderBtn" onclick="markGrinderOrder('발주')">📦 버 발주했어요</button>` : ''}<button type="button" class="btn${needOrder ? '' : ' btn-accent bn-primary'}" id="grSwapBtn" onclick="openGrinderForm('교체')">🔧 버 교체했어요</button><button type="button" class="btn" id="grFixBtn" onclick="openGrinderForm('기준')">교체일 고치기</button>${g.orderDate ? `<button type="button" class="btn" id="grUnorderBtn" onclick="markGrinderOrder('발주취소')">발주 표시 취소</button>` : ''}` : `<button type="button" class="btn btn-accent bn-primary" id="grFixBtn" onclick="openGrinderForm('기준')">마지막 교체일 넣기</button>`}</div>` : ''}
+          ${canEdit ? `<div class="gr-acts">${g.started ? `${needOrder ? `<button type="button" class="btn btn-accent bn-primary" id="grOrderBtn" onclick="markGrinderOrder('발주')">버 발주했어요</button>` : ''}<button type="button" class="btn${needOrder ? '' : ' btn-accent bn-primary'}" id="grSwapBtn" onclick="openGrinderForm('교체')">버 교체했어요</button><button type="button" class="btn" id="grFixBtn" onclick="openGrinderForm('기준')">교체일 고치기</button>${g.orderDate ? `<button type="button" class="btn" id="grUnorderBtn" onclick="markGrinderOrder('발주취소')">발주 표시 취소</button>` : ''}` : `<button type="button" class="btn btn-accent bn-primary" id="grFixBtn" onclick="openGrinderForm('기준')">마지막 교체일 넣기</button>`}</div>` : ''}
         </div></div>`;
       const open = Boolean(hist.querySelector('details[open]'));
       hist.innerHTML = g.history.length ? `<details${open ? ' open' : ''}><summary>교체 · 발주 기록 ${g.history.length}건</summary><div class="cold-history-wrap"><table class="cold-table"><thead><tr><th>기록 일시</th><th>구분</th><th>날짜</th><th>내용</th><th>기록 기기</th></tr></thead><tbody>${g.history.map(h =>
@@ -23209,7 +23551,7 @@ ${overLabels.join(', ')}
       const swap = kind === '교체', g = grinderState || {}, last = (g.history || []).find(h => h.kind === '기준' || h.kind === '교체');
       const box = document.getElementById('grForm');
       box.style.display = '';
-      box.innerHTML = `<h4>${swap ? '🔧 버 교체 기록 (3대 모두)' : '마지막 교체일 맞추기'}</h4>
+      box.innerHTML = `<h4>${swap ? '버 교체 기록 (3대 모두)' : '마지막 교체일 맞추기'}</h4>
         <div class="inv-form-grid bn-form">
           <div class="qc-field"><label for="gr_date">${swap ? '교체한 날' : '마지막 교체일'}</label><input type="date" id="gr_date" class="qc-input" max="${getTodayStr()}" value="${swap ? getTodayStr() : (g.date || '')}"></div>
           ${swap ? '' : `<div class="qc-field"><label for="gr_carry">앱에 없는 사용량 (톤)</label><input type="number" id="gr_carry" class="qc-input" min="0" step="0.1" inputmode="decimal" placeholder="없으면 0" value="${last && last.carryKg ? last.carryKg / 1000 : ''}"></div>`}
@@ -23237,8 +23579,8 @@ ${overLabels.join(', ')}
       const isBean = invSubTab === 'bean', isBottle = invSubTab === 'bottle', isPaper = invSubTab === 'paper', isLedger = isBean || isBottle || isPaper;
       const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
       set('invNavAdd', isBean ? '+ 원두 입고' : (isBottle ? '+ 보틀·캡 입고' : (isPaper ? '+ 박스 입고' : '+ 기준 항목 추가')));
-      set('invNavCsv', isLedger ? '📥 입고·사용 기록 CSV' : '📥 현재 기준 CSV');
-      set('invNavReset', isLedger ? '⚖ 실사 조정' : '↺ 샘플 포맷 복원');
+      set('invNavCsv', isLedger ? '입고·사용 기록 CSV' : '현재 기준 CSV');
+      set('invNavReset', isLedger ? '실사 조정' : '↺ 샘플 포맷 복원');
       const wrap = document.querySelector('#view_inventory .inv-wrap');
       if (wrap) { wrap.classList.toggle('bean-mode', isBean); wrap.classList.toggle('bottle-mode', isBottle); wrap.classList.toggle('paper-mode', isPaper); wrap.classList.toggle('equip-mode', invSubTab === 'equip'); }
       const fp = document.querySelector('#view_inventory .inv-format-pill');
@@ -23299,11 +23641,11 @@ ${overLabels.join(', ')}
       formPanel.className = 'inv-panel' + (invSubTab === 'bean' ? ' bean-accent' : (invSubTab === 'equip' ? ' equip-accent' : ''));
       listPanel.className = 'inv-panel' + (invSubTab === 'bean' ? ' bean-accent' : (invSubTab === 'equip' ? ' equip-accent' : ''));
       document.getElementById('invEditBanner').classList.remove('show');
-      document.getElementById('invSaveBtn').textContent = '💾 기준 항목 저장';
+      document.getElementById('invSaveBtn').textContent = '기준 항목 저장';
 
       if (invSubTab === 'bottle') {
-        fTitle.textContent = '🧴 보틀 재고 관리기준 항목 입력';
-        lTitle.textContent = '📋 보틀 재고 관리기준 목록';
+        fTitle.textContent = '보틀 재고 관리기준 항목 입력';
+        lTitle.textContent = '보틀 재고 관리기준 목록';
         if (fHint) fHint.textContent = '안전재고 미만 시 자동으로 발주필요 표시';
         grid.innerHTML = `
           <div class="qc-field"><label>구분</label>
@@ -23320,8 +23662,8 @@ ${overLabels.join(', ')}
           <div class="qc-field"><label>비고 (관리기준 메모)</label><input type="text" id="inv_f_memo" class="qc-input" placeholder="리드타임 · 보관 유의사항"></div>
         `;
       } else if (invSubTab === 'bean') {
-        fTitle.textContent = '☕ 원두 재고 관리기준 입력 (의뢰처 택배 입고 · 사급)';
-        lTitle.textContent = '📋 원두 재고 관리기준 목록 (의뢰처 택배 입고)';
+        fTitle.textContent = '원두 재고 관리기준 입력 (의뢰처 택배 입고 · 사급)';
+        lTitle.textContent = '원두 재고 관리기준 목록 (의뢰처 택배 입고)';
         if (fHint) fHint.textContent = '현재고 0kg = 입고대기 · 예정소요 미달 = 원두부족 자동 판정 (잔량보관 수동 지정 가능)';
         grid.innerHTML = `
           <div class="qc-field"><label>의뢰처 (거래처)</label><input type="text" id="inv_f_client" class="qc-input" placeholder="예: 빈브라더스"></div>
@@ -23343,8 +23685,8 @@ ${overLabels.join(', ')}
           <div class="qc-field inv-field-wide"><label>비고 (택배 · 박스수 · 포장 상태)</label><input type="text" id="inv_f_memo" class="qc-input" placeholder="예: CJ택배 2박스(20kg) 수령, 포장 양호"></div>
         `;
       } else {
-        fTitle.textContent = '⚙️ 장비 재고 관리기준 항목 입력';
-        lTitle.textContent = '📋 장비 재고 관리기준 목록';
+        fTitle.textContent = '장비 재고 관리기준 항목 입력';
+        lTitle.textContent = '장비 재고 관리기준 목록';
         if (fHint) fHint.textContent = '안전재고 미만 시 자동으로 발주필요 표시';
         grid.innerHTML = `
           <div class="qc-field"><label>분류</label>
