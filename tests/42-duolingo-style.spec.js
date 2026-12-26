@@ -21,7 +21,7 @@ test('휴대폰: 메뉴 9개가 아이콘과 이름으로 한 줄에 모두 보�
   }
 });
 
-test('밝은 · 어두운 화면: 카드 모양은 같고 색만 다르다 (홈 포함), 팝업은 밝게', async ({ page, app }) => {
+test('밝은 · 어두운 화면: 카드 모양은 같고 색만 다르다 (홈 포함, v7.30.0 홈은 유리 도크), 팝업은 밝게', async ({ page, app }) => {
   app.gas.post({ action: 'saveDaySchedule', force: true, payload: { date: todayStr(0), summary: '', notice: '', slots: { large1: { bean: '빈브 블랙 60kg', vol: '1L', qty: '100', exp: '2027-06-14' } } } });
   app.gas.clearCache();
   await app.open({ mode: 'extract', cfg: { theme: 'light', themeV: 2 } });
@@ -34,9 +34,12 @@ test('밝은 · 어두운 화면: 카드 모양은 같고 색만 다르다 (홈 
   const a = await look();
   await page.evaluate(() => toggleTheme());
   const b = await look();
-  for (const k of ['home', 'card', 'btn']) { expect(b[k].shape, k).toBe(a[k].shape); expect(a[k].bg, k).toBe('rgb(255, 255, 255)'); expect(b[k].bg, k).toBe('rgb(26, 41, 48)'); }
+  for (const k of ['card', 'btn']) { expect(b[k].shape, k).toBe(a[k].shape); expect(a[k].bg, k).toBe('rgb(255, 255, 255)'); expect(b[k].bg, k).toBe('rgb(26, 41, 48)'); }
+  expect(b.home.shape).toBe(a.home.shape);   // v7.30.0 홈은 유리 도크 타일: 모양은 같고 밝은 · 어두운 유리색만 다름
+  expect(a.home.bg).not.toBe(b.home.bg);
   expect(a.card.shape).toBe('0px 0px 16px');   // v7.27.0: 테두리 대신 회색 바탕 위 흰 카드
-  for (const k of ['hname', 'name']) { expect(a[k].color).toBe('rgb(60, 60, 60)'); expect(b[k].color).toBe('rgb(241, 247, 251)'); }
+  expect(a.name.color).toBe('rgb(60, 60, 60)'); expect(b.name.color).toBe('rgb(241, 247, 251)');
+  expect(a.hname.color).toBe('rgb(42, 29, 20)'); expect(b.hname.color).toBe('rgb(244, 237, 230)');   // 홈 글자: 밝은 화면 짙은 갈색, 어두운 화면 밝은 크림
   await page.evaluate(() => openSettings());
   expect(await page.locator('#settingsModal .modal-header, .modal-backdrop.show .modal-header, .modal-header:visible').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
 });
