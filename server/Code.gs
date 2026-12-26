@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.22.1)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.23.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.23.0 변경 사항
+   - 매일 자동 백업: 매일 밤 11시 30분쯤 구글 드라이브 '비웍스 백업' 폴더에 '비웍스 백업 2026-12-26' 처럼 새 사본을 만듦
+     최근 30개는 모두 남기고, 그보다 오래되면 매달 첫 사본만 남기고 휴지통으로 보냄 (이 기능이 만든 파일만)
+     편집기에서 setupDailyBackup 을 한 번 실행하면 켜짐 (끄기: stopDailyBackup)
 
    v4.22.1 변경 사항 (오류 수정)
    - 동시 저장 잠금이 실제로는 걸리지 않던 문제: withLock_ 이 LockService 의 스크립트 잠금을 쓰도록 수정
@@ -123,7 +128,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.22.1';
+const API_VERSION = 'v4.23.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -4482,4 +4487,97 @@ function saveGrinderRecord_(payload, auth) {
     genBeanId_('GR'), nowStr_(), kind, p.date, carryKg, prevKg, cleanBeanText_(p.memo, 200), deviceLabel_(auth)
   ])]);
   return { kind: kind, date: p.date, prevKg: prevKg };
+}
+
+
+/* =====================================================================
+   매일 자동 백업 (v4.23.0)
+   - 편집기에서 setupDailyBackup 을 한 번 실행하면 바로 사본 1개를 만들고, 매일 밤 예약을 켭니다. (끄기: stopDailyBackup)
+   - 실패하면 오류를 그대로 내보내, 구글이 스크립트 주인에게 실패 알림 메일을 보내게 합니다.
+   ===================================================================== */
+const BACKUP_NAME = '비웍스 백업';
+const BACKUP_KEEP = 30;                       // 매일 사본을 남기는 개수 (하루 1개 = 30일)
+const BACKUP_PROP_ = 'BACKUP_V1';             // { folderId, month, list: [{ id, d, m }] } 최신순. m = 그달 첫 사본
+const BACKUP_LOCK_MS = 120000;
+
+function setupDailyBackup() {
+  const name = dailyBackup();
+  removeBackupTriggers_();
+  ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(23).nearMinute(30).inTimezone('Asia/Seoul').create();
+  Logger.log("자동 백업이 켜졌습니다. 방금 만든 사본: '" + name + "' · 앞으로 매일 밤 11시 30분쯤 구글 드라이브 '" + BACKUP_NAME + "' 폴더에 만들어집니다.");
+}
+
+function stopDailyBackup() {
+  removeBackupTriggers_();
+  Logger.log('자동 백업을 껐습니다. 이미 만든 사본은 그대로 있습니다.');
+}
+
+function removeBackupTriggers_() {
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (t.getHandlerFunction() === 'dailyBackup') ScriptApp.deleteTrigger(t);
+  });
+}
+
+/* 예약이 매일 부르는 함수 */
+function dailyBackup() {
+  const today = nowStr_().slice(0, 10);
+  const name = backupFileName_(today);
+  const state = readBackupState_();
+  const folder = getOrCreateBackupFolder_(state);
+  const source = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+  /* 저장 도중의 반쪽 상태가 복사되지 않도록 잠그고 복사 */
+  const copy = withLock_(BACKUP_LOCK_MS, () => source.makeCopy(name, folder));
+
+  /* 같은 날 다시 만들면 새 사본으로 바꿈 */
+  const replaced = state.list.filter(b => b.d === today);
+  const month = today.slice(0, 7);
+  const isFirst = state.month !== month || replaced.some(b => b.m);
+  state.month = month;
+  state.list = [{ id: copy.getId(), d: today, m: isFirst ? 1 : 0 }].concat(state.list.filter(b => b.d !== today));
+  const expired = state.list.splice(BACKUP_KEEP);
+  writeBackupState_(state);
+
+  replaced.concat(expired.filter(b => !b.m)).forEach(b => trashBackup_(b, state.folderId));
+  return name;
+}
+
+function backupFileName_(dateStr) { return BACKUP_NAME + ' ' + dateStr; }
+
+function readBackupState_() {
+  const raw = PropertiesService.getScriptProperties().getProperty(BACKUP_PROP_);
+  const s = raw ? JSON.parse(raw) : {};
+  return { folderId: s.folderId || '', month: s.month || '', list: s.list || [] };
+}
+
+function writeBackupState_(state) {
+  PropertiesService.getScriptProperties().setProperty(BACKUP_PROP_, JSON.stringify(state));
+}
+
+/* 처음이거나 폴더를 지웠으면 새로 만듦 */
+function getOrCreateBackupFolder_(state) {
+  if (state.folderId) {
+    try {
+      const folder = DriveApp.getFolderById(state.folderId);
+      if (!folder.isTrashed()) return folder;
+    } catch (e) { Logger.log('백업 폴더를 찾지 못해 새로 만듭니다: ' + e.message); }
+  }
+  const created = DriveApp.createFolder(BACKUP_NAME);
+  state.folderId = created.getId();
+  writeBackupState_(state);
+  return created;
+}
+
+/* 이 기능이 만든 파일이고, 이름과 폴더가 그대로일 때만 휴지통으로 보냄.
+   사용자가 이름을 바꾸거나 다른 폴더로 옮긴 사본은 일부러 남긴 것으로 보고 건드리지 않음 */
+function trashBackup_(b, folderId) {
+  try {
+    const file = DriveApp.getFileById(b.id);
+    if (b.id === SpreadsheetApp.getActiveSpreadsheet().getId() || file.getName() !== backupFileName_(b.d)) return;
+    const parents = file.getParents();
+    while (parents.hasNext()) {
+      if (parents.next().getId() === folderId) { file.setTrashed(true); return; }
+    }
+  } catch (e) {
+    Logger.log('오래된 사본을 정리하지 못했습니다 (' + b.d + '): ' + e.message);
+  }
 }

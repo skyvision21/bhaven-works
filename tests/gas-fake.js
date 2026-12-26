@@ -159,6 +159,7 @@ function wrapped(s) { if (!wrappedCache.has(s)) wrappedCache.set(s, wrapSheet(s)
 
 class Spreadsheet {
   constructor() { this.sheets = []; this.DateCtor = Date; }
+  getId() { return 'SOURCE'; }
   getName() { return '테스트 시트'; }
   getSpreadsheetTimeZone() { return TZ; }
   getSheets() { return this.sheets.map(wrapped); }
@@ -180,8 +181,43 @@ function createGas(codePath) {
   let lockHeld = false;
   const lockLog = [];               // 잠금 순서 기록: wait(ms) · flush · release
 
+  /* 구글 드라이브 · 예약 실행 (자동 백업용) */
+  const drive = { files: new Map(), folders: new Map(), triggers: [], failCopy: false, lockedAtCopy: [] };
+  const driveItem = (map, id, name, folderId) => {
+    const it = {
+      id, name, folderId, trashed: false,
+      getId: () => id, getName: () => it.name, isTrashed: () => it.trashed,
+      setTrashed(v) { it.trashed = v; return it; },
+      getParents() { const a = it.folderId ? [drive.folders.get(it.folderId)] : []; return { hasNext: () => a.length > 0, next: () => a.shift() }; },
+      makeCopy(n, folder) {
+        if (drive.failCopy) throw new Error('드라이브 저장 공간이 부족합니다');
+        drive.lockedAtCopy.push(lockHeld);
+        return driveItem(drive.files, 'file' + drive.files.size, n, folder.getId());
+      }
+    };
+    map.set(id, it);
+    return it;
+  };
+  const driveGet = map => id => { if (!map.has(id)) throw new Error('항목을 찾을 수 없습니다: ' + id); return map.get(id); };
+  driveItem(drive.files, ss.getId(), ss.getName(), '');
+
   const ctx = {
     console,
+    DriveApp: {
+      getFileById: driveGet(drive.files),
+      getFolderById: driveGet(drive.folders),
+      createFolder: n => driveItem(drive.folders, 'folder' + drive.folders.size, n, '')
+    },
+    ScriptApp: {
+      getProjectTriggers: () => drive.triggers.slice(),
+      deleteTrigger: t => { drive.triggers = drive.triggers.filter(x => x !== t); },
+      newTrigger: fn => {
+        const t = { getHandlerFunction: () => fn, when: {} };
+        const b = { timeBased: () => b, create: () => { drive.triggers.push(t); return t; } };
+        ['everyDays', 'atHour', 'nearMinute', 'inTimezone'].forEach(k => { b[k] = v => { t.when[k] = v; return b; }; });
+        return b;
+      }
+    },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush: () => { lockLog.push('flush'); } },
     Utilities: {
       formatDate,
@@ -232,7 +268,7 @@ function createGas(codePath) {
 
   const parse = out => JSON.parse(out.getContent());
   return {
-    ss, logs, ctx,
+    ss, logs, ctx, drive, props,
     get(params) { return parse(ctx.doGet({ parameter: params || {} })); },
     post(body) { return parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } })); },
     rawGet(params) { return ctx.doGet({ parameter: params || {} }).getContent(); },
