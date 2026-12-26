@@ -71,7 +71,7 @@ test('홈: 컬러 네모 타일 — 화면마다 다른 아이콘 · 색, 타일
   const info = await tiles.evaluateAll(bs => bs.map(b => ({ c: b.style.getPropertyValue('--c'), ico: b.querySelector('.hm-ico svg').innerHTML, w: b.offsetWidth, h: b.offsetHeight })));
   expect(new Set(info.map(x => x.c)).size).toBe(8);      // 색 겹침 없음 (예전엔 스케줄 · 품질 보라 겹침)
   expect(new Set(info.map(x => x.ico)).size).toBe(8);    // 그림 겹침 없음 (예전엔 주입 · 품질 플라스크 겹침)
-  info.forEach(x => expect(Math.abs(x.w - x.h)).toBeLessThanOrEqual(1));   // 네모 타일
+  info.forEach(x => expect(x.w).toBeGreaterThan(x.h));   // v7.24.0: 가로로 긴 흰 카드 (PC)
   for (const vp of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
     const over = await page.locator('.hm-tile .hm-label').evaluateAll(ls => ls.filter(l => l.scrollWidth > l.parentElement.clientWidth - 8).length);
