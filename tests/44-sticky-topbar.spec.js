@@ -1,4 +1,4 @@
-// 위 메뉴 줄 고정 (v7.30.3): 아래로 내려도 메뉴 탭이 화면 위에 계속 보임. 홈은 그대로
+// 위 메뉴 줄 고정 (v7.30.3), 연한 하늘색 배경 (v7.30.4): 아래로 내려도 메뉴 탭이 화면 위에 계속 보임. 홈은 그대로
 const { test, expect } = require('./harness');
 
 async function scrolled(page, mode) {
@@ -22,7 +22,7 @@ test('PC: 재고 · 냉장 · 스케줄을 내려도 위 메뉴 줄이 맨 위�
     expect(r.pos).toBe('sticky');
     expect(r.tabsTop).toBeGreaterThanOrEqual(0);
     expect(r.tabsTop).toBeLessThan(40);
-    expect(r.bg).not.toBe('rgba(0, 0, 0, 0)');                           // 아래 내용이 비쳐 보이지 않게
+    expect(r.bg).toBe('rgb(227, 241, 251)');                             // v7.30.4: 연한 하늘색 배경(아래 내용이 비쳐 보이지 않게)
   }
   await page.locator('#modeTabs .mode-tab').first().isVisible();
 });

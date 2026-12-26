@@ -2,6 +2,22 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.30.4
+
+```
+B-Haven Works v7.30.4 (앱만, 서버는 v4.22.0 그대로)
+
+[위 메뉴 줄 배경색]
+- 고정된 위 메뉴 줄에 연한 하늘색 배경과 아래 얇은 선을 넣음 (사용자 선택)
+- 다크 화면에서는 어두운 청록색
+- 홈 화면은 그대로
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2, NanumGothic-ExtraBold.ttf
+[테스트] 자동 테스트 251개 모두 통과
+```
+
 ## v7.30.3
 
 ```
