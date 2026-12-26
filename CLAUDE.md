@@ -29,7 +29,7 @@
 6. **배포 전 테스트 전체 통과.** `npm test` 실패 상태로 배포본을 만들지 않습니다. 새 기능에는 `tests/NN-이름.spec.js`를 추가하고 `docs/TESTS.md` 표에 한 줄을 적습니다.
 7. **서버 배포는 사용자 확인 후.** 자동 배포 도구(clasp, wrangler)를 설정하더라도 운영 서버 반영은 사용자가 승인한 뒤에만 합니다.
 8. 예전 방식의 원본 보존 대신 **git 커밋·태그**로 버전을 남깁니다(`v7.10.3` 형식 태그).
-9. **워커 배포본은 `app/` 파일 11개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개, PretendardVariable.woff2, 스케줄용 NanumGothic-Regular · Bold · ExtraBold.ttf)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·아이콘이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
+9. **워커 배포본은 `app/` 파일 9개 전부**(index.html, sw.js, manifest.json, logo.png, 아이콘 3개, PretendardVariable.woff2, 스케줄용 NanumGothic-ExtraBold.ttf)를 묶어 줍니다. 워커는 새로 올리면 올린 파일만 남아서, 바뀐 파일만 주면 로고·아이콘이 사라집니다. 예전 배포본들도 로고를 빠뜨려 사용자가 직접 채워 올렸습니다.
 
 ## 4. 버전 올릴 때 바꾸는 곳 (빠뜨리기 쉬움)
 

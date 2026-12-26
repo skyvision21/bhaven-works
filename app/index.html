@@ -23,15 +23,14 @@
     }
     /* v7.17.0 글꼴: 앱에 내장(오프라인에서도 보임). 라이선스는 저장소 docs/fonts/ 참고.
        - 프리텐다드 Variable (v7.23.3, 홈): (c) Kil Hyung-jin(orioncactus), SIL Open Font License 1.1
-       - 나눔고딕 Regular·Bold·ExtraBold (v7.30.1, 스케줄 화면만): (c) NAVER Corporation, SIL Open Font License 1.1
+       - 나눔고딕 ExtraBold (v7.30.1, v7.30.2부터 ExtraBold 하나로, 스케줄 화면만): (c) NAVER Corporation, SIL Open Font License 1.1
          스케줄을 열 때만 받고(처음 한 번), 받은 뒤에는 서비스 워커 캐시로 오프라인에서도 보임 */
     @font-face { font-family: 'Pretendard Variable'; src: url('PretendardVariable.woff2') format('woff2-variations'), url('PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-style: normal; font-display: swap; }
     :root { --font-body: 'Pretendard Variable', 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; --font-home: var(--font-body); }
-    @font-face { font-family: 'NanumGothic BW'; src: url('NanumGothic-Regular.ttf') format('truetype'); font-weight: 100 500; font-style: normal; font-display: swap; }
-    @font-face { font-family: 'NanumGothic BW'; src: url('NanumGothic-Bold.ttf') format('truetype'); font-weight: 600 700; font-style: normal; font-display: swap; }
-    @font-face { font-family: 'NanumGothic BW'; src: url('NanumGothic-ExtraBold.ttf') format('truetype'); font-weight: 800 900; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'NanumGothic BW'; src: url('NanumGothic-ExtraBold.ttf') format('truetype'); font-weight: 100 900;   /* v7.30.2: 가늘다는 의견 → 모든 굵기를 ExtraBold 한 파일로 */ font-style: normal; font-display: swap; }
     /* v7.30.1: 스케줄(달력) 화면 · 위의 달력 도구 줄 · 편집 · 소요량 창만 나눔고딕 (사용자 요청). 위 메뉴 줄과 다른 화면은 프리텐다드 그대로 */
     #view_calendar, #monthNavArea, #calModalBackdrop, #planSummaryBackdrop { font-family: 'NanumGothic BW', var(--font-body) !important; }
+    #view_calendar .mini-item { color: #0f172a; }   /* v7.30.2: 달력 칸 제품 이름 더 진하게 */
     button, input, select, textarea { font-family: inherit; }
     html, body {
       height: 100%;
@@ -12300,7 +12299,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.30.1';
+    const APP_VERSION = 'v7.30.2';
 
     function loadConfig() {
       let saved = {};

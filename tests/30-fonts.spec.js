@@ -61,7 +61,7 @@ test('구형 브라우저(LG 스탠바이미 등): 홈 타일 색은 color-mix �
   }
 });
 
-test('글꼴: 스케줄 화면과 그 편집 · 소요량 창만 나눔고딕, 위 메뉴와 다른 화면은 프리텐다드 (v7.30.1)', async ({ page, app }) => {
+test('글꼴: 스케줄 화면과 그 편집 · 소요량 창만 나눔고딕, 위 메뉴와 다른 화면은 프리텐다드 (v7.30.1, v7.30.2 아주 굵게)', async ({ page, app }) => {
   await app.open({ mode: 'calendar' });
   await expect(page.locator('#view_calendar')).toBeVisible();
   const fam = sel => page.locator(sel).first().evaluate(el => getComputedStyle(el).fontFamily);
@@ -71,11 +71,12 @@ test('글꼴: 스케줄 화면과 그 편집 · 소요량 창만 나눔고딕, �
   expect(await fam('#calModalBackdrop')).toMatch(/^"?NanumGothic BW/);
   expect(await fam('#planSummaryBackdrop')).toMatch(/^"?NanumGothic BW/);
   expect(await fam('.mode-tab')).toMatch(/^"?Pretendard Variable/);            // 위 메뉴는 그대로
-  const got = await page.evaluate(async () => (await Promise.all(['400', '700', '800'].map(w => document.fonts.load(`${w} 16px "NanumGothic BW"`, '가')))).map(r => r.length));
-  expect(got).toEqual([1, 1, 1]);                                                // 굵기별 파일 3개 모두 받아짐
+  const got = await page.evaluate(async () => (await Promise.all(['400', '700', '900'].map(w => document.fonts.load(`${w} 16px "NanumGothic BW"`, '가')))).map(r => r[0] && r[0].weight));
+  expect(got).toEqual(['100 900', '100 900', '100 900']);                       // v7.30.2: 어떤 굵기든 ExtraBold 한 파일 (가늘지 않게)
+  expect(await page.evaluate(() => { const d = document.createElement('div'); d.className = 'mini-item'; document.getElementById('view_calendar').appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; })).toBe('rgb(15, 23, 42)');   // 칸 제품 이름 진하게
   await page.evaluate(m => switchMode(m), 'cold');
   await expect(page.locator('#view_cold')).toBeVisible();
   expect(await fam('#view_cold')).toMatch(/^"?Pretendard Variable/);
-  for (const f of ['NanumGothic-Regular.ttf', 'NanumGothic-Bold.ttf', 'NanumGothic-ExtraBold.ttf'])
+  for (const f of ['NanumGothic-ExtraBold.ttf'])
     expect(require('fs').existsSync(require('path').join(__dirname, '..', 'app', f))).toBe(true);
 });

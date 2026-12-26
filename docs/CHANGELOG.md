@@ -2,6 +2,23 @@
 
 버전별 배포 안내문을 최신순으로 모았습니다. 각 버전을 배포할 때 받은 '변경내역_vX.Y.Z.txt'와 같은 내용입니다.
 
+## v7.30.2
+
+```
+B-Haven Works v7.30.2 (앱만, 서버는 v4.22.0 그대로)
+
+[스케줄 글씨 더 굵게]
+- 나눔고딕 글씨가 가늘어 잘 안 읽히던 문제: 스케줄 화면 글씨를 모두 '아주 굵게'(ExtraBold)로 통일
+- 달력 칸의 제품 이름 색도 더 진하게
+- 글꼴 파일이 3개에서 1개로 줄어 처음 받는 양이 약 6MB → 2MB
+
+[배포] 워커에 파일 9개 전부 올리기 (서버 변경 없음)
+  index.html, sw.js, manifest.json, logo.png, icon-192.png, icon-512.png, apple-touch-icon.png,
+  PretendardVariable.woff2, NanumGothic-ExtraBold.ttf
+  ※ NanumGothic-Regular.ttf · NanumGothic-Bold.ttf는 이제 안 씀
+[테스트] 자동 테스트 248개 모두 통과
+```
+
 ## v7.30.1
 
 ```
