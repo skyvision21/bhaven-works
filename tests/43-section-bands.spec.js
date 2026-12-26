@@ -1,4 +1,4 @@
-// v7.27.0 섹션 이름표: 추출 · 주입 두 단 배치가 스크롤 없이 한 화면에, 쉬는 장비 모아 보기, 완료 수, 모든 화면의 이름표 띠
+// v7.27.0 섹션 이름표 · v7.28.0 세 기둥: 추출 · 주입 세 기둥 배치가 스크롤 없이 한 화면에, 쉬는 장비 모아 보기, 완료 수, 모든 화면의 이름표 띠
 const { test, expect, todayStr } = require('./harness');
 
 const S = (bean, vol, qty, exp = '2027-06-14') => ({ bean, vol, qty, exp, ratio: '4' });
@@ -32,7 +32,8 @@ test('쉬는 장비는 이름표에 한 줄로, 주입은 완료 수와 진행 �
   seed(app.gas, { large1: FULL.large1, large2: FULL.large2, large5_1: FULL.large5_1 });
   await app.open({ mode: 'filling' });
   const lg = page.locator('#view_filling .largeA-group');
-  await expect(lg.locator('.go')).toHaveText('3 · 4호기 주입 없음');
+  await expect(lg.locator('.goff')).toHaveText('3 · 4호기 주입 없음');
+  await expect(lg.locator('.goff')).toBeVisible();
   await expect(lg.locator('.gd')).toHaveText('완료 0/2');
   await expect(lg.locator('.card.empty').first()).toBeHidden();
   await lg.locator('.card:not(.empty)').first().click();
@@ -54,23 +55,23 @@ test('창고 · 냉장 · 브리핑 · 품질 · 재고: 섹션마다 색 이름
   }
 });
 
-test('제품이 적은 날은 줄과 글자가 커져 PC 화면을 아래까지 채운다 (v7.27.1)', async ({ page, app }) => {
+test('한가한 날은 줄을 늘리지 않고 위로 붙여 쌓고, 전부 쉬는 기둥은 좁아진다 (v7.28.0)', async ({ page, app }) => {
   const FEW = { giga1: S('제이드가든 디카페인 10kg', '1L', '40'), giga2: S('제이드가든 블랜딩 10kg', '1L', '40'), giga3: S('빈브 블랙 9kg', '500ml', '99'), large5_1: S('빈브 블랙 15kg', '500ml', '165'), large5_2: S('빈브 디카(약) 15kg', '500ml', '165') };
   seed(app.gas, FEW);
-  for (const [w, h, big] of [[1366, 768, 28], [1920, 1080, 40]]) {
+  for (const [w, h] of [[1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width: w, height: h });
     await app.open({ mode: 'filling' });
     for (const m of ['filling', 'extract']) {
       await page.evaluate(x => switchMode(x), m);
       const cards = page.locator(`#view_${m} .card:not(.empty)`);
       await expect(cards).toHaveCount(5);
-      await expect.poll(() => cards.first().locator('.card-bean').evaluate(e => parseFloat(getComputedStyle(e).fontSize)), { message: `${m} ${w}` }).toBeGreaterThanOrEqual(big);
+      await expect.poll(() => cards.first().locator('.card-bean').evaluate(e => parseFloat(getComputedStyle(e).fontSize)), { message: `${m} ${w}` }).toBeGreaterThanOrEqual(34);
       const r = await page.evaluate(x => {
-        const v = document.getElementById('view_' + x), c = [...v.querySelectorAll('.card:not(.empty)')];
-        return { sides: [...v.querySelectorAll('.board-side')].map(e => innerHeight - e.getBoundingClientRect().bottom), last: innerHeight - c.filter(e => e.closest('.giga-group')).pop().getBoundingClientRect().bottom, scroll: document.documentElement.scrollHeight - innerHeight, sizes: new Set(c.map(e => getComputedStyle(e.querySelector('.card-bean')).fontSize)).size, cut: c.flatMap(e => [...e.children]).filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length };
+        const v = document.getElementById('view_' + x), c = [...v.querySelectorAll('.card:not(.empty)')], R = e => e.getBoundingClientRect();
+        return { slack: c.map(e => R(e).height - (R(e.querySelector('.card-label')).bottom - R(e.querySelector('.card-bean')).top)), rows: new Set(c.map(e => Math.round(R(e).height))).size, large: R(v.querySelector('.largeA-group')).width, pline: R(v.querySelector('.pline-group')).width, scroll: document.documentElement.scrollHeight - innerHeight, sizes: new Set(c.map(e => getComputedStyle(e.querySelector('.card-bean')).fontSize)).size, cut: c.flatMap(e => [...e.children]).filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length };
       }, m);
-      for (const gap of r.sides) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(30); }
-      expect(r.last).toBeLessThan(h * 0.08);      // 마지막 줄까지 화면 아래에 닿음
+      for (const x of r.slack) { expect(x).toBeGreaterThan(8); expect(x).toBeLessThan(48); }   // 글자 위아래 여백이 과하지 않음
+      expect(r.rows).toBe(1); expect(r.large).toBeLessThan(r.pline / 2);
       expect(r.scroll).toBeLessThanOrEqual(0); expect(r.sizes).toBe(1); expect(r.cut).toBe(0);
     }
   }

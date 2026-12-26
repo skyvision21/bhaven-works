@@ -12,13 +12,14 @@ async function open(page, app, mode, w = 1440, h = 900) {
   await app.open({ mode }); await page.evaluate(m => switchMode(m), mode); await page.waitForTimeout(500);
 }
 
-test('예비칸이 없고 왼쪽은 대형 · P라인, 오른쪽은 GiGa (추출·주입, v7.27.0)', async ({ page, app }) => {
+test('예비칸이 없고 대형 | P라인 | GiGa 세 기둥이 나란히 있다 (추출·주입, v7.28.0)', async ({ page, app }) => {
   seed(app.gas);
   for (const m of ['extract', 'filling']) {
     await open(page, app, m);
     await expect(page.locator(`#view_${m} .reserve-group`)).toHaveCount(0);
-    const same = await page.evaluate(m => { const a = document.querySelector(`#view_${m} .largeA-group`).parentElement; return a === document.querySelector(`#view_${m} .pline-group`).parentElement && a !== document.querySelector(`#view_${m} .giga-group`).parentElement; }, m);
-    expect(same).toBe(true);
+    const box = await page.evaluate(m => ['largeA', 'pline', 'giga'].map(g => { const r = document.querySelector(`#view_${m} .${g}-group`).getBoundingClientRect(); return [r.left, r.right, r.top]; }), m);
+    expect(box[0][1]).toBeLessThan(box[1][0]); expect(box[1][1]).toBeLessThan(box[2][0]);
+    expect(new Set(box.map(b => Math.round(b[2]))).size).toBe(1);
   }
 });
 
