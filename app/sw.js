@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bhaven-works-v7.26.0';
+const CACHE_NAME = 'bhaven-works-v7.27.0';
 const APP_SHELL = [
   './',
   './index.html',

@@ -12,12 +12,12 @@ async function open(page, app, mode, w = 1440, h = 900) {
   await app.open({ mode }); await page.evaluate(m => switchMode(m), mode); await page.waitForTimeout(500);
 }
 
-test('예비칸이 없고 GiGa는 대형과 같은 왼쪽 열에 있다 (추출·주입)', async ({ page, app }) => {
+test('예비칸이 없고 왼쪽은 대형 · P라인, 오른쪽은 GiGa (추출·주입, v7.27.0)', async ({ page, app }) => {
   seed(app.gas);
   for (const m of ['extract', 'filling']) {
     await open(page, app, m);
     await expect(page.locator(`#view_${m} .reserve-group`)).toHaveCount(0);
-    const same = await page.evaluate(m => { const a = document.querySelector(`#view_${m} .largeA-group`).parentElement; return a === document.querySelector(`#view_${m} .giga-group`).parentElement && a !== document.querySelector(`#view_${m} .pline-group`).parentElement; }, m);
+    const same = await page.evaluate(m => { const a = document.querySelector(`#view_${m} .largeA-group`).parentElement; return a === document.querySelector(`#view_${m} .pline-group`).parentElement && a !== document.querySelector(`#view_${m} .giga-group`).parentElement; }, m);
     expect(same).toBe(true);
   }
 });

@@ -35,7 +35,7 @@ test('밝은 · 어두운 화면: 카드 모양은 같고 색만 다르다 (홈 
   await page.evaluate(() => toggleTheme());
   const b = await look();
   for (const k of ['home', 'card', 'btn']) { expect(b[k].shape, k).toBe(a[k].shape); expect(a[k].bg, k).toBe('rgb(255, 255, 255)'); expect(b[k].bg, k).toBe('rgb(26, 41, 48)'); }
-  expect(a.card.shape).toBe('2px 4px 16px');
+  expect(a.card.shape).toBe('0px 0px 16px');   // v7.27.0: 테두리 대신 회색 바탕 위 흰 카드
   for (const k of ['hname', 'name']) { expect(a[k].color).toBe('rgb(60, 60, 60)'); expect(b[k].color).toBe('rgb(241, 247, 251)'); }
   await page.evaluate(() => openSettings());
   expect(await page.locator('#settingsModal .modal-header, .modal-backdrop.show .modal-header, .modal-header:visible').first().evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');

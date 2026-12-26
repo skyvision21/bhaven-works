@@ -7763,6 +7763,138 @@
     body.ui.ui.ui.ui:not(.mode-home) .mode-tab-sep { margin:8px 2px!important}
     body.ui.ui.ui.ui:not(.mode-home) #coldNavArea .btn { padding-left:9px!important;padding-right:9px!important}
     }
+    /* v7.27.0 섹션 나누기: 회색 바탕 위 흰 카드 + 색 이름표 띠. 추출 · 주입은 장비 색, 나머지는 파랑 = 보는 곳, 주황 = 적거나 누르는 곳, 회색 = 참고 */
+    body.ui, body.ui .modal {--c-pg:#eef1f4;--c-sh:0 1px 3px rgba(26,43,59,.13);--b1:#1784c7;--b2:#e3f2fc;--b3:#0d5f93;--g1:#3f8f00;--g2:#e9f6dc;--g3:#2f6b00;--o1:#c96a00;--o2:#fdeedb;--o3:#8f4b00;--s1:#8795a1;--s2:#e4e9ed;--s3:#44515c;--p1:#8a45d0;--p2:#f1e6fc;--p3:#6428a3}
+    body.ui:not(.theme-light), body.ui .bfm.is-full {--c-pg:#131f24;--c-sh:none;--b1:#3b9bdb;--b2:#1b3a4d;--b3:#9bd7ff;--g1:#6fae36;--g2:#22391d;--g3:#b6e78c;--o1:#d98a3a;--o2:#43311c;--o3:#ffc98a;--s1:#6b7f8b;--s2:#273740;--s3:#c5d3dc;--p1:#a877de;--p2:#352a4a;--p3:#dcc2ff}
+    body.ui:not(#_):not(#_):not(.mode-home):not(.mode-calendar) {background:var(--c-pg)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-box, body.ui:not(#_):not(#_):not(.mode-home) .wh-half-panel, body.ui:not(#_):not(#_):not(.mode-home) .prep-panel, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-card, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel, body.ui:not(#_):not(#_):not(.mode-home) .inv-panel, body.ui:not(#_):not(#_):not(.mode-home) .hyg-panel, body.ui:not(#_):not(#_):not(.mode-home) .bf-card, body.ui:not(#_):not(#_):not(.mode-home) .bf-kpi, body.ui:not(#_):not(#_):not(.mode-home) .inv-sum-big, body.ui:not(#_):not(#_):not(.mode-home) .fefo-group, body.ui:not(#_):not(#_):not(.mode-home) .cold-history-wrap, body.ui:not(#_):not(#_):not(.mode-home) .wh-left-col>.info-bar, body.ui:not(#_):not(#_):not(.mode-home) #wh_memoBar {border:0!important;box-shadow:var(--c-sh)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-col, body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-foot {border:0!important;box-shadow:var(--c-sh)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) :is(.info-bar.notice:not(.empty),.bfm .bfm-notice) {border:0!important;border-radius:12px!important}
+    /* 이름표 띠 */
+    body.ui:not(#_):not(#_):not(.mode-home) .group-box, body.ui:not(#_):not(#_):not(.mode-home) .wh-half-panel, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-card, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel, body.ui:not(#_):not(#_):not(.mode-home) .inv-panel, body.ui:not(#_):not(#_):not(.mode-home) .fefo-group, body.ui:not(#_):not(#_):not(.mode-home) .bf-card, body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-col, body.ui:not(#_):not(#_):not(.mode-home) .wh-left-col>.info-bar {--x1:var(--b1);--x2:var(--b2);--x3:var(--b3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .pline-group {--x1:var(--g1);--x2:var(--g2);--x3:var(--g3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .giga-group, body.ui:not(#_):not(#_):not(.mode-home) .bean-panel, body.ui:not(#_):not(#_):not(.mode-home) .qc-side .qc-panel, body.ui:not(#_):not(#_):not(.mode-home) .qc-side .inv-panel, body.ui:not(#_):not(#_):not(.mode-home) #bfmFill {--x1:var(--o1);--x2:var(--o2);--x3:var(--o3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .sched-bean-panel, body.ui:not(#_):not(#_):not(.mode-home) .kpi-io, body.ui:not(#_):not(#_):not(.mode-home) .wh-left-col>.info-bar, body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-side {--x1:var(--s1);--x2:var(--s2);--x3:var(--s3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group[data-vol="1L"] {--x1:var(--o1);--x2:var(--o2);--x3:var(--o3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group[data-vol="2L"] {--x1:var(--p1);--x2:var(--p2);--x3:var(--p3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group[data-vol="캔"] {--x1:var(--g1);--x2:var(--g2);--x3:var(--g3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group[data-vol="기타보틀"] {--x1:var(--s1);--x2:var(--s2);--x3:var(--s3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-box, body.ui:not(#_):not(#_):not(.mode-home) .wh-half-panel, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-card, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel, body.ui:not(#_):not(#_):not(.mode-home) .inv-panel, body.ui:not(#_):not(#_):not(.mode-home) .bf-card, body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-col {padding:0 16px 14px!important;overflow:hidden}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top, body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-top, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row, body.ui:not(#_):not(#_):not(.mode-home) .kpi-io>.cold-kpi-label, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel>.qc-panel-head, body.ui:not(#_):not(#_):not(.mode-home) .inv-panel>.qc-panel-head, body.ui:not(#_):not(#_):not(.mode-home) .bf-card>.bf-card-title, body.ui:not(#_):not(#_):not(.mode-home) .bfm-mh, body.ui:not(#_):not(#_):not(.mode-home) .bfm-sh {background:var(--x2)!important;border:0!important;border-bottom:3px solid var(--x1)!important;margin:0 -16px 12px!important;padding:7px 16px!important;min-height:44px!important;align-items:center!important;flex:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-title, body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-title, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-label, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel>.qc-panel-head .qc-panel-title, body.ui:not(#_):not(#_):not(.mode-home) .inv-panel>.qc-panel-head .qc-panel-title, body.ui:not(#_):not(#_):not(.mode-home) .bf-card>.bf-card-title, body.ui:not(#_):not(#_):not(.mode-home) .bfm-mh h2, body.ui:not(#_):not(#_):not(.mode-home) .bfm-sh h3 {color:var(--x3)!important;font-size:19px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-top small, body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-top .cold-kpi-sub, body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-top .qc-sub, body.ui:not(#_):not(#_):not(.mode-home) .wh-panel-top .qc-panel-title>span, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row small, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row .cold-kpi-sub, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row .qc-sub, body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row .qc-panel-title>span, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel-head small, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel-head .cold-kpi-sub, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel-head .qc-sub, body.ui:not(#_):not(#_):not(.mode-home) .qc-panel-head .qc-panel-title>span, body.ui:not(#_):not(#_):not(.mode-home) .bf-card-title small, body.ui:not(#_):not(#_):not(.mode-home) .bf-card-title .cold-kpi-sub, body.ui:not(#_):not(#_):not(.mode-home) .bf-card-title .qc-sub, body.ui:not(#_):not(#_):not(.mode-home) .bf-card-title .qc-panel-title>span {color:var(--x3)!important;opacity:.82}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-io>.cold-kpi-label {display:flex}
+    /* 추출 · 주입: 두 단 이름표 */
+    body.ui:not(#_):not(#_):not(.mode-home) .board {align-items:start!important;gap:16px!important;flex:1 1 auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board-side {height:auto!important;gap:14px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-box {padding:0!important;flex:none!important;height:auto!important;gap:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-top {margin:0!important;display:flex;gap:9px;white-space:nowrap}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-title {font-size:21px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gs {font-size:15px;font-weight:600;color:var(--x3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .go {font-size:14.5px;font-weight:600;color:var(--c-ink2);overflow:hidden;text-overflow:ellipsis}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gd {margin-left:auto;font-size:16px;font-weight:600;color:var(--x3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .gd b {font-size:20px;font-weight:800}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .col-legend {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards {overflow:visible!important;flex:none!important;height:auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {flex:none!important;max-height:none!important;margin:0!important;border-radius:0!important;padding:0 14px!important;border-left:0!important;border-right:0!important;border-bottom:0!important;border-top:1px solid var(--c-line2)!important;box-shadow:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card:first-child, body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card.empty+.card.first {border-top:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card.empty:not(.modified) {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .cards::before {content:attr(data-none);display:block;padding:16px;font-size:17px;font-weight:600;color:var(--c-ink3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-done {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name {font-size:inherit!important;opacity:1!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name::before {content:'✓ ';font-weight:900}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {background:#4f9a06!important}
+    @media(min-width:681px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:84px minmax(0,1fr) 84px 80px 104px!important;gap:0 9px!important;align-items:center!important;height:var(--rh,48px)!important;min-height:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card:has(.multi-bean) {height:auto!important;min-height:var(--rh,48px)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-columns:84px minmax(0,1fr) 96px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {height:calc(var(--rh,48px)*.7)!important;min-height:0!important;width:100%!important;padding:0 3px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:min(16px,calc(var(--rh,48px)*.38))!important;letter-spacing:-.05em!important;white-space:nowrap!important;flex-direction:row!important;overflow:hidden!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {font-size:min(14px,calc(var(--rh,48px)*.36))!important;letter-spacing:-.06em!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {font-size:min(27px,calc(var(--rh,48px)*.5))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {font-size:min(28px,calc(var(--rh,48px)*.56))!important;white-space:nowrap!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol {height:calc(var(--rh,48px)*.7)!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0 2px!important;font-size:min(16px,calc(var(--rh,48px)*.38))!important;white-space:nowrap!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol.vol-etc {font-size:min(12.5px,calc(var(--rh,48px)*.34))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-exp {font-size:min(15.5px,calc(var(--rh,48px)*.37))!important;padding:3px 2px!important}
+    }
+    @media(min-width:1025px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board {grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+    }
+    /* 주입 위쪽 요약: 상자 없이 이름 아래 값 */
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar {background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important;display:flex!important;flex-wrap:nowrap!important;gap:0!important;justify-content:flex-start!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar>.kpi-group {position:relative!important;display:flex!important;flex-wrap:nowrap!important;gap:1px 18px!important;padding:20px 22px 0!important;border-left:2px solid var(--c-dim)!important;align-items:baseline!important;flex:none}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar>.kpi-group:first-child {padding-left:2px!important;border-left:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar>.kpi-group>.kpi-label {position:absolute!important;top:0!important;font-size:14px!important;font-weight:700!important;color:var(--c-ink2)!important;margin:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-pill, body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .wh-pill {background:none!important;border:0!important;padding:0!important;font-size:17px!important;font-weight:800!important;box-shadow:none!important;min-height:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-pill .num {font-size:20px!important;font-weight:800!important;color:var(--c-ink)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .p-500 {color:var(--c-v500)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .p-1l {color:var(--c-v1l)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .p-2l {color:var(--c-v2l)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .p-can {color:var(--c-vcan)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .p-etc {color:var(--c-vetc)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .wh-pill {color:var(--c-ink)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .wh-pill.ready {color:var(--c-vcan)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-group .kpi-group {gap:1px 18px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-prog {flex:1 1 auto!important;padding-right:2px!important;align-items:center!important}
+    @media (min-width:681px){
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-prog {position:relative!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-prog .kbar {position:absolute!important;top:3px!important;left:54px!important;right:4px!important;width:auto!important;margin:0!important}
+    }
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .progress-pill {background:none!important;border:0!important;color:var(--g3)!important;padding:0!important;font-size:18px!important;font-weight:800!important;white-space:nowrap!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kbar {flex:1 1 40px;height:12px;border-radius:9px;background:var(--c-dim);overflow:hidden}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kbar i {display:block;height:100%;width:var(--p,0%);background:#58a700;border-radius:9px}
+    /* 창고 */
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-half-panel {gap:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-left-col>.info-bar {padding:12px 16px!important;border-left:5px solid var(--x1)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-total-badge, body.ui:not(#_):not(#_):not(.mode-home) .wh-bean-total-kg, body.ui:not(#_):not(#_):not(.mode-home) .wh-bean-progress, body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-bean-count {background:var(--c-card)!important;color:var(--x3)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-item {border:0!important;border-bottom:1px solid var(--c-line2)!important;border-radius:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-bean-grid {gap:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .prep-panel {background:var(--s2)!important}
+    /* 냉장 */
+    body.ui:not(#_):not(#_):not(.mode-home) .cold-toolbar, body.ui:not(#_):not(#_):not(.mode-home) .cold-multiselect-bar {background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group>.fefo-group-head {background:var(--x2)!important;border-bottom:3px solid var(--x1)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .fefo-group .fefo-group-name {color:var(--x3)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .cold-kpi-head-row .cold-kpi-sku-pill {background:var(--c-card)!important;color:var(--x3)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bottle-grid>.bottle-card:first-child {border-top:0!important}
+    /* 브리핑 */
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm-mh {gap:.6em}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm:not(.is-full) {gap:10px}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_briefing .bf-wrap {gap:8px!important;padding-bottom:4px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_briefing .bf-topline {padding-bottom:4px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-mh {padding:4px 16px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm:not(.is-full) .bfm-mh .bfm-big {font-size:2.5em!important;line-height:1!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-mh, body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-sh {min-height:40px!important;margin-bottom:9px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm:not(.is-full) .bfm-col {padding-bottom:9px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-mh .bfm-ico {box-shadow:none;border-radius:11px;width:34px;height:34px}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-mh .bfm-big {color:var(--x3)}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm .bfm-sh small {color:var(--x3);opacity:.85}
+    body.ui:not(#_):not(#_):not(.mode-home) .bfm.is-full .bfm-mh h2, body.ui:not(#_):not(#_):not(.mode-home) .bfm.is-full .bfm-sh h3 {font-size:1.35em!important}
+    /* 품질 · 재고 */
+    body.ui:not(#_):not(#_):not(.mode-home) .qc-side .qc-panel .qc-panel-head .btn-accent {border-bottom-width:3px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .qc-subtab-bar, body.ui:not(#_):not(#_):not(.mode-home) .inv-notice-bar {background:none!important;border:0!important;padding:0 2px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .qc-pc, body.ui:not(#_):not(#_):not(.mode-home) .inv-card {border-bottom-width:2px!important}
+    @media(max-width:680px){
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar {display:grid!important;gap:10px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar>.kpi-group {flex-wrap:wrap!important;padding:20px 2px 0!important;border-left:0!important;gap:2px 14px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-pill, body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .wh-pill {font-size:15.5px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .kpi-bar .kpi-pill .num {font-size:18px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_filling .top-notice {order:-1}
+    body.ui:not(#_):not(#_):not(.mode-home) .board, body.ui:not(#_):not(#_):not(.mode-home) .board-side {grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-vol.vol-etc {overflow:hidden!important;font-size:12.5px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:max-content minmax(0,max-content) max-content minmax(0,1fr) max-content!important;justify-content:start!important;grid-template-areas:"n n n n q" "l v e . q"!important;gap:6px 5px!important;padding:10px 12px!important;align-items:center!important;min-height:0!important;height:auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {grid-area:n!important;font-size:19px!important;text-align:left!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {grid-area:l!important;width:auto!important;min-width:0!important;min-height:0!important;height:28px!important;padding:0 8px!important;font-size:14px!important;display:flex!important;align-items:center!important;flex-direction:row!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-vol {grid-area:v!important;min-width:48px!important;width:auto!important;height:28px!important;padding:0 7px!important;font-size:14px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-exp {grid-area:e!important;font-size:14.5px!important;padding:3px 7px!important;margin:0!important;width:auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {grid-area:q!important;font-size:27px!important;margin:0!important;width:auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-areas:"n n n n v" "l l l l v"!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-label {justify-self:start!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-vol {height:34px!important;font-size:16px!important;min-width:64px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-exp, body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-qty {display:none!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-title {font-size:20px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .group-top .go {display:none}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .group-box .goff {display:block}
+    }
+    body.ui:not(#_):not(#_):not(.mode-home) .goff {display:none;padding:9px 14px;font-size:14.5px;font-weight:600;color:var(--c-ink2);border-top:1px solid var(--c-line2)}
   </style>
 </head>
 <body class="ui">
@@ -7953,30 +8085,21 @@
     <div class="board">
       <div class="board-side">
         <div class="group-box rows-4 largeA-group">
-          <div class="group-top">
-            <span class="group-title largeA">대형추출기 (1 ~ 4호기)</span>
-            <span class="group-hint">당일 추출 스케줄</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 / 투입원두</span><span class="center">용량</span></div>
+          <div class="group-top"><span class="group-title largeA">대형추출기</span><span class="gs">1 ~ 4호기</span><span class="go"></span><span class="gd"></span></div>
           <div class="cards" id="ex_largeA"></div>
+          <div class="goff"></div>
         </div>
-        <div class="group-box rows-3 giga-group">
-          <div class="group-top">
-            <span class="group-title giga">GiGa Brewer (1 ~ 3호기)</span>
-            <span class="group-hint">당일 추출 스케줄</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 / 투입원두</span><span class="center">용량</span></div>
-          <div class="cards" id="ex_giga"></div>
+        <div class="group-box rows-6 pline-group">
+          <div class="group-top"><span class="group-title pline">P라인</span><span class="gs">P1 ~ P6</span><span class="go"></span><span class="gd"></span></div>
+          <div class="cards" id="ex_pline"></div>
+          <div class="goff"></div>
         </div>
       </div>
       <div class="board-side">
-        <div class="group-box rows-6 pline-group">
-          <div class="group-top">
-            <span class="group-title pline">P라인 <span class="pline-title-pill p-a">P1~P3</span><span class="pline-title-pill p-b">P4~P6</span></span>
-            <span class="group-hint">30초마다 자동 갱신</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 / 투입원두</span><span class="center">용량</span></div>
-          <div class="cards" id="ex_pline"></div>
+        <div class="group-box rows-3 giga-group">
+          <div class="group-top"><span class="group-title giga">GiGa Brewer</span><span class="gs">1 ~ 3호기</span><span class="go"></span><span class="gd"></span></div>
+          <div class="cards" id="ex_giga"></div>
+          <div class="goff"></div>
         </div>
       </div>
     </div>
@@ -7991,7 +8114,10 @@
       <div class="kpi-group">
         <span class="kpi-label">일반창고 보틀</span>
         <div class="kpi-group" id="fl_whStatus"></div>
-        <span class="progress-pill" id="fl_progress">주입 0 / 0</span>
+      </div>
+      <div class="kpi-group kpi-prog">
+        <span class="kpi-label">진행</span>
+        <span class="progress-pill" id="fl_progress">주입 0 / 0</span><span class="kbar" aria-hidden="true"><i id="fl_progBar"></i></span>
       </div>
     </div>
     <div class="footer-bars top-notice">
@@ -8011,30 +8137,21 @@
     <div class="board">
       <div class="board-side">
         <div class="group-box rows-4 largeA-group">
-          <div class="group-top">
-            <span class="group-title largeA">대형추출기 (1 ~ 4호기)</span>
-            <span class="group-hint">전일(D-1) 추출분 자동 표시</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 (투입원두)</span><span class="center">소비기한</span><span class="center">용량</span><span class="right">주입수량</span></div>
+          <div class="group-top"><span class="group-title largeA">대형추출기</span><span class="gs">1 ~ 4호기</span><span class="go"></span><span class="gd"></span></div>
           <div class="cards" id="fl_largeA"></div>
+          <div class="goff"></div>
         </div>
-        <div class="group-box rows-3 giga-group">
-          <div class="group-top">
-            <span class="group-title giga">GiGa Brewer (1 ~ 3호기)</span>
-            <span class="group-hint">주입 완료 시 카드 터치</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 (투입원두)</span><span class="center">소비기한</span><span class="center">용량</span><span class="right">주입수량</span></div>
-          <div class="cards" id="fl_giga"></div>
+        <div class="group-box rows-6 pline-group">
+          <div class="group-top"><span class="group-title pline">P라인</span><span class="gs">P1 ~ P6</span><span class="go"></span><span class="gd"></span></div>
+          <div class="cards" id="fl_pline"></div>
+          <div class="goff"></div>
         </div>
       </div>
       <div class="board-side">
-        <div class="group-box rows-6 pline-group">
-          <div class="group-top">
-            <span class="group-title pline">P라인 <span class="pline-title-pill p-a">P1~P3</span><span class="pline-title-pill p-b">P4~P6</span></span>
-            <span class="group-hint">전일(D-1) 추출분 · 주입 완료 시 카드 터치</span>
-          </div>
-          <div class="col-legend"><span class="center">추출장비</span><span>제품 (투입원두)</span><span class="center">소비기한</span><span class="center">용량</span><span class="right">주입수량</span></div>
-          <div class="cards" id="fl_pline"></div>
+        <div class="group-box rows-3 giga-group">
+          <div class="group-top"><span class="group-title giga">GiGa Brewer</span><span class="gs">1 ~ 3호기</span><span class="go"></span><span class="gd"></span></div>
+          <div class="cards" id="fl_giga"></div>
+          <div class="goff"></div>
         </div>
       </div>
     </div>
@@ -12229,7 +12346,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.26.0';
+    const APP_VERSION = 'v7.27.0';
 
     function loadConfig() {
       let saved = {};
@@ -13417,11 +13534,40 @@ var qrcode = function() {
         if (typeof onCardClick === 'function' && !isEmpty && !isCancelled) card.onclick = () => onCardClick(item.id);
         container.appendChild(card);
       });
+      /* 이름표 띠: 쉬는 장비는 한 줄로 모으고, 주입은 '완료 n/n', 추출은 작업 수 */
+      const box = container.closest('.group-box');
+      if (box) {
+        const off = items.filter(it => !it.bean && !it.vol && !it.qty).map(it => String(it.name || '').replace(/^(대형|GiGa) /, '').replace('호기', '')).map((x, i, a) => i === a.length - 1 ? x + '호기' : x);
+        const on = items.filter(it => (it.bean || it.vol || it.qty) && (it.bean || '').toUpperCase() !== 'X' && it.bean !== '휴무');
+        const offText = off.length && on.length ? `${off.join(' · ')} ${emptyLabel}` : '';
+        box.querySelector('.go').textContent = offText;
+        const foot = box.querySelector('.goff');
+        foot.textContent = offText; foot.hidden = !offText;
+        box.querySelector('.gd').innerHTML = !on.length ? '' : (typeof onCardClick === 'function'
+          ? `완료 <b>${on.filter(it => isExpandedItemDone(it, doneList)).length}/${on.length}</b>` : `<b>${on.length}</b>건`);
+        box.classList.toggle('g-none', off.length === items.length);
+        container.dataset.none = emptyLabel;
+      }
     }
 
     /* v7.25.0 한 화면의 제품 이름은 모두 같은 크기: 가장 긴 이름이 한 줄에 들어가는 크기를 찾아 전부에 적용 (최소 15px, 브리핑 12px) */
     const FIT_NAME_SEL = { extract: '#view_extract .card:not(.empty):not(.cancelled) .card-bean', filling: '#view_filling .card:not(.empty):not(.cancelled) .card-bean', briefing: '#bfMeet .bfm-row .bfm-nm b' };
+    /* v7.27.0 추출 · 주입: 스크롤 없이 한 화면에 들어오도록 줄 높이를 맞춤 (32~58px, 휴대폰은 제외) */
+    function fitBoardRows() {
+      const view = document.getElementById('view_' + activeMode), board = view && view.querySelector('.board');
+      if (!board || window.innerWidth <= 680) return;
+      board.style.setProperty('--rh', '32px');
+      const room = window.innerHeight - board.getBoundingClientRect().top - window.scrollY - 20;
+      const sides = Array.from(board.querySelectorAll('.board-side'));
+      if (sides.length > 1 && sides[0].offsetTop !== sides[1].offsetTop) { board.style.setProperty('--rh', '48px'); return; }   // 태블릿 세로처럼 한 단으로 쌓일 때
+      const need = sides.map(sd => {
+        const n = Array.from(sd.querySelectorAll('.card')).filter(c => c.offsetParent).length;
+        return n ? 32 + (room - sd.getBoundingClientRect().height) / n : 58;
+      });
+      board.style.setProperty('--rh', Math.max(32, Math.min(58, Math.floor(Math.min(...need)))) + 'px');
+    }
     function fitProductNames() {
+      if (activeMode === 'extract' || activeMode === 'filling') fitBoardRows();
       const sel = FIT_NAME_SEL[activeMode];
       if (!sel) return;
       const els = Array.from(document.querySelectorAll(sel)).filter(e => e.offsetParent);
@@ -13453,8 +13599,7 @@ var qrcode = function() {
       renderEquipCards('ex_giga',   items.filter(x => x.group === 'giga'),   [], '작업 없음', '', null, modSlots);
       renderEquipCards('ex_largeA', items.filter(x => x.group === 'largeA'), [], '작업 없음', '', null, modSlots);
       renderEquipCards('ex_pline',  items.filter(x => x.group === 'plineA' || x.group === 'plineB'), [], '작업 없음', '', null, modSlots);
-      fitProductNames();
-
+      
       const nBar = document.getElementById('ex_noticeBar');
       const nText = document.getElementById('ex_noticeText');
       nBar.classList.toggle('modified', Boolean(modRec && modRec.noticeChanged));
@@ -13466,6 +13611,7 @@ var qrcode = function() {
         nText.textContent = data.found ? '등록된 특이사항이 없습니다.' : '시트에 해당 날짜의 스케줄이 없습니다.';
       }
       updateModAlertBanner();
+      fitProductNames();   // 특이사항 줄까지 그린 뒤 남은 높이에 맞춤
       setSyncStatus(isCached ? 'offline' : 'ok', isCached ? '오프라인 캐시 표시 중' : `갱신 ${formatTime12(data.updatedAt)}`);
     }
 
@@ -13658,12 +13804,12 @@ var qrcode = function() {
       const fillDone = data.fillDoneList || [];
       const doneCnt = activeItems.filter(it => isExpandedItemDone(it, fillDone)).length;
       document.getElementById('fl_progress').textContent = `주입 ${doneCnt} / ${activeItems.length} 완료`;
+      document.getElementById('fl_progBar').style.width = (activeItems.length ? doneCnt / activeItems.length * 100 : 0) + '%';
 
       renderEquipCards('fl_giga',   items.filter(x => x.group === 'giga'),   fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
       renderEquipCards('fl_largeA', items.filter(x => x.group === 'largeA'), fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
       renderEquipCards('fl_pline',  items.filter(x => x.group === 'plineA' || x.group === 'plineB'), fillDone, '주입 없음', '주입완료', handleToggleFilling, []);
-      fitProductNames();
-
+      
       const nBar = document.getElementById('fl_noticeBar');
       const nText = document.getElementById('fl_noticeText');
       nBar.classList.remove('modified');
@@ -13677,6 +13823,7 @@ var qrcode = function() {
       else { mBar.classList.add('empty'); mText.textContent = '등록된 보틀/라벨 메모가 없습니다.'; }
 
       updateModAlertBanner();
+      fitProductNames();
       setSyncStatus(isCached ? 'offline' : 'ok', isCached ? '오프라인 캐시 표시 중' : `갱신 ${formatTime12(data.updatedAt)}`);
     }
 
@@ -16792,7 +16939,7 @@ var qrcode = function() {
           let q = 0, bx = 0, pc = 0;
           g.lots.forEach(l => { const d = getLotDisplayQtyForFilter(l); const pb = Math.max(1, l.perBox || 24); q += d; bx += Math.floor(d / pb); pc += d % pb; });
           const worst = g.lots.map(urgOf).sort((x, y) => URG_ORDER[x] - URG_ORDER[y])[0];
-          return `<section class="fefo-group urg-${worst}">
+          return `<section class="fefo-group urg-${worst}" data-vol="${escapeHtml(getVolKey(g.vol) || '기타보틀')}">
             <div class="fefo-group-head">
               <span class="cold-badge ${formatColdVolClass(g.vol)}">${escapeHtml(g.vol)}</span>
               <span class="fefo-group-name">${escapeHtml(g.product)}</span>
