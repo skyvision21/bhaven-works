@@ -110,3 +110,24 @@ test('v7.21.0 재고 화면이 숨김인 기기에는 홈 발주 알림이 없�
   await expect(page.locator('#hmBurr')).toBeHidden();
   expect(app.net.calls.filter(c => c.action === 'grinder')).toHaveLength(0);
 });
+
+test('v7.29.0 생산한 날 평균: 쉬는 날은 빼고 나누고, 예상 교체일은 쉬는 날을 포함해 계산한다', async ({ page, app }) => {
+  day(app.gas, -10, ['블렌드 300kg']);
+  day(app.gas, -5, ['블렌드 100kg']);
+  day(app.gas, 0, ['블렌드 900kg']);                            // 오늘은 평균에 넣지 않음
+  ok(save(app.gas, { kind: '기준', date: todayStr(-1), carryKg: 59000 }));
+  expect(state(app.gas)).toMatchObject({ workAvgKg: 200, workDays: 2, avgKg: 40, daysLeft: 25, dueDate: todayStr(25) });
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('equip'); });
+  await expect(page.locator('.gr-facts')).toContainText('생산한 날 평균 (최근 4주)200kg생산 2일');
+});
+
+test('v7.29.0 서버가 아직 옛 버전이면 예전 하루 평균을 그대로 보여 준다', async ({ page, app }) => {
+  day(app.gas, -10, ['블렌드 300kg']);
+  ok(save(app.gas, { kind: '기준', date: todayStr(-1), carryKg: 0 }));
+  await app.open({ mode: 'inventory' });
+  await page.evaluate(() => { switchMode('inventory'); setInvSubTab('equip'); });
+  await expect(page.locator('.gr-facts')).toContainText('생산한 날 평균');
+  await page.evaluate(() => { delete grinderState.workAvgKg; renderGrinderView(); });
+  await expect(page.locator('.gr-facts')).toContainText('하루 평균 (최근 4주)30kg');
+});

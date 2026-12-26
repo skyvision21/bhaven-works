@@ -4417,14 +4417,17 @@ function getGrinderState_() {
     const daily = grindDaily_(base && base.date < avgFrom ? base.date : avgFrom, todayStr);
     const limitKg = BURR_LIMIT_KG * GRINDER_COUNT;
     const usedKg = base ? roundKg_(base.carryKg + sumGrind_(daily, base.date, todayStr)) : 0;
-    /* 하루 평균: 최근 28일 (쉬는 날 포함, 오늘 제외). 기록이 그보다 짧으면 첫 기록일부터 */
+    /* 최근 28일, 오늘 제외. 화면에는 생산한 날 평균(workAvgKg)을 보여 주고,
+       예상 교체일은 쉬는 날도 지나가므로 쉬는 날을 포함한 평균(avgKg)으로 계산. 기록이 28일보다 짧으면 첫 기록일부터 */
     const days = Object.keys(daily).filter(d => d >= avgFrom && d < todayStr && daily[d] > 0).sort();
-    const avgKg = days.length ? roundKg_(days.reduce((s, d) => s + daily[d], 0) / diffDaysStr_(days[0], todayStr)) : 0;
+    const recentKg = days.reduce((s, d) => s + daily[d], 0);
+    const avgKg = days.length ? roundKg_(recentKg / diffDaysStr_(days[0], todayStr)) : 0;
+    const workAvgKg = days.length ? roundKg_(recentKg / days.length) : 0;
     const daysLeft = base && avgKg > 0 ? Math.ceil(Math.max(0, limitKg - usedKg) / avgKg) : null;
     return {
       ok: true, count: GRINDER_COUNT, burrKg: BURR_LIMIT_KG, limitKg: limitKg, orderKg: BURR_ORDER_KG,
       orderDate: grinderOrderDate_(rows, base),
-      started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg,
+      started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg, workAvgKg: workAvgKg, workDays: days.length,
       daysLeft: daysLeft, dueDate: daysLeft !== null && daysLeft <= 3650 ? shiftDateStr_(todayStr, daysLeft) : '',
       history: rows.slice(-20).reverse()
     };

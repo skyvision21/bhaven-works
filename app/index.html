@@ -7011,11 +7011,11 @@
     .gr-num span { font-size: 18px; font-weight: 800; color: #94a3b8; }
     .gr-msg { margin: 4px 0 12px; font-size: 16px; font-weight: 800; }
     .gr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
-    .gr-facts div { border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; } .gr-facts span { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; } .gr-facts b { font-size: 17px; font-weight: 900; white-space: nowrap; }
+    .gr-facts div { border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; } .gr-facts span { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; } .gr-facts b { font-size: 17px; font-weight: 900; white-space: nowrap; } .gr-facts small { margin-left: 7px; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
     .gr-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .gr-acts .btn { min-height: 44px; }
     #grForm { border: 1.5px solid #38bdf8; border-radius: 12px; padding: 12px; } #grForm h4 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
     #grHist summary { cursor: pointer; font-size: 13.5px; font-weight: 800; color: #94a3b8; padding: 4px 0; }
-    body.theme-light .gr-tick, body.theme-light .gr-num span, body.theme-light .gr-facts span, body.theme-light #grHist summary { color: #475569; } body.theme-light .gr-tick.end { color: #0f172a; } body.theme-light .gr-tick.order { color: #b45309; }
+    body.theme-light .gr-tick, body.theme-light .gr-num span, body.theme-light .gr-facts span, body.theme-light .gr-facts small, body.theme-light #grHist summary { color: #475569; } body.theme-light .gr-tick.end { color: #0f172a; } body.theme-light .gr-tick.order { color: #b45309; }
     body.theme-light #grinderArea .bn-tag { color: #0f766e; }
     body.theme-light .gr-burr { color: #64748b; }
     @media (max-width: 680px) { .gr-tick em { display: none; } .gr-main { gap: 14px; } .gr-fig { flex-direction: column; align-items: center; gap: 6px; } .gr-burr { width: 74px; height: 74px; margin-right: 40px; } .gr-scale { width: 112px; } .gr-num b { font-size: 36px; } .gr-facts { grid-template-columns: 1fr; } .gr-acts .btn { flex: 1 1 100%; } }
@@ -23805,6 +23805,10 @@ ${overLabels.join(', ')}
       const msg = !g.started ? '마지막으로 버를 바꾼 날을 넣으면 그 뒤 스케줄의 원두량이 자동으로 쌓입니다.'
         : (left <= 0 ? `교체 기준을 ${grTon(-left)}톤 넘었습니다. 버를 교체해 주세요.` : (g.usedKg < grOrderKg(g) ? `앞으로 ${grTon(grOrderKg(g) - g.usedKg)}톤 더 갈면 새 버를 발주할 때입니다.` : (g.orderDate ? `새 버를 발주했습니다. ${grTon(left)}톤 더 갈면 교체할 때입니다.` : `새 버를 발주해 주세요. ${grTon(left)}톤 더 갈면 교체할 때입니다.`)));
       const fact = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+      /* v7.29.0 생산한 날만의 평균. 서버가 v4.22.0 전이면 예전 값(쉬는 날 포함)을 예전 이름으로 */
+      const kg = v => v ? Math.round(v).toLocaleString() + 'kg' : '-';
+      const avgFact = g.workAvgKg === undefined ? fact('하루 평균 (최근 4주)', kg(g.avgKg))
+        : fact('생산한 날 평균 (최근 4주)', kg(g.workAvgKg) + (g.workDays ? `<small>생산 ${g.workDays}일</small>` : ''));
       const rise = g.started && grinderShownKg !== g.usedKg;
       grinderShownKg = g.usedKg;
       body.innerHTML = `<div class="gr-main">
@@ -23814,7 +23818,7 @@ ${overLabels.join(', ')}
         <div>
           <div class="gr-num"><b id="grUsed">${g.started ? grTon(g.usedKg, 1) : '-'}</b><span>/ ${grTon(g.limitKg)}톤${g.started ? ` · ${Math.floor(pct)}%` : ''}</span></div>
           <div class="gr-msg">${msg}</div>
-          ${g.started ? `<div class="gr-facts">${fact('마지막 교체일', grDay(g.date))}${fact('하루 평균 (최근 4주)', g.avgKg ? Math.round(g.avgKg).toLocaleString() + 'kg' : '-')}${fact('예상 교체일', left <= 0 ? '지금' : (g.dueDate ? grDay(g.dueDate) : '-'))}${g.orderDate ? fact('버 발주일', grDay(g.orderDate)) : ''}</div>` : ''}
+          ${g.started ? `<div class="gr-facts">${fact('마지막 교체일', grDay(g.date))}${avgFact}${fact('예상 교체일', left <= 0 ? '지금' : (g.dueDate ? grDay(g.dueDate) : '-'))}${g.orderDate ? fact('버 발주일', grDay(g.orderDate)) : ''}</div>` : ''}
           ${canEdit ? `<div class="gr-acts">${g.started ? `${needOrder ? `<button type="button" class="btn btn-accent bn-primary" id="grOrderBtn" onclick="markGrinderOrder('발주')">버 발주했어요</button>` : ''}<button type="button" class="btn${needOrder ? '' : ' btn-accent bn-primary'}" id="grSwapBtn" onclick="openGrinderForm('교체')">버 교체했어요</button><button type="button" class="btn" id="grFixBtn" onclick="openGrinderForm('기준')">교체일 고치기</button>${g.orderDate ? `<button type="button" class="btn" id="grUnorderBtn" onclick="markGrinderOrder('발주취소')">발주 표시 취소</button>` : ''}` : `<button type="button" class="btn btn-accent bn-primary" id="grFixBtn" onclick="openGrinderForm('기준')">마지막 교체일 넣기</button>`}</div>` : ''}
         </div></div>`;
       const open = Boolean(hist.querySelector('details[open]'));
