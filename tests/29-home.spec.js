@@ -73,7 +73,7 @@ test('홈: 컬러 아이콘 타일 — 화면마다 다른 아이콘 · 색, 이
   info.forEach(x => expect(Math.abs(x.w - x.h)).toBeLessThanOrEqual(2));   // v7.30.0: 도크 안 정사각 타일
   for (const vp of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
-    const over = await page.locator('.hm-tile .hm-label').evaluateAll(ls => ls.filter(l => l.scrollWidth > l.parentElement.clientWidth - 8).length);
-    expect(over, `${vp.width}px 글자 넘침`).toBe(0);
+    // 홈은 저장본으로 먼저 그린 뒤 서버 응답으로 다시 그리므로, 다시 그리는 순간에 재면 0폭이 나옴 → 안정될 때까지 다시 잼
+    await expect.poll(() => page.locator('.hm-tile .hm-label').evaluateAll(ls => ls.filter(l => l.isConnected && l.scrollWidth > l.parentElement.clientWidth - 8).length), { message: `${vp.width}px 글자 넘침` }).toBe(0);
   }
 });

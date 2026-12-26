@@ -31,6 +31,16 @@
     /* v7.30.1: 스케줄(달력) 화면 · 위의 달력 도구 줄 · 편집 · 소요량 창만 나눔고딕 (사용자 요청). 위 메뉴 줄과 다른 화면은 프리텐다드 그대로 */
     #view_calendar, #monthNavArea, #calModalBackdrop, #planSummaryBackdrop { font-family: 'NanumGothic BW', var(--font-body) !important; }
     #view_calendar .mini-item { color: #0f172a; }   /* v7.30.2: 달력 칸 제품 이름 더 진하게 */
+    /* v7.30.3: Windows PC에서는 나눔고딕 작은 글씨가 거칠게 보임(글꼴 속 힌팅 때문, 파일은 고칠 수 없음) → 마우스로 쓰는 PC만 프리텐다드 굵게(700) · 12px.
+       사용자가 Windows PC에서 비교 파일을 보고 고름. 스마트폰 · 태블릿 · 스탠바이미(터치)는 나눔고딕 그대로 */
+    @media (hover: hover) and (pointer: fine) {
+      #view_calendar, #monthNavArea, #calModalBackdrop, #planSummaryBackdrop { font-family: var(--font-body) !important; }
+      #view_calendar .mini-item { font-weight: 700; }
+      #view_calendar .day-cell .cell-split { font-size: 12px; }
+      #view_calendar .day-cell.sun .cell-split, #view_calendar .day-cell.sat .cell-split, #view_calendar .day-cell.fri .cell-split { font-size: 10px; }
+      #view_calendar .cal-grid.span-2week .cell-split { font-size: 13px; }
+      #view_calendar .cal-grid.span-2week .day-cell.sun .cell-split, #view_calendar .cal-grid.span-2week .day-cell.sat .cell-split, #view_calendar .cal-grid.span-2week .day-cell.fri .cell-split { font-size: 11px; }
+    }
     button, input, select, textarea { font-family: inherit; }
     html, body {
       height: 100%;
@@ -7846,6 +7856,13 @@
     body.ui:not(#_):not(#_):not(.mode-home) .board .group-box .goff {display:block}
     }
     body.ui:not(#_):not(#_):not(.mode-home) .goff {display:none;padding:9px 14px;font-size:14.5px;font-weight:600;color:var(--c-ink2);border-top:1px solid var(--c-line2)}
+    /* v7.30.3: 화면을 아래로 내려도 위 메뉴 줄이 계속 보이게 (사용자 요청). 홈 제외.
+       휴대폰(680px 이하)은 화면을 덜 차지하도록 맨 위 로고 줄은 올라가고 메뉴 탭과 그 아래 날짜 · 도구 줄만 남음 */
+    body.ui:not(.mode-home) #topbar.topbar { position: sticky !important; top: 0; z-index: 60; background: var(--tb-bg, var(--bg)) !important; margin: -10px -16px 0 !important; padding: 10px 16px 8px !important; }
+    body.ui:not(.mode-home) #topbar.topbar.is-stuck { box-shadow: 0 6px 12px -10px rgba(15,23,42,0.45) !important; }
+    html { scroll-padding-top: var(--tbh, 0px); }   /* 오늘로 이동 등에서 메뉴 줄 밑에 숨지 않게 */
+    .qc-side { top: calc(var(--tbh, 0px) + 8px); }
+    @media(max-width:680px){ body.ui:not(.mode-home) #topbar.topbar { top: calc(-1 * var(--tb-top, 0px)); margin: -12px -12px 0 !important; padding: 12px 12px 8px !important; } body.ui:not(.mode-home) #topbar.topbar .topbar-right { top: 12px !important; right: 12px !important; } }
   </style>
 </head>
 <body class="ui">
@@ -12299,7 +12316,33 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.30.2';
+    const APP_VERSION = 'v7.30.3';
+
+    /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
+    (function stickyTopbar() {
+      const tb = document.getElementById('topbar'); if (!tb) return;
+      const root = document.documentElement;
+      const measure = () => {
+        const tabs = document.getElementById('modeTabs');
+        const r = tb.getBoundingClientRect();
+        let up = 0;
+        if (window.innerWidth <= 680 && tabs && tabs.offsetParent) up = Math.max(0, Math.round(tabs.getBoundingClientRect().top - r.top - 6));
+        root.style.setProperty('--tb-top', up + 'px');
+        root.style.setProperty('--tbh', Math.round(r.height - up) + 'px');
+      };
+      const paintBg = () => {   /* 화면마다 바탕색이 달라서(스케줄은 흰색) 실제 바탕색을 따라 칠함 */
+        let c = '';
+        for (const el of [document.body, root]) { const b = getComputedStyle(el).backgroundColor; if (b && b !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(b)) { c = b; break; } }
+        root.style.setProperty('--tb-bg', c || '#ffffff');
+      };
+      new MutationObserver(() => { paintBg(); measure(); }).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-m'] });
+      paintBg();
+      const onScroll = () => tb.classList.toggle('is-stuck', (window.scrollY || root.scrollTop) > 4);
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(tb);
+      window.addEventListener('resize', measure);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      measure(); onScroll();
+    })();
 
     function loadConfig() {
       let saved = {};
