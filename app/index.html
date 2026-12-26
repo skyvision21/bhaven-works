@@ -1664,68 +1664,6 @@
     .cold-kpi-label { font-size: 12.5px; font-weight: 800; color: #94a3b8; }
     .cold-kpi-val   { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -0.3px; }
     .cold-kpi-sub   { font-size: 12.5px; font-weight: 700; color: #cbd5e1; }
-    .cold-kpi-kind-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 5px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      max-height: 78px;
-      overflow-y: auto;
-    }
-    .cold-kpi-kind-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-      max-width: 100%;
-    }
-    .cold-kpi-kind-chip.is-clickable {
-      cursor: pointer;
-      transition: border-color 0.12s ease, background 0.12s ease;
-    }
-    .cold-kpi-kind-chip.is-clickable:hover {
-      border-color: #22d3ee;
-      background: #16263f;
-    }
-    .cold-kpi-kind-chip.is-filtered {
-      border-color: #06b6d4;
-      background: rgba(6, 182, 212, 0.2);
-      color: #67e8f9;
-    }
-    .cold-kpi-kind-chip .k-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 125px;
-    }
-    .cold-kpi-kind-chip .k-qty {
-      color: #22d3ee;
-      font-weight: 900;
-      white-space: nowrap;
-    }
-    .cold-kpi-kind-chip .k-in {
-      color: #34d399;
-      font-weight: 900;
-      white-space: nowrap;
-    }
-    .cold-kpi-kind-chip .k-out {
-      color: #fb923c;
-      font-weight: 900;
-      white-space: nowrap;
-    }
-    .cold-kpi-kind-empty {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #64748b;
-    }
     .cold-pending-box {
       display: none; background: rgba(8,145,178,0.14); border: 2px solid #06b6d4;
       border-radius: 12px; padding: 11px 14px; flex-direction: column; gap: 8px;
@@ -2585,23 +2523,6 @@
       border-top: 4px solid #06b6d4;
     }
     .cold-kpi-card.kpi-io   { border-top-color: #10b981; }
-    body.theme-light .cold-kpi-kind-chip {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: #0f172a;
-    }
-    body.theme-light .cold-kpi-kind-chip.is-clickable:hover {
-      background: #e0f2fe;
-      border-color: #0284c7;
-    }
-    body.theme-light .cold-kpi-kind-chip.is-filtered {
-      background: #e0f2fe;
-      border-color: #0284c7;
-      color: #0369a1;
-    }
-    body.theme-light .cold-kpi-kind-chip .k-qty { color: #0284c7; }
-    body.theme-light .cold-kpi-kind-chip .k-in  { color: #059669; }
-    body.theme-light .cold-kpi-kind-chip .k-out { color: #d97706; }
     .cold-pending-box {
       background: rgba(8, 145, 178, 0.14);
       border: 1.5px solid rgba(34, 211, 238, 0.55);
@@ -6146,8 +6067,6 @@
     .cold-vol-bar .v-qty small { font-size: 14px; }
     .cold-vol-bar .v-box { font-size: 15px; }
     #view_cold #coldKpiTotalSub { font-size: 15px; font-weight: 800; color: var(--muted); }
-    #view_cold .cold-kpi-kind-chip { font-size: 14px; padding: 4px 10px; }
-    #view_cold .cold-kpi-kind-list { max-height: 96px; gap: 6px; }
     .cold-io-rows { gap: 10px; margin: 10px 0 6px; }
     .cold-io-row span { font-size: 17px; font-weight: 900; }
     .cold-io-row b { font-size: 34px; letter-spacing: -0.5px; }
@@ -6204,8 +6123,6 @@
     .cold-vol-bar { padding: 1px 8px; }
     .cold-vol-bar .v-name { font-size: 17px; }
     .cold-vol-bar .v-qty { font-size: 21px; line-height: 1.2; }
-    #view_cold .cold-kpi-kind-list { margin-top: 2px; padding-top: 5px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; scrollbar-width: thin; }
-    #view_cold .cold-kpi-kind-chip { flex: 0 0 auto; font-size: 13.5px; padding: 3px 9px; }
     #view_cold .kpi-io { justify-content: flex-start; }
     .cold-io-rows { gap: 2px; margin: 6px 0 0; }
     .cold-io-row b { font-size: 32px; line-height: 1.15; }
@@ -7495,9 +7412,7 @@
     body.ui:not(.mode-home) .cold-wrap { gap:14px!important}
     body.ui:not(.mode-home) .cold-kpi-card { padding:18px 20px!important}
     body.ui:not(.mode-home) .cold-total-tile { background:var(--soft)!important;border:0!important;border-radius:14px!important;padding:12px 16px!important}
-    body.ui:not(.mode-home) .cold-kpi-kind-list { border-top:0!important}
-    body.ui:not(.mode-home) .cold-kpi-kind-chip, body.ui:not(.mode-home) .cold-kpi-sku-pill { background:var(--soft)!important;border:0!important;border-radius:999px!important;color:var(--ink)!important;padding:6px 12px!important}
-    body.ui:not(.mode-home) .cold-kpi-kind-chip .k-qty { color:var(--u-text-2)!important}
+    body.ui:not(.mode-home) .cold-kpi-sku-pill { background:var(--soft)!important;border:0!important;border-radius:999px!important;color:var(--ink)!important;padding:6px 12px!important}
     body.ui:not(.mode-home) .cold-toolbar, body.ui:not(.mode-home) .cold-multiselect-bar { padding:14px 16px!important}
     body.ui:not(.mode-home) .cold-vol-pill, body.ui:not(.mode-home) .cold-status-pill, body.ui:not(.mode-home) .cold-exp-adjust { background:var(--c-card)!important;border:1px solid var(--u-line)!important;border-radius:999px!important;color:var(--ink)!important;font-weight:700!important}
     body.ui:not(.mode-home) .cold-vol-pill.active, body.ui:not(.mode-home) .cold-status-pill.active, body.ui:not(.mode-home) .cold-status-pill.active[data-inv] { background:var(--c-pri)!important;border-color:var(--c-pri)!important;color:#fff!important}
@@ -7814,6 +7729,7 @@
     body.ui:not(#_):not(#_):not(.mode-home) .board.b-none::before {content:attr(data-none);grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:130px;border-radius:16px;background:var(--c-card);box-shadow:var(--c-sh);font-size:clamp(20px,2.3vw,34px);font-weight:700;color:var(--c-ink2)}
     body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .cards::before {content:attr(data-none);display:block;padding:16px;font-size:17px;font-weight:600;color:var(--c-ink3)}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-done {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {padding-left:0!important;margin-left:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name {font-size:inherit!important;opacity:1!important}
     body.ui:not(#_):not(#_):not(.mode-home) .card .lbl-name::before {content:'✓ ';font-weight:900}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card.done .card-label {background:#4f9a06!important}
@@ -7829,10 +7745,9 @@
     body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-vol.vol-etc {font-size:min(calc(12.5px*var(--s,1)),calc(var(--u,48px)*.34))!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) .card-exp {font-size:min(calc(15.5px*var(--s,1)),calc(var(--u,48px)*.37))!important;padding:3px 2px!important}
     }
-    @media(min-width:1025px){
-    body.ui:not(#_):not(#_):not(.mode-home) .board {grid-template-columns:var(--cols,minmax(0,1fr) minmax(0,1fr) minmax(0,1fr))!important;align-items:start!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {grid-template-columns:max-content max-content minmax(0,1fr) max-content!important;grid-template-rows:auto auto!important;grid-template-areas:"n n n q" "l v e q"!important;align-content:center!important;gap:min(calc(6px*var(--s,1)),calc(var(--u,60px)*.05)) calc(7px*var(--s,1))!important}
-    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-columns:max-content max-content minmax(0,1fr)!important;grid-template-areas:"n n n" "l v ."!important}
+    @media(min-width:681px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {grid-template-columns:max-content max-content minmax(0,1fr) max-content!important;grid-template-rows:auto auto!important;grid-template-areas:"l v e q" "n n n q"!important;align-content:center!important;gap:min(calc(6px*var(--s,1)),calc(var(--u,60px)*.05)) calc(7px*var(--s,1))!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-columns:max-content max-content minmax(0,1fr)!important;grid-template-areas:"l v ." "n n n"!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {grid-area:n!important;font-size:min(calc(var(--nm,28px)*var(--s,1)),calc(var(--u,60px)*.4))!important;line-height:1.2!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {grid-area:q!important;font-size:min(calc(33px*var(--s,1)),calc(var(--u,60px)*.5))!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {grid-area:l!important;width:auto!important;min-width:calc(74px*var(--s,1))!important;padding:0 calc(8px*var(--s,1))!important}
@@ -7841,6 +7756,9 @@
     body.ui:not(#_):not(#_):not(.mode-home) #view_filling .card .card-exp:not(.blank) {grid-area:e!important;justify-self:start!important;width:auto!important;padding:0 calc(7px*var(--s,1))!important;display:flex!important;align-items:center!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card:not(.empty) :is(.card-label,.card-vol,.card-exp) {height:min(calc(28px*var(--s,1)),calc(var(--u,60px)*.38))!important;min-height:0!important;margin:0!important;font-size:min(calc(15px*var(--s,1)),calc(var(--u,60px)*.27))!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-exp.blank {display:none!important}
+    }
+    @media(min-width:1025px){
+    body.ui:not(#_):not(#_):not(.mode-home) .board {grid-template-columns:var(--cols,minmax(0,1fr) minmax(0,1fr) minmax(0,1fr))!important;align-items:start!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .group-top .go {display:none!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .group-box .goff:not([hidden]) {display:flex;align-items:center;min-height:calc(36px*var(--h,1));padding:4px 14px;border-top:1px solid var(--c-line2);color:var(--c-ink2);font-size:calc(15px*var(--h,1))}
     body.ui:not(#_):not(#_):not(.mode-home) .board .g-none .gs {display:none!important}
@@ -7877,6 +7795,14 @@
     body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-item {border:0!important;border-bottom:1px solid var(--c-line2)!important;border-radius:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-bean-grid {gap:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .prep-panel {background:var(--s2)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-item {gap:12px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-text {font-size:clamp(20px,1.5vw,28px)!important;line-height:1.3!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .wh-sched-eq {min-width:clamp(66px,5vw,92px)!important;font-size:clamp(14px,1.05vw,19px)!important;padding:4px 6px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) button.bean-sum-row {padding:9px 14px!important}
+    body.ui:not(#_):not(#_):not(.mode-home) button.bean-sum-row .bean-sum-name {font-size:clamp(23px,1.7vw,32px)!important;line-height:1.2!important}
+    body.ui:not(#_):not(#_):not(.mode-home) button.bean-sum-row .bean-sum-meta {font-size:clamp(14px,1.05vw,18px)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) button.bean-sum-row .bean-sum-kg {font-size:clamp(27px,2vw,38px)!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .bottle-card .bottle-size {font-size:clamp(28px,2.1vw,40px)!important;line-height:1.15!important}
     /* 냉장 */
     body.ui:not(#_):not(#_):not(.mode-home) .cold-toolbar, body.ui:not(#_):not(#_):not(.mode-home) .cold-multiselect-bar {background:none!important;border:0!important;box-shadow:none!important;padding:0 2px!important}
     body.ui:not(#_):not(#_):not(.mode-home) .fefo-group>.fefo-group-head {background:var(--x2)!important;border-bottom:3px solid var(--x1)!important}
@@ -7908,15 +7834,14 @@
     body.ui:not(#_):not(#_):not(.mode-home) #view_filling .top-notice {order:-1}
     body.ui:not(#_):not(#_):not(.mode-home) .board, body.ui:not(#_):not(#_):not(.mode-home) .board-side {grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-vol.vol-etc {overflow:hidden!important;font-size:12.5px!important}
-    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:max-content minmax(0,max-content) max-content minmax(0,1fr) max-content!important;justify-content:start!important;grid-template-areas:"n n n n q" "l v e . q"!important;gap:6px 5px!important;padding:10px 12px!important;align-items:center!important;min-height:0!important;height:auto!important}
+    body.ui:not(#_):not(#_):not(.mode-home) .board .cards>.card {display:grid!important;grid-template-columns:max-content minmax(0,max-content) max-content minmax(0,1fr) max-content!important;justify-content:start!important;grid-template-areas:"l v e . q" "n n n n q"!important;gap:6px 5px!important;padding:15px 12px!important;align-items:center!important;min-height:0!important;height:auto!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-bean {grid-area:n!important;font-size:19px!important;text-align:left!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-label {grid-area:l!important;width:auto!important;min-width:0!important;min-height:0!important;height:28px!important;padding:0 8px!important;font-size:14px!important;display:flex!important;align-items:center!important;flex-direction:row!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-vol {grid-area:v!important;min-width:48px!important;width:auto!important;height:28px!important;padding:0 7px!important;font-size:14px!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-exp {grid-area:e!important;font-size:14.5px!important;padding:3px 7px!important;margin:0!important;width:auto!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .card .card-qty {grid-area:q!important;font-size:27px!important;margin:0!important;width:auto!important}
-    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-areas:"n n n n v" "l l l l v"!important}
+    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .cards>.card {grid-template-areas:"l v . . ." "n n n n n"!important}
     body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-label {justify-self:start!important}
-    body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-vol {height:34px!important;font-size:16px!important;min-width:64px!important}
     body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-exp, body.ui:not(#_):not(#_):not(.mode-home) #view_extract .card .card-qty {display:none!important}
     body.ui:not(#_):not(#_):not(.mode-home) .board .group-title {font-size:20px!important}
     body.ui:not(#_):not(#_):not(.mode-home) .group-top .go {display:none}
@@ -8342,7 +8267,6 @@
             <div class="cold-total-tiles" id="coldKpiTotal"></div>
             <div class="cold-vol-bars" id="coldKpiVolBars"></div>
           </div>
-          <div class="cold-kpi-kind-list" id="coldKpiTotalByKind"></div>
         </div>
         <div class="cold-kpi-card kpi-io">
           <div class="cold-kpi-label">오늘 입·출고</div>
@@ -12378,7 +12302,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.28.0';
+    const APP_VERSION = 'v7.28.1';
 
     function loadConfig() {
       let saved = {};
@@ -13595,7 +13519,7 @@ var qrcode = function() {
       if (window.innerWidth <= 680 || board.classList.contains('b-none')) return;
       const set = (el, k, v) => el.style.setProperty(k, v), ext = activeMode === 'extract';
       const scale = (u, s) => { set(board, '--u', u + 'px'); set(board, '--s', s.toFixed(3)); set(board, '--h', Math.min(1.3, s).toFixed(3)); };
-      if (window.innerWidth < 1025) { boxes.forEach(b => set(b, '--rh', '48px')); scale(48, 1); set(board, '--nm', '27px'); return; }   // 태블릿 세로: 한 단으로 쌓고 스크롤
+      if (window.innerWidth < 1025) { boxes.forEach(b => set(b, '--rh', '92px')); scale(76, 1); set(board, '--nm', '27px'); return; }   // 태블릿 세로: 한 단으로 쌓고 스크롤
       set(board, '--cols', boxes.map(b => idle(b) ? '180px' : 'minmax(0,1fr)').join(' '));   // 전부 쉬는 기둥은 좁게, 남는 폭은 일하는 기둥에
       set(board, '--nm', ext ? '34px' : '28px'); scale(60, 1);
       const work = boxes.filter(b => !idle(b)), rows = b => Array.from(b.querySelectorAll('.card')).filter(c => c.offsetParent).length;
@@ -13605,7 +13529,7 @@ var qrcode = function() {
         const h = parseFloat(board.style.getPropertyValue('--h')) || 1;
         return Math.max(40, Math.floor(Math.min(...work.map(b => (room - b.querySelector('.group-top').offsetHeight - (b.querySelector('.goff').hidden ? 0 : 36 * h + 1)) / rows(b)))));
       };
-      const snug = ext ? 94 : 88;   // 배율 1일 때 글자에 딱 맞는 줄 높이. 한가한 날은 이만큼만 쓰고 위로 붙임
+      const snug = ext ? 110 : 104;   // 배율 1일 때 글자에 딱 맞는 줄 높이. 한가한 날은 이만큼만 쓰고 위로 붙임
       let s = Math.max(1, Math.min(colW / (ext ? 370 : 405), 1.5)), u = 0;
       for (let i = 0; i < 2; i++) { scale(60, s); u = Math.min(fit(), Math.round(snug * s)); s = Math.max(1, Math.min(s, u / 70)); }
       scale(u, s);
@@ -16723,18 +16647,8 @@ var qrcode = function() {
       renderColdCurrentView();
     }
 
-    function toggleColdKpiProductFilter(prodName) {
-      const inp = document.getElementById('coldSearchInput');
-      if (!inp) return;
-      const cur = inp.value.trim();
-      inp.value = (cur.toLowerCase() === String(prodName || '').trim().toLowerCase()) ? '' : String(prodName || '').trim();
-      onColdFilterChanged();
-    }
-
     function renderColdTopKpis() {
       if (!coldData) return;
-      const activeSearchLow = (document.getElementById('coldSearchInput') ? document.getElementById('coldSearchInput').value : '').trim().toLowerCase();
-
       // 1) 총 완제품 재고 + 보유 제품 / LOT 통합 & 종류별 합산
       let availTotal = 0, etcTotal = 0;
       let totalQty = 0, totalBoxes = 0, totalPcs = 0;
@@ -16799,22 +16713,6 @@ var qrcode = function() {
         ` · 가용 ${availTotal.toLocaleString()}개` +
         (etcTotal > 0 ? ` · 기타 ${etcTotal.toLocaleString()}개` : '') +
         ' · 선입선출(FEFO)';
-
-      const stockKindEl = document.getElementById('coldKpiTotalByKind');
-      if (stockKindEl) {
-        if (prodArr.length === 0) {
-          stockKindEl.innerHTML = '<span class="cold-kpi-kind-empty">보관 중인 완제품 없음</span>';
-        } else {
-          stockKindEl.innerHTML = prodArr.map(item => {
-            const isFiltered = activeSearchLow && activeSearchLow === item.product.toLowerCase();
-            const boxInfo = `${item.totalBoxes.toLocaleString()}박스` + (item.totalPcs ? `+${item.totalPcs}` : '');
-            return `<span class="cold-kpi-kind-chip is-clickable ${isFiltered ? 'is-filtered' : ''}" data-kpi-prod="${escapeHtml(item.product)}" title="${escapeHtml(item.product)}: 총 ${item.totalQty.toLocaleString()}개 (${boxInfo}) · 클릭 시 필터">
-              <span class="k-name">${escapeHtml(item.product)}</span>
-              <span class="k-qty">${item.totalQty.toLocaleString()}개</span>
-            </span>`;
-          }).join('');
-        }
-      }
 
       // 2) 오늘 입·출고 (기존 카드 형태 그대로 복원)
       const s = coldData.summary || {};
@@ -21271,10 +21169,6 @@ ${overLabels.join(', ')}
     });
     document.getElementById('coldKpiTotal').addEventListener('click', (e) => {
       if (e.target.closest('[data-kpi-kind="can"]')) setColdVolFilter(coldVolFilter === '캔' ? '' : '캔');
-    });
-    document.getElementById('coldKpiTotalByKind').addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-kpi-prod]');
-      if (chip) toggleColdKpiProductFilter(chip.dataset.kpiProd);
     });
     document.getElementById('coldHistoryTbody').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-del-tx-id]');

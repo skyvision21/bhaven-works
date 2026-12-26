@@ -68,9 +68,9 @@ test('한가한 날은 줄을 늘리지 않고 위로 붙여 쌓고, 전부 쉬�
       await expect.poll(() => cards.first().locator('.card-bean').evaluate(e => parseFloat(getComputedStyle(e).fontSize)), { message: `${m} ${w}` }).toBeGreaterThanOrEqual(34);
       const r = await page.evaluate(x => {
         const v = document.getElementById('view_' + x), c = [...v.querySelectorAll('.card:not(.empty)')], R = e => e.getBoundingClientRect();
-        return { slack: c.map(e => R(e).height - (R(e.querySelector('.card-label')).bottom - R(e.querySelector('.card-bean')).top)), rows: new Set(c.map(e => Math.round(R(e).height))).size, large: R(v.querySelector('.largeA-group')).width, pline: R(v.querySelector('.pline-group')).width, scroll: document.documentElement.scrollHeight - innerHeight, sizes: new Set(c.map(e => getComputedStyle(e.querySelector('.card-bean')).fontSize)).size, cut: c.flatMap(e => [...e.children]).filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length };
+        return { slack: c.map(e => R(e).height - (R(e.querySelector('.card-bean')).bottom - R(e.querySelector('.card-label')).top)), rows: new Set(c.map(e => Math.round(R(e).height))).size, large: R(v.querySelector('.largeA-group')).width, pline: R(v.querySelector('.pline-group')).width, scroll: document.documentElement.scrollHeight - innerHeight, sizes: new Set(c.map(e => getComputedStyle(e.querySelector('.card-bean')).fontSize)).size, cut: c.flatMap(e => [...e.children]).filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length };
       }, m);
-      for (const x of r.slack) { expect(x).toBeGreaterThan(8); expect(x).toBeLessThan(48); }   // 글자 위아래 여백이 과하지 않음
+      for (const x of r.slack) { expect(x).toBeGreaterThan(20); expect(x).toBeLessThan(76); }   // 글자 위아래 여백이 과하지 않음
       expect(r.rows).toBe(1); expect(r.large).toBeLessThan(r.pline / 2);
       expect(r.scroll).toBeLessThanOrEqual(0); expect(r.sizes).toBe(1); expect(r.cut).toBe(0);
     }
@@ -85,4 +85,28 @@ test('작업이 하나도 없는 날은 빈 이름표 대신 안내 한 줄 (v7.
     await expect.poll(() => page.locator(`#view_${m} .board`).evaluate(e => getComputedStyle(e, '::before').content)).toBe(`"${t}"`);
     await expect(page.locator(`#view_${m} .group-box`).first()).toBeHidden();
   }
+});
+
+test('장비 · 용량 · 날짜가 제품명 위에 있고, 창고 글자가 크고, 냉장에 종류별 개수가 없다 (v7.28.1)', async ({ page, app }) => {
+  seed(app.gas, FULL);
+  for (const [w, h] of [[1366, 768], [820, 1180], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await app.open({ mode: 'filling' });
+    for (const [m, tops] of [['filling', ['.card-label', '.card-vol', '.card-exp']], ['extract', ['.card-label', '.card-vol']]]) {
+      await page.evaluate(x => switchMode(x), m);
+      await expect(page.locator(`#view_${m} .card:not(.empty)`)).toHaveCount(19);
+      await expect.poll(() => page.locator(`#view_${m} .card:not(.empty)`).evaluateAll((cs, sel) => cs.filter(c => sel.some(q => c.querySelector(q).getBoundingClientRect().bottom > c.querySelector('.card-bean').getBoundingClientRect().top + 1)).length, tops), { message: `${m} ${w}` }).toBe(0);
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.evaluate(() => switchMode('warehouse'));
+  await expect(page.locator('#wh_beanSummaryList .bean-sum-row').first()).toBeVisible();
+  const px = q => page.locator(q).first().evaluate(e => parseFloat(getComputedStyle(e).fontSize));
+  expect(await px('.wh-sched-text')).toBeGreaterThanOrEqual(20);
+  expect(await px('.bean-sum-name')).toBeGreaterThanOrEqual(23);
+  expect(await px('.bean-sum-kg')).toBeGreaterThanOrEqual(27);
+  expect(await px('#wh_bottleGrid .bottle-size')).toBeGreaterThanOrEqual(28);
+  await page.evaluate(() => switchMode('cold'));
+  await expect(page.locator('#coldKpiSku')).toBeVisible();
+  await expect(page.locator('#coldKpiTotalByKind')).toHaveCount(0);
 });
