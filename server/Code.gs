@@ -1,11 +1,15 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.22.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.22.1)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.22.1 변경 사항 (오류 수정)
+   - 동시 저장 잠금이 실제로는 걸리지 않던 문제: withLock_ 이 LockService 의 스크립트 잠금을 쓰도록 수정
+     저장 요청은 한 번에 하나씩 처리하고, 시트에 다 쓴 뒤(flush) 잠금을 풂. 25초 안에 차례가 오지 않으면 저장하지 않고 '잠시 후 다시' 안내
 
    v4.22.0 변경 사항
    - 박스 종류 직접 추가(paperAddKind) · 삭제(paperDeleteKind, 기록이 없을 때만) · 이름 수정(paperSaveSetting 의 name)
@@ -119,7 +123,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.22.0';
+const API_VERSION = 'v4.22.1';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -254,10 +258,16 @@ function safeRow_(arr) {
   return arr.map(v => (typeof v === 'string' ? safeText_(v) : v));
 }
 
+/* 저장 요청을 한 번에 하나씩 처리 (모든 기기 공통 잠금). ms 안에 차례가 오지 않으면 waitLock 이 오류를 냄 */
 function withLock_(ms, fn) {
-  const lock = innerLock_();
+  const lock = LockService.getScriptLock();
   lock.waitLock(ms);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try {
+    return fn();
+  } finally {
+    /* 시트에 쓴 내용이 반영된 뒤 풀어야 다음 저장이 최신 값을 읽음 */
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  }
 }
 
 /* 각 함수 안의 개별 잠금은 doPost 의 단일 잠금으로 대체되었습니다 (형태만 유지) */
