@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.21.2)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.22.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.22.0 변경 사항
+   - 박스 종류 직접 추가(paperAddKind) · 삭제(paperDeleteKind, 기록이 없을 때만) · 이름 수정(paperSaveSetting 의 name)
+     '박스_기준' 시트에 한 줄로 저장 (품목키 xp번호 = 종이박스, xi번호 = 아이스박스). 냉장 출고 · 출고 취소에도 그대로 쓰임
+   - 그라인더 버: 생산한 날만의 평균(workAvgKg · workDays) 추가. 예상 교체일은 지금처럼 쉬는 날을 포함해 계산
 
    v4.21.2 변경 사항 (오류 수정)
    - 냉장 입고 대기: 대기 목록을 누르지 않고 '완제품 입고'로 직접 넣은 것도 제품 · 용량 · 제조일 · 수량을 맞춰 보고 대기에서 뺌
@@ -114,7 +119,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.21.2';
+const API_VERSION = 'v4.22.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -550,7 +555,7 @@ const ACTION_PERMS_ = {
   invSave: ['inventory', 'edit'], invDelete: ['inventory', 'edit'], invReplaceTab: ['inventory', 'edit'], invImport: ['inventory', 'edit'],
   beanInbound: ['inventory', 'edit'], beanAdjust: ['inventory', 'edit'], beanImportLegacy: ['inventory', 'edit'], beanRename: ['inventory', 'edit'],
   bottleInbound: ['inventory', 'edit'], bottleAdjust: ['inventory', 'edit'], bottleSaveSetting: ['inventory', 'edit'], bottleCreateItem: ['inventory', 'edit'], bottleImportLegacy: ['inventory', 'edit'],
-  paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'],
+  paperEntry: ['inventory', 'edit'], paperAdjust: ['inventory', 'edit'], paperSaveSetting: ['inventory', 'edit'], paperAddKind: ['inventory', 'edit'], paperDeleteKind: ['inventory', 'edit'],
   grinderSave: ['inventory', 'edit'],
   bottleDefect: ['warehouse', 'check']
 };
@@ -757,6 +762,8 @@ const WRITE_HANDLERS_ = {
   paperEntry:         { run: (b, auth) => savePaperEntry_(b.payload, auth),    kind: 'inventory', after: () => invalidateColdCache_() },
   paperAdjust:        { run: (b, auth) => savePaperAdjust_(b.payload, auth),   kind: 'inventory', after: () => invalidateColdCache_() },
   paperSaveSetting:   { run: b => savePaperSetting_(b.payload),                kind: 'inventory', after: () => invalidateColdCache_() },
+  paperAddKind:       { run: (b, auth) => addPaperKind_(b.payload, auth),      kind: 'inventory', after: () => invalidateColdCache_() },
+  paperDeleteKind:    { run: b => deletePaperKind_(b.payload),                 kind: 'inventory', after: () => invalidateColdCache_() },
   grinderSave:        { run: (b, auth) => saveGrinderRecord_(b.payload, auth), kind: 'inventory' },
   bottleDefect: {      // 일반창고에서 불량 등록 (창고 완료 체크 권한)
     run: (b, auth) => {
@@ -4016,6 +4023,7 @@ function bottleWarehouseInfo_(extractDate) {
    시트 '박스_기준': 종류별 안전재고·공급처 / 시트 '박스_입출고': 한 줄 = 한 번의 변동 (지우지 않고 반대 줄로 되돌림)
    - 냉장 '출고' 때 앱에서 고른 박스(box, 'none' = 안 씀)를 boxCount 장 차감. 값이 없으면 용량에 맞는 박스를 박스 수만큼.
      남은 낱개를 다른 박스에 담으면 extraBoxes [{ box, boxCount }] 도 함께 차감. 연동키 'CO|냉장 기록ID'
+   - 직접 추가한 종류는 '박스_기준' 시트의 한 줄이 곧 종류 (품목키 xp번호 = 종이박스, xi번호 = 아이스박스, 품목명 = 이름)
    - 냉장 장부는 캔을 '캔'으로만 적으므로 235ml/330ml 는 앱이 고른 박스 → 이름의 숫자 → 그 제품이 마지막에 쓴 박스 순으로 정함
    ===================================================================== */
 const PAPER_SET_SHEET = '박스_기준';
@@ -4035,15 +4043,27 @@ const PAPER_ITEMS = [
   { key: 'ice4',   name: '아이스박스 4번' }
 ];
 const PAPER_DEFECT_REASONS = ['찢어짐·젖음', '인쇄·규격 불량', '기타'];
+const PAPER_OWN_KEY = /^x[pi]\d+$/;   // 직접 추가한 종류
+const PAPER_OWN_MAX = 40;
 const PAPER_HISTORY_MAX = 300;
 const PAPER_EXTRA_MEMO = '냉장 출고 · 추가 박스';   // 제품의 '마지막에 쓴 캔 크기'에서는 뺌
 
 function getOrCreatePaperSetSheet_() { return makeSheet_(PAPER_SET_SHEET, PAPER_SET_HEADERS, [90, 160, 90, 160, 145], '#92400e'); }
 function getOrCreatePaperSheet_() { return makeSheet_(PAPER_SHEET, PAPER_HEADERS, [150, 140, 70, 80, 140, 80, 150, 120, 120, 110, 240, 110, 180], '#92400e'); }
 
-function paperItemOf_(key) {
-  const it = PAPER_ITEMS.find(x => x.key === String(key || '').trim());
-  if (!it) throw new Error('종이박스 종류가 올바르지 않습니다: ' + key);
+/* 정해진 9종 + 직접 추가한 종류 (종이박스 → 아이스박스 순서) */
+function paperItems_(settings) {
+  const set = settings || readPaperSettings_();
+  const own = Object.keys(set).filter(k => PAPER_OWN_KEY.test(k) && set[k].name)
+    .sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)))
+    .map(k => ({ key: k, name: set[k].name, own: true }));
+  const ice = it => /^(ice|xi)/.test(it.key);
+  const all = PAPER_ITEMS.concat(own);
+  return all.filter(it => !ice(it)).concat(all.filter(ice));
+}
+function paperItemOf_(key, items) {
+  const it = (items || paperItems_()).find(x => x.key === String(key || '').trim());
+  if (!it) throw new Error('박스 종류가 올바르지 않습니다: ' + key);
   return it;
 }
 function readPaperSettings_() {
@@ -4053,7 +4073,7 @@ function readPaperSettings_() {
   if (last < 2) return out;
   sheet.getRange(2, 1, last - 1, PAPER_SET_HEADERS.length).getValues().forEach((r, i) => {
     const k = String(r[0] || '').trim();
-    if (k) out[k] = { safety: Math.max(0, Math.round(Number(r[2]) || 0)), supplier: String(r[3] || '').trim(), rowIndex: i + 2 };
+    if (k) out[k] = { name: String(r[1] || '').trim(), safety: Math.max(0, Math.round(Number(r[2]) || 0)), supplier: String(r[3] || '').trim(), rowIndex: i + 2 };
   });
   return out;
 }
@@ -4069,7 +4089,8 @@ function writePaperSetting_(it, patch) {
   sheet.getRange(rowIndex, 4, 1, 2).setNumberFormat('@');
   sheet.getRange(rowIndex, 1, 1, PAPER_SET_HEADERS.length).setValues([safeRow_([it.key, it.name, safety, supplier, nowStr_()])]);
 }
-function readPaperLedger_() {
+function readPaperLedger_(items) {
+  const keys = (items || paperItems_()).map(x => x.key);
   const sheet = getOrCreatePaperSheet_();
   const last = sheet.getLastRow();
   if (last < 2) return [];
@@ -4081,24 +4102,25 @@ function readPaperLedger_() {
       qty: Math.round(Number(r[5]) || 0), product: text(r[6]), customer: text(r[7]), supplier: text(r[8]),
       reason: text(r[9]), memo: text(r[10]), device: text(r[11]), link: text(r[12])
     }))
-    .filter(r => r.id && PAPER_KINDS.indexOf(r.kind) >= 0 && PAPER_ITEMS.some(x => x.key === r.key));
+    .filter(r => r.id && PAPER_KINDS.indexOf(r.kind) >= 0 && keys.indexOf(r.key) >= 0);
 }
 function appendPaperRows_(list) {
   if (!list.length) return;
+  const items = paperItems_();
   const sheet = getOrCreatePaperSheet_();
   const start = Math.max(sheet.getLastRow() + 1, 2);
   ensureRows_(sheet, start + list.length - 1);
   sheet.getRange(start, 1, list.length, 2).setNumberFormat('@');
   sheet.getRange(start, 7, list.length, 7).setNumberFormat('@');
   sheet.getRange(start, 1, list.length, PAPER_HEADERS.length).setValues(list.map(o => safeRow_([
-    o.id, o.at, o.kind, o.key, paperItemOf_(o.key).name, Math.round(o.qty), o.product || '', o.customer || '',
+    o.id, o.at, o.kind, o.key, paperItemOf_(o.key, items).name, Math.round(o.qty), o.product || '', o.customer || '',
     o.supplier || '', o.reason || '', o.memo || '', o.device || '', o.link || ''
   ])));
 }
 /* 종류별 남은 장수 (started: 기초 재고나 입고를 한 번이라도 넣은 종류) */
-function paperStock_(ledger) {
+function paperStock_(ledger, items) {
   const out = {};
-  PAPER_ITEMS.forEach(it => { out[it.key] = { stock: 0, started: false }; });
+  (items || paperItems_()).forEach(it => { out[it.key] = { stock: 0, started: false }; });
   ledger.forEach(r => {
     out[r.key].stock += r.qty;
     if (r.kind === '입고' || r.kind === '기초재고' || r.kind === '실사조정') out[r.key].started = true;
@@ -4113,9 +4135,12 @@ function paperLastCan_(ledger) {
 
 function getPaperState_() {
   const month = nowStr_().slice(0, 7);
-  const ledger = readPaperLedger_();
   const settings = readPaperSettings_();
-  const st = paperStock_(ledger);
+  const items = paperItems_(settings);
+  const ledger = readPaperLedger_(items);
+  const st = paperStock_(ledger, items);
+  const hasRow = {};
+  ledger.forEach(r => { hasRow[r.key] = true; });
   const used = {}, bad = {};
   ledger.forEach(r => {
     if (String(r.at).slice(0, 7) !== month) return;
@@ -4125,8 +4150,9 @@ function getPaperState_() {
   return {
     ok: true,
     reasons: PAPER_DEFECT_REASONS,
-    items: PAPER_ITEMS.map(it => ({
-      key: it.key, name: it.name, stock: st[it.key].stock, started: st[it.key].started,
+    canAdd: true,   // 종류를 직접 추가할 수 있는 서버
+    items: items.map(it => ({
+      key: it.key, name: it.name, own: Boolean(it.own), used: Boolean(hasRow[it.key]), stock: st[it.key].stock, started: st[it.key].started,
       safety: (settings[it.key] || {}).safety || 0, supplier: (settings[it.key] || {}).supplier || '',
       usedMonth: Math.max(0, used[it.key] || 0), badMonth: bad[it.key] || 0
     })),
@@ -4137,10 +4163,11 @@ function getPaperState_() {
 /* 냉장 출고 화면용 */
 function paperColdInfo_() {
   try {
-    const ledger = readPaperLedger_();
-    const st = paperStock_(ledger);
+    const items = paperItems_();
+    const ledger = readPaperLedger_(items);
+    const st = paperStock_(ledger, items);
     return {
-      items: PAPER_ITEMS.map(it => ({ key: it.key, name: it.name, stock: st[it.key].stock, started: st[it.key].started })),
+      items: items.map(it => ({ key: it.key, name: it.name, stock: st[it.key].stock, started: st[it.key].started })),
       lastCan: paperLastCan_(ledger),
       multi: true   // 추가 박스(extraBoxes)를 받을 수 있는 서버
     };
@@ -4187,13 +4214,45 @@ function savePaperAdjust_(payload, auth) {
 function savePaperSetting_(payload) {
   const p = payload || {};
   const it = paperItemOf_(p.key);
+  const name = it.own && p.name !== undefined ? checkPaperName_(p.name, it.key) : it.name;
+  writePaperSetting_({ key: it.key, name: name }, { safety: p.safety, supplier: p.supplier });
+  return { key: it.key, name: name };
+}
+
+/* 박스 종류 직접 추가 · 삭제 (v4.22.0) */
+function checkPaperName_(v, selfKey) {
+  const name = cleanBeanText_(v, 30);
+  if (!name) throw new Error('박스 이름을 입력해 주세요.');
+  const flat = x => String(x).replace(/\s+/g, '').toLowerCase();
+  if (paperItems_().some(x => x.key !== selfKey && flat(x.name) === flat(name))) throw new Error('같은 이름의 박스가 이미 있습니다: ' + name);
+  return name;
+}
+function addPaperKind_(payload, auth) {
+  const p = payload || {};
+  const name = checkPaperName_(p.name, '');
+  const given = p.qty !== undefined && p.qty !== null && String(p.qty).trim() !== '';
+  const qty = given ? Math.round(Number(p.qty)) : 0;
+  if (!(qty >= 0) || qty > 10000000) throw new Error('지금 있는 장수를 0 이상으로 입력해 주세요.');
+  const own = Object.keys(readPaperSettings_()).filter(k => PAPER_OWN_KEY.test(k));
+  if (own.length >= PAPER_OWN_MAX) throw new Error('박스 종류는 ' + PAPER_OWN_MAX + '개까지 추가할 수 있습니다.');
+  const no = own.reduce((m, k) => Math.max(m, Number(k.slice(2))), 0) + 1;
+  const it = { key: (p.group === 'ice' ? 'xi' : 'xp') + no, name: name };
   writePaperSetting_(it, { safety: p.safety, supplier: p.supplier });
+  if (qty > 0) savePaperEntry_({ key: it.key, kind: '기초재고', qty: qty }, auth);
+  return { key: it.key, name: name, qty: qty };
+}
+/* 기록이 한 줄이라도 있으면 지우지 않음 (장부에 이름 없는 기록이 남지 않게) */
+function deletePaperKind_(payload) {
+  const it = paperItemOf_((payload || {}).key);
+  if (!it.own) throw new Error('처음부터 있던 박스는 삭제할 수 없습니다: ' + it.name);
+  if (readPaperLedger_().some(r => r.key === it.key)) throw new Error('입고·사용 기록이 있어 삭제할 수 없습니다: ' + it.name);
+  getOrCreatePaperSetSheet_().deleteRow(readPaperSettings_()[it.key].rowIndex);
   return { key: it.key, name: it.name };
 }
 
 /* 냉장 용량 → 종이박스 종류. 정할 수 없으면 '' */
-function paperKeyForLine_(line, lastCan) {
-  if (line.box) return paperItemOf_(line.box).key;
+function paperKeyForLine_(line, lastCan, items) {
+  if (line.box) return items.some(x => x.key === line.box) ? line.box : '';   // 그사이 삭제된 종류면 '' (다른 박스 차감은 그대로)
   const vol = normalizeVol_(line.vol);
   if (vol === '500ml') return 'p500';
   if (vol === '1L') return 'p1000';
@@ -4205,8 +4264,9 @@ function paperKeyForLine_(line, lastCan) {
 /* 출고는 이미 저장된 뒤라, 여기서 오류가 나도 출고를 실패로 만들지 않음 (다시 눌러 두 번 출고되는 것 방지) */
 function applyPaperForOutbound_(lines, auth) {
   try {
-    const ledger = readPaperLedger_();
-    const st = paperStock_(ledger);
+    const items = paperItems_();
+    const ledger = readPaperLedger_(items);
+    const st = paperStock_(ledger, items);
     const lastCan = paperLastCan_(ledger);
     const at = nowStr_(), dev = deviceLabel_(auth);
     const rows = [], sum = {}, skipped = [];
@@ -4221,15 +4281,15 @@ function applyPaperForOutbound_(lines, auth) {
       const given = l.boxCount !== undefined && l.boxCount !== null && l.boxCount !== '';
       const n = Math.floor(Number(given ? l.boxCount : l.boxes) || 0);
       if (l.box === 'none' || !(n > 0) || n > 100000) return;
-      const key = paperKeyForLine_(l, lastCan);
+      const key = paperKeyForLine_(l, lastCan, items);
       if (!key) { skipped.push({ product: l.product, vol: l.vol, why: 'kind' }); return; }
-      if (!st[key].started) { skipped.push({ product: l.product, vol: l.vol, why: 'notStarted', name: paperItemOf_(key).name }); return; }
+      if (!st[key].started) { skipped.push({ product: l.product, vol: l.vol, why: 'notStarted', name: paperItemOf_(key, items).name }); return; }
       rows.push({ id: genBeanId_('PB'), at: at, kind: '사용', key: key, qty: -n, product: l.product, customer: l.customer, memo: l.extra ? PAPER_EXTRA_MEMO : '냉장 출고', device: dev, link: 'CO|' + l.id });
       sum[key] = (sum[key] || 0) + n;
     });
     appendPaperRows_(rows);
     return {
-      changes: Object.keys(sum).map(k => ({ key: k, name: paperItemOf_(k).name, qty: -sum[k], left: st[k].stock - sum[k] })),
+      changes: Object.keys(sum).map(k => ({ key: k, name: paperItemOf_(k, items).name, qty: -sum[k], left: st[k].stock - sum[k] })),
       skipped: skipped
     };
   } catch (e) {
@@ -4238,8 +4298,8 @@ function applyPaperForOutbound_(lines, auth) {
 }
 function restorePaperForOutbound_(txIds, auth) {
   try {
-    const net = {};
-    readPaperLedger_().forEach(r => {
+    const net = {}, items = paperItems_();
+    readPaperLedger_(items).forEach(r => {
       if (r.link.indexOf('CO|') !== 0 || txIds.indexOf(r.link.slice(3)) < 0) return;
       const k = r.link + '#' + r.key;
       if (!net[k]) net[k] = { link: r.link, key: r.key, product: r.product, customer: r.customer, qty: 0 };
@@ -4250,7 +4310,7 @@ function restorePaperForOutbound_(txIds, auth) {
       id: genBeanId_('PB'), at: nowStr_(), kind: '사용취소', key: n.key, qty: -n.qty,
       product: n.product, customer: n.customer, memo: '냉장 출고 취소', device: deviceLabel_(auth), link: n.link
     })));
-    return { changes: back.map(n => ({ key: n.key, name: paperItemOf_(n.key).name, qty: -n.qty })) };
+    return { changes: back.map(n => ({ key: n.key, name: paperItemOf_(n.key, items).name, qty: -n.qty })) };
   } catch (e) {
     return { changes: [], error: e.message };
   }
@@ -4362,14 +4422,17 @@ function getGrinderState_() {
     const daily = grindDaily_(base && base.date < avgFrom ? base.date : avgFrom, todayStr);
     const limitKg = BURR_LIMIT_KG * GRINDER_COUNT;
     const usedKg = base ? roundKg_(base.carryKg + sumGrind_(daily, base.date, todayStr)) : 0;
-    /* 하루 평균: 최근 28일 (쉬는 날 포함, 오늘 제외). 기록이 그보다 짧으면 첫 기록일부터 */
+    /* 최근 28일, 오늘 제외. 화면에는 생산한 날 평균(workAvgKg)을 보여 주고,
+       예상 교체일은 쉬는 날도 지나가므로 쉬는 날을 포함한 평균(avgKg)으로 계산. 기록이 28일보다 짧으면 첫 기록일부터 */
     const days = Object.keys(daily).filter(d => d >= avgFrom && d < todayStr && daily[d] > 0).sort();
-    const avgKg = days.length ? roundKg_(days.reduce((s, d) => s + daily[d], 0) / diffDaysStr_(days[0], todayStr)) : 0;
+    const recentKg = days.reduce((s, d) => s + daily[d], 0);
+    const avgKg = days.length ? roundKg_(recentKg / diffDaysStr_(days[0], todayStr)) : 0;
+    const workAvgKg = days.length ? roundKg_(recentKg / days.length) : 0;
     const daysLeft = base && avgKg > 0 ? Math.ceil(Math.max(0, limitKg - usedKg) / avgKg) : null;
     return {
       ok: true, count: GRINDER_COUNT, burrKg: BURR_LIMIT_KG, limitKg: limitKg, orderKg: BURR_ORDER_KG,
       orderDate: grinderOrderDate_(rows, base),
-      started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg,
+      started: Boolean(base), date: base ? base.date : '', usedKg: usedKg, avgKg: avgKg, workAvgKg: workAvgKg, workDays: days.length,
       daysLeft: daysLeft, dueDate: daysLeft !== null && daysLeft <= 3650 ? shiftDateStr_(todayStr, daysLeft) : '',
       history: rows.slice(-20).reverse()
     };
