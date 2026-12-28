@@ -6980,7 +6980,7 @@
     .inv-card-memo { font-size: 12.5px; color: #94a3b8; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .qc-side .inv-form-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
     .qc-side .inv-form-grid > * { grid-column: auto !important; min-width: 0; }
-    .qc-side .inv-form-grid > *:has(#inv_f_memo), .qc-side .inv-form-grid > *:has(#inv_f_name), .qc-side .inv-form-grid > *:has(#inv_f_storage) { grid-column: 1 / -1 !important; }
+    .qc-side .inv-form-grid > *:has(#inv_f_memo), .qc-side .inv-form-grid > *:has(#inv_f_locMemo), .qc-side .inv-form-grid > *:has(#inv_f_name), .qc-side .inv-form-grid > *:has(#inv_f_storage) { grid-column: 1 / -1 !important; }
     .qc-side #invFormPanel .qc-panel-head { flex-wrap: wrap; }
     body.theme-light .inv-card, body.theme-light .inv-sum-big, body.theme-light .inv-sum-chips button { background: #fff; border-color: #e2e8f0; color: #0f172a; }
     body.theme-light .inv-card.st-low { background: #fef2f2; } body.theme-light .inv-sum-big.warn { background: #fffbeb; }
@@ -7013,6 +7013,12 @@
     @media (max-width: 680px) { #view_inventory .inv-subtabs { display: grid !important; grid-template-columns: repeat(4, 1fr); width: 100%; } #view_inventory .inv-subtab { font-size: 14px !important; padding: 10px 2px !important; white-space: nowrap; } }
     /* v7.20.0 그라인더 버 교체주기 */
     .inv-wrap:not(.equip-mode) #grinderArea { display: none !important; }
+    @media (max-width: 1199px) {   /* 한 칸 화면: 그라인더 → 요약 → 입력 → 목록 순서 */
+      .inv-layout > .qc-main, .inv-layout > .qc-side { display: contents; }
+      #invFormPanel { order: 1; } #invListPanel { order: 2; }
+    }
+    .inv-newcat { display: flex; gap: 6px; } .inv-newcat .qc-input { flex: 1 1 0; min-width: 0; } .inv-newcat .btn { flex: none; min-height: 40px; }
+    #invCatAddBtn { width: 100%; min-height: 40px; }
     .gr-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 30px; align-items: center; }
     .gr-fig { display: flex; align-items: flex-end; gap: 14px; --gr: #14b8a6; } .gr-fig.st-warn { --gr: #f59e0b; } .gr-fig.st-low { --gr: #ef4444; }
     .gr-burr { width: 118px; height: 118px; color: #94a3b8; } .gr-burr .hub { fill: var(--gr); }
@@ -7026,7 +7032,7 @@
     .gr-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; } .gr-num b { font-size: 46px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .gr-num span { font-size: 18px; font-weight: 800; color: #94a3b8; }
     .gr-msg { margin: 4px 0 12px; font-size: 16px; font-weight: 800; }
-    .gr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+    .gr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, max-content)); gap: 8px; }
     .gr-facts div { border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; } .gr-facts span { display: block; font-size: 12.5px; font-weight: 700; color: #94a3b8; } .gr-facts b { font-size: 17px; font-weight: 900; white-space: nowrap; } .gr-facts small { margin-left: 7px; font-size: 12.5px; font-weight: 700; color: #94a3b8; }
     .gr-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .gr-acts .btn { min-height: 44px; }
     #grForm { border: 1.5px solid #38bdf8; border-radius: 12px; padding: 12px; } #grForm h4 { margin: 0 0 8px; font-size: 15px; font-weight: 900; }
@@ -7287,14 +7293,14 @@
     .hm-notice[hidden], .hm-role[hidden] { display: none !important; }
     .hm-dock { max-width: 100%; padding: 10px; border-radius: 30px; background: var(--glass); border: 1px solid var(--gline); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 20px 50px rgba(90,60,30,0.15); }
     .hm-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .hm-tile { --c: #64748b; position: relative; flex: none; width: clamp(96px, 10.4vw, 150px); height: clamp(96px, 10.4vw, 150px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; border: 0; border-radius: 22px; background: var(--glass2); color: var(--ink); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.18s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.18s, background 0.18s; }
+    .hm-tile { --c: #64748b; position: relative; flex: none; width: clamp(96px, 10.4vw, 176px); height: clamp(96px, 10.4vw, 176px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; border: 0; border-radius: 22px; background: var(--glass2); color: var(--ink); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.18s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.18s, background 0.18s; }
     .hm-tile:hover { background: #fff; transform: translateY(-6px); box-shadow: 0 12px 24px rgba(90,60,30,0.18); }
     .hm-tile:active { transform: scale(0.97); }
     .hm-tile:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
-    .hm-ico { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 16px; color: #fff; background-color: var(--c); box-shadow: 0 8px 18px rgba(0,0,0,0.15); }
-    .hm-ico .tab-ico { width: 50%; height: 50%; opacity: 1; margin: 0 !important; stroke-width: 1.9; }
+    .hm-ico { flex: none; display: flex; align-items: center; justify-content: center; width: clamp(50px, 5.1vw, 88px); height: clamp(50px, 5.1vw, 88px); border-radius: 30%; color: #fff; background-color: var(--c); box-shadow: 0 8px 18px rgba(0,0,0,0.15); }
+    .hm-ico .tab-ico { width: 56%; height: 56%; opacity: 1; margin: 0 !important; stroke-width: 1.9; }
     .hm-label { display: block; max-width: 100%; }
-    .hm-name { display: block; font-size: 16px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+    .hm-name { display: block; font-size: clamp(16px, 1.55vw, 26px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); white-space: nowrap; }
     .hm-kb { position: absolute; top: 8px; right: 10px; font-size: 10.5px; font-weight: 900; color: var(--ink3); display: none; }
     .hm-view { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,0.06); color: var(--ink2); font-size: 10px; font-weight: 900; white-space: nowrap; }
     .hm-ft { width: 100%; display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 11.5px; font-weight: 700; color: var(--ink3); }
@@ -7302,7 +7308,7 @@
     .hm-kbhint { display: none; }
     @media (hover: hover) and (pointer: fine) { .hm-kb { display: block; } .hm-kbhint { display: inline; } }   /* 숫자키 표시는 마우스 · 키보드 쓰는 PC에서만 */
     @media (prefers-reduced-motion: reduce) { .hm-tile { transition: none; } .hm-tile:hover { transform: none; } }
-    @media (max-width: 900px) { .hm-wrap { padding: 16px 18px 12px; } .hm-tile { width: 92px; height: 92px; } .hm-ico { width: 42px; height: 42px; } .hm-name { font-size: 14px; } }
+    @media (max-width: 900px) { .hm-wrap { padding: 16px 18px 12px; } .hm-tile { width: 92px; height: 92px; } .hm-tile { gap: 7px; padding: 6px; } .hm-ico { width: 50px; height: 50px; } .hm-name { font-size: 16px; } }
     @media (max-width: 640px) {
       .hm-wrap { padding: 12px 14px; }
       .hm-sub2, .hm-pill.hm-live { display: none; }
@@ -7316,8 +7322,8 @@
       .hm-dock { width: 100%; padding: 8px; border-radius: 24px; }
       .hm-grid { gap: 8px; }
       .hm-tile { width: calc(25% - 6px); height: auto; aspect-ratio: 1; min-height: 76px; border-radius: 18px; gap: 6px; padding: 6px 2px; }
-      .hm-ico { width: 40px; height: 40px; border-radius: 13px; }
-      .hm-name { font-size: 12.5px; letter-spacing: -0.04em; }
+      .hm-ico { width: 46px; height: 46px; }
+      .hm-name { font-size: 14.5px; letter-spacing: -0.05em; }
       .hm-kb, .hm-kbhint { display: none !important; }
       .hm-view { font-size: 9px; padding: 0 5px; top: 3px; }
       .hm-ft { flex-direction: column; gap: 4px; }
@@ -8989,6 +8995,9 @@
         </div>
       </div>
 
+      <!-- 장비 · 부품: 왼쪽 그라인더 버 · 요약 · 목록, 오른쪽 위 항목 입력 (v7.31.0) -->
+      <div class="qc-layout inv-layout">
+        <div class="qc-main">
       <!-- v7.20.0 그라인더 버 교체주기 (스케줄 원두량 누적) -->
       <div class="inv-panel equip-accent" id="grinderArea">
         <div class="qc-panel-head">
@@ -8999,11 +9008,7 @@
         <div id="grForm" style="display:none;"></div>
         <div id="grHist"></div>
       </div>
-
-      <!-- 기준 항목 입력/수정 포맷 폼 -->
       <div class="inv-summary" id="invSummary"></div>
-      <div class="qc-layout inv-layout">
-        <div class="qc-main">
       <div class="inv-panel" id="invListPanel">
         <div class="qc-panel-head">
           <div class="qc-panel-title" id="invListTitle">보틀 재고 관리기준 목록</div>
@@ -9075,7 +9080,7 @@
           <span>💡 <b>제품명과 원두량(kg)을 분리 입력</b> — 원두량·배수·용량 입력 시 수량이 자동 계산됩니다. (기본 1kg = 원액 4L)</span>
           <div class="cal-helper-btns">
             <button type="button" class="cal-mini-btn" style="background:#0891b2;" onclick="openMasterFromProductLock('', '')">+ 새 제품 기준 등록</button>
-            <span style="font-size:12px;margin-left:4px;">소비기한 일괄입력:</span>
+            <span style="font-size:12px;margin-left:4px;">소비기한 일괄입력 (추출일이 1일째):</span>
             <button type="button" class="cal-mini-btn" onclick="bulkFillCalExp(90)">+90일</button>
             <button type="button" class="cal-mini-btn" onclick="bulkFillCalExp(150)">+150일</button>
             <button type="button" class="cal-mini-btn" onclick="bulkFillCalExp(180)">+180일</button>
@@ -12317,7 +12322,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.30.4';
+    const APP_VERSION = 'v7.31.0';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -14679,10 +14684,12 @@ var qrcode = function() {
       autoSumBottles();
     }
 
+    /* v7.31.0 스케줄 소비기한: 추출일(달력 날짜)을 1일째로 셈. 예전에는 다음 날(주입일)이 1일째였음 */
+    function calExpDate(extractDate, days) { return addDaysStr(extractDate, days - 1); }
+
     function bulkFillCalExp(days) {
       if (!editingDate) return;
-      // v5.0: 추출일(editingDate) 기준으로 소비기한 일괄 계산
-      const expStr = addDaysStr(editingDate, days);
+      const expStr = calExpDate(editingDate, days);
       let cnt = 0;
       EQUIP_DEFS.forEach(def => {
         if (def.group === 'giga' && gigaMultiState[def.id]) {
@@ -14701,7 +14708,7 @@ var qrcode = function() {
           }
         }
       });
-      if (cnt > 0) showToast(`입력된 ${cnt}개 품목에 소비기한(${expStr} · 추출일+${days}일) 일괄 적용됨`);
+      if (cnt > 0) showToast(`입력된 ${cnt}개 품목에 소비기한(${expStr} · 추출일부터 ${days}일) 일괄 적용됨`);
       else showToast('먼저 제품명을 입력한 뒤 눌러주세요.');
     }
 
@@ -16398,7 +16405,7 @@ var qrcode = function() {
         if (expEl && !expEl.value && editingDate) {
           const rule = findColdCoffeeRule(val, volEl ? volEl.value : '');
           if (rule && rule.shelfDays > 0) {
-            expEl.value = addDaysStr(editingDate, rule.shelfDays);
+            expEl.value = calExpDate(editingDate, rule.shelfDays);
           }
         }
       }
@@ -22739,7 +22746,7 @@ ${overLabels.join(', ')}
           extra = `${it.receivedDate ? '입고 ' + escapeHtml(it.receivedDate) : '<b class="miss">미수령</b>'}${it.roastDate ? ' · 로스팅 ' + escapeHtml(it.roastDate) : ''}`;
         } else {
           cur = Number(it.stockQty) || 0; ref = Number(it.safetyQty) || 0; unit = '개'; refLbl = '안전재고';
-          sub = invSubTab === 'bottle' ? [it.category, it.supplier].filter(Boolean).join(' · ') : [it.category, it.line, it.model].filter(Boolean).join(' · ');
+          sub = invSubTab === 'bottle' ? [it.category, it.supplier].filter(Boolean).join(' · ') : [it.category, it.model].filter(Boolean).join(' · ');
           extra = invSubTab === 'bottle'
             ? `박스 ${Math.floor(cur / Math.max(1, Number(it.perBox) || 1)).toLocaleString()}개 (${Number(it.perBox || 0).toLocaleString()}입)${it.orderUnit ? ' · 발주 ' + escapeHtml(it.orderUnit) : ''}`
             : [it.cycle, it.location].filter(Boolean).map(escapeHtml).join(' · ');
@@ -24007,19 +24014,61 @@ ${overLabels.join(', ')}
         if (fHint) fHint.textContent = '안전재고 미만 시 자동으로 발주필요 표시';
         grid.innerHTML = `
           <div class="qc-field"><label>분류</label>
-            <select id="inv_f_category" class="qc-select">
-              <option value="필터·소모품">필터·소모품</option><option value="예비부품">예비부품</option><option value="추출·주입설비">추출·주입설비</option><option value="계측기">계측기</option><option value="기타">기타</option>
-            </select>
+            <select id="inv_f_category" class="qc-select">${equipCatOptions()}</select>
           </div>
+          <div class="qc-field"><label>목록에 없는 분류</label><div id="invCatNew"></div></div>
           <div class="qc-field"><label>장비 · 부품명</label><input type="text" id="inv_f_name" class="qc-input" placeholder="예: 실리콘 가스켓"></div>
-          <div class="qc-field"><label>적용 라인</label><input type="text" id="inv_f_line" class="qc-input" placeholder="예: 대형 1~4호기 / P라인"></div>
           <div class="qc-field"><label>규격 · 모델명</label><input type="text" id="inv_f_model" class="qc-input" placeholder="예: 1.5인치 위생클램프"></div>
+          <div class="qc-field"><label>점검 · 교체주기</label><input type="text" id="inv_f_cycle" class="qc-input" placeholder="예: 3개월 점검"></div>
           <div class="qc-field"><label>현재고 (개)</label><input type="number" id="inv_f_stockQty" class="qc-input" min="0" placeholder="0"></div>
           <div class="qc-field"><label>안전재고 (최소보유)</label><input type="number" id="inv_f_safetyQty" class="qc-input" min="0" placeholder="0"></div>
-          <div class="qc-field"><label>점검 · 교체주기</label><input type="text" id="inv_f_cycle" class="qc-input" placeholder="예: 3개월 점검"></div>
           <div class="qc-field"><label>보관위치 / 비고</label><input type="text" id="inv_f_locMemo" class="qc-input" placeholder="예: 공구함 B-2 | 누수 예방"></div>
         `;
+        toggleEquipCatNew(false);
       }
+    }
+
+    /* v7.31.0 장비 분류: 기본 5가지 + 등록된 항목이 쓰는 분류 + 이 화면에서 새로 추가한 분류.
+       따로 저장하지 않고 항목의 분류로 남으므로, 항목을 저장하면 모든 기기 목록에 나타남 (서버 변경 없음) */
+    const EQUIP_CATS = ['필터·소모품', '예비부품', '추출·주입설비', '계측기', '기타'];
+    let equipCatsAdded = [];
+    function equipCatList() {
+      const used = (invStore.equip || []).map(it => String(it.category || '').trim());
+      return [...new Set(EQUIP_CATS.slice(0, -1).concat(used, equipCatsAdded).filter(c => c && c !== '기타'))].concat('기타');
+    }
+    function equipCatOptions() { return equipCatList().map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); }
+    function syncEquipCats() {   /* 서버 자료가 늦게 오거나 다른 기기가 분류를 추가했을 때, 고른 값은 그대로 두고 목록만 새로 */
+      const sel = document.getElementById('inv_f_category');
+      if (!sel || equipCatList().join('|') === [...sel.options].map(o => o.value).join('|')) return;
+      const v = sel.value;
+      sel.innerHTML = equipCatOptions();
+      if ([...sel.options].some(o => o.value === v)) sel.value = v;
+    }
+    function toggleEquipCatNew(open) {
+      const box = document.getElementById('invCatNew');
+      if (!box) return;
+      box.innerHTML = open
+        ? '<div class="inv-newcat"><input type="text" id="inv_f_categoryNew" class="qc-input" maxlength="20" placeholder="예: 청소용품" aria-label="새 분류 이름"><button type="button" class="btn btn-accent bn-primary" onclick="addEquipCat()">추가</button></div>'
+        : '<button type="button" class="btn" id="invCatAddBtn" onclick="toggleEquipCatNew(true)">+ 분류 추가</button>';
+      const inp = document.getElementById('inv_f_categoryNew');
+      if (!inp) return;
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addEquipCat(); } });
+      inp.focus();
+    }
+    /* 새 분류를 목록에 넣고 고름. 띄어쓰기만 다른 같은 이름이 있으면 그것을 고름 */
+    function addEquipCat() {
+      const inp = document.getElementById('inv_f_categoryNew');
+      const name = inp ? inp.value.trim().replace(/\s+/g, ' ') : '';
+      if (!name) { showToast('새 분류 이름을 입력해 주세요.'); if (inp) inp.focus(); return false; }
+      const norm = c => c.replace(/\s+/g, '').toLowerCase();
+      const same = equipCatList().find(c => norm(c) === norm(name));
+      if (!same) equipCatsAdded.push(name);
+      const sel = document.getElementById('inv_f_category');
+      sel.innerHTML = equipCatOptions();
+      sel.value = same || name;
+      toggleEquipCatNew(false);
+      showToast(same ? `이미 있는 분류 '${same}'을(를) 골랐습니다.` : `분류 '${name}'을(를) 추가했습니다. 항목을 저장하면 모든 기기에 보입니다.`);
+      return true;
     }
 
     function resetInvForm() {
@@ -24059,13 +24108,15 @@ ${overLabels.join(', ')}
           memo: val('inv_f_memo')
         };
       } else {
+        if (val('inv_f_categoryNew')) addEquipCat();   // '추가'를 누르지 않고 바로 저장해도 적은 분류로 저장
+        const prev = invEditingId ? (invStore.equip || []).find(x => x.id === invEditingId) : null;
         const locMemo = val('inv_f_locMemo');
         const parts = locMemo.split('|').map(s => s.trim());
         item = {
           id: invEditingId || ('INV-E-' + Date.now()),
           category: val('inv_f_category') || '예비부품',
           name,
-          line: val('inv_f_line') || '공용',
+          ...(prev && prev.line ? { line: prev.line } : {}),   // v7.31.0 적용 라인은 화면에서 뺌. 예전 값은 시트에 그대로 둠
           model: val('inv_f_model') || '-',
           stockQty: Math.max(0, Number(val('inv_f_stockQty')) || 0),
           safetyQty: Math.max(0, Number(val('inv_f_safetyQty')) || 0),
@@ -24122,7 +24173,6 @@ ${overLabels.join(', ')}
       } else {
         setV('inv_f_category', item.category);
         setV('inv_f_name', item.name);
-        setV('inv_f_line', item.line);
         setV('inv_f_model', item.model);
         setV('inv_f_stockQty', item.stockQty);
         setV('inv_f_safetyQty', item.safetyQty);
@@ -24233,7 +24283,7 @@ ${overLabels.join(', ')}
       const filtered = enriched.filter(item => {
         if (stFilter && item._status.label !== stFilter) return false;
         if (q) {
-          const hay = JSON.stringify(item).toLowerCase();
+          const hay = JSON.stringify({ ...item, line: undefined }).toLowerCase();   // 화면에 없는 적용 라인은 찾지 않음
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -24241,6 +24291,7 @@ ${overLabels.join(', ')}
 
       document.getElementById('invResultCount').textContent = `표시: ${filtered.length}건`;
       renderInvCardsAndSummary(enriched, filtered);
+      if (invSubTab === 'equip') syncEquipCats();
       const thead = document.getElementById('invTableThead');
       const tbody = document.getElementById('invTableTbody');
 
@@ -24292,13 +24343,12 @@ ${overLabels.join(', ')}
               </tr>`;
             }).join('');
       } else {
-        thead.innerHTML = '<tr><th>분류</th><th>장비 · 부품명</th><th>적용 라인</th><th>규격 · 모델명</th><th>현재고</th><th>안전재고</th><th>점검·교체주기</th><th>보관위치</th><th>상태</th><th>비고</th><th>관리</th></tr>';
+        thead.innerHTML = '<tr><th>분류</th><th>장비 · 부품명</th><th>규격 · 모델명</th><th>현재고</th><th>안전재고</th><th>점검·교체주기</th><th>보관위치</th><th>상태</th><th>비고</th><th>관리</th></tr>';
         tbody.innerHTML = filtered.length === 0
-          ? '<tr><td colspan="11" style="text-align:center;padding:24px;color:#94a3b8;">등록된 장비 재고 기준이 없습니다.</td></tr>'
+          ? '<tr><td colspan="10" style="text-align:center;padding:24px;color:#94a3b8;">등록된 장비 재고 기준이 없습니다.</td></tr>'
           : filtered.map(it => `<tr>
               <td>${escapeHtml(it.category)}</td>
               <td><b>${escapeHtml(it.name)}</b></td>
-              <td style="white-space:nowrap;">${escapeHtml(it.line)}</td>
               <td>${escapeHtml(it.model)}</td>
               <td style="white-space:nowrap;"><span class="inv-qty-highlight">${Number(it.stockQty).toLocaleString()}개</span></td>
               <td style="white-space:nowrap;">${Number(it.safetyQty).toLocaleString()}개</td>
@@ -24339,10 +24389,10 @@ ${overLabels.join(', ')}
         });
       } else {
         label = '장비재고기준';
-        csvRows.push(['분류', '장비·부품명', '적용라인', '규격·모델명', '현재고(개)', '안전재고(개)', '점검·교체주기', '보관위치', '상태', '비고']);
+        csvRows.push(['분류', '장비·부품명', '규격·모델명', '현재고(개)', '안전재고(개)', '점검·교체주기', '보관위치', '상태', '비고']);
         list.forEach(it => {
           const st = computeInvStatus(it.stockQty, it.safetyQty).label;
-          csvRows.push([it.category, it.name, it.line, it.model, it.stockQty, it.safetyQty, it.cycle, it.location, st, it.memo]);
+          csvRows.push([it.category, it.name, it.model, it.stockQty, it.safetyQty, it.cycle, it.location, st, it.memo]);
         });
       }
       const csv = '\uFEFF' + csvRows.map(r => r.map(esc).join(',')).join('\r\n');
