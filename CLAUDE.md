@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.31.0** / 서버 Code.gs **v4.23.0** (자동 테스트 266개 통과).
+- **현재 버전**: 앱 **v7.32.0** / 서버 Code.gs **v4.24.0** (자동 테스트 272개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -60,6 +60,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 인증: `resolveAuth_(token)` → 공용 토큰(관리자) / `dv_` 기기 토큰(해시를 '기기목록' 시트와 비교, 5분 캐시) / 공용 토큰 미설정이면 통과(이행용).
 - 기기 연결: `createPairCode_`(6자리, 캐시 10분), `redeemPairCode_`(1회 사용, 20회 실패 시 10분 잠금), `listDevices_`, `updateDevice_`.
 - 권한: `ACTION_PERMS_`(저장 요청 → [화면, 필요 단계]), `checkActionPerm_`, 권한 묶음은 스크립트 속성 `ROLES_V1`. 단계: none/view/check/edit, `check`는 주입·창고만(추출은 완료 체크 단계 없음).
+- 일반창고 투입 완료(v4.24.0): `toggleWarehouseBatch`(여러 건) · `toggleWarehouseDone`(예전 앱) 모두 `toggleWarehouseItems_` → 원두 · 보틀 장부를 한 번 읽고 한 번 씀. 앱은 `handleToggleWarehouseKeys`가 저장을 기다리는 동안 누른 것을 `whBatch`에 모아 보내고, 서버가 예전 버전이면 하나씩 보냄.
 - 품질 시트 `품질_농도기록`: L열 용량, M열 배수.
 
 **앱 (`app/index.html`)**

@@ -1,11 +1,15 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.23.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.24.0)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.24.0 변경 사항
+   - 일반창고 투입 완료 묶음 저장(toggleWarehouseBatch): 연달아 누른 원두 · 보틀 여러 건을 요청 한 번으로 처리
+     장부 읽기 · 쓰기와 재고 다시 계산을 건마다 하지 않고 한 번만 함. 예전 앱이 쓰는 toggleWarehouseDone 도 그대로 받음
 
    v4.23.0 변경 사항
    - 매일 자동 백업: 매일 밤 11시 30분쯤 구글 드라이브 '비웍스 백업' 폴더에 '비웍스 백업 2026-12-26' 처럼 새 사본을 만듦
@@ -128,7 +132,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.23.0';
+const API_VERSION = 'v4.24.0';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -561,7 +565,7 @@ const ACTION_PERMS_ = {
   saveDaySchedule: ['calendar', 'edit'],
   toggleDone: ['extract', 'check'],
   toggleFillingDone: ['filling', 'check'],
-  toggleWarehouseDone: ['warehouse', 'check'],
+  toggleWarehouseDone: ['warehouse', 'check'], toggleWarehouseBatch: ['warehouse', 'check'],
   coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'],
   coldMoveLocation: ['cold', 'edit'], coldEditDates: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'], coldSaveCoffee: ['cold', 'edit'],
   coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
@@ -728,13 +732,20 @@ const WRITE_HANDLERS_ = {
   },
   toggleWarehouseDone: {
     run: (b, auth) => {
-      const list = setCsvFlag_(b.extractDate, COL.WH_DONE, b.itemKey, b.done);
-      const bean = applyBeanWarehouseUsage_(b.extractDate, b.itemKey, b.done, auth);
-      const bottle = applyBottleWarehouseUsage_(b.extractDate, b.itemKey, b.done, auth);
-      const out = { ok: true, doneList: list };
-      if (bean) out.bean = bean;
-      if (bottle) out.bottle = bottle;
+      const r = toggleWarehouseItems_(b.extractDate, [{ itemKey: b.itemKey, done: b.done }], auth);
+      const out = { ok: true, doneList: r.doneList };
+      if (r.results[0].bean) out.bean = r.results[0].bean;
+      if (r.results[0].bottle) out.bottle = r.results[0].bottle;
       return out;
+    }
+  },
+  toggleWarehouseBatch: {
+    run: (b, auth) => {
+      const items = Array.isArray(b.items) ? b.items : [];
+      if (!items.length || items.length > 100) throw new Error('투입 완료 항목 수가 올바르지 않습니다.');
+      if (items.some(it => !it || typeof it.done !== 'boolean')) throw new Error('투입 완료 항목이 올바르지 않습니다.');
+      const r = toggleWarehouseItems_(b.extractDate, items, auth);
+      return { ok: true, doneList: r.doneList, results: r.results };
     }
   },
   saveDaySchedule: {
@@ -1146,14 +1157,21 @@ function toggleDone(targetDateStr, slotId, done) {
 
 /* done 이 true/false 면 그 상태로 저장(여러 번 와도 결과 같음), 없으면 구버전처럼 뒤집기 */
 function setCsvFlag_(dateStr, col1, key, done) {
-  const k = String(key || '').trim();
-  if (!k || /[,|]/.test(k)) throw new Error('올바르지 않은 항목 키입니다.');
+  return setCsvFlags_(dateStr, col1, [{ itemKey: key, done: done }]);
+}
+/* 같은 칸의 완료 표시 여러 개를 한 번에 저장 (하나라도 잘못되면 아무것도 저장하지 않음) */
+function setCsvFlags_(dateStr, col1, items) {
+  const keys = items.map(it => String(it.itemKey || '').trim());
+  if (keys.some(k => !k || /[,|]/.test(k))) throw new Error('올바르지 않은 항목 키입니다.');
   const hit = findRowByDate_(dateStr);
   if (hit.rowIndex < 0 || !hit.sheet) throw new Error('해당 날짜의 스케줄 행이 없습니다: ' + dateStr);
 
   const set = new Set(parseCsvList_(hit.row[col1 - 1]));
-  const next = (typeof done === 'boolean') ? done : !set.has(k);
-  if (next) set.add(k); else set.delete(k);
+  items.forEach((it, i) => {
+    const k = keys[i];
+    const next = (typeof it.done === 'boolean') ? it.done : !set.has(k);
+    if (next) set.add(k); else set.delete(k);
+  });
   const list = Array.from(set);
   hit.sheet.getRange(hit.rowIndex, col1).setValue(list.join(','));
   return list;
@@ -1245,6 +1263,17 @@ function getWarehouseData(inputDateStr) {
     beanInfo: beanWarehouseInfo_(targetInputDate),
     bottleInfo: bottleWarehouseInfo_(targetInputDate),
     updatedAt: updatedAt
+  };
+}
+
+/* 일반창고 투입 완료/취소 여러 건: 완료 표시 → 원두 차감 → 보틀·캡 차감 */
+function toggleWarehouseItems_(extractDate, items, auth) {
+  const list = setCsvFlags_(extractDate, COL.WH_DONE, items);
+  const beans = applyBeanWarehouseUsage_(extractDate, items, auth);
+  const bottles = applyBottleWarehouseUsage_(extractDate, items, auth);
+  return {
+    doneList: list,
+    results: items.map((it, i) => ({ itemKey: String(it.itemKey), done: it.done, bean: beans[i], bottle: bottles[i] }))
   };
 }
 
@@ -1433,9 +1462,11 @@ function reconcileWarehouseDoneAfterSave_(dateStr, oldRow, sheet, rowIndex, rese
     }
   });
   if (!stale.length) return [];
-  const out = stale.map(k => {
-    const bean = k.indexOf('bean_') === 0 ? applyBeanWarehouseUsage_(dateStr, k, false, auth) : null;
-    const bottle = isBottleWhKey_(k) ? applyBottleWarehouseUsage_(dateStr, k, false, auth) : null;
+  const items = stale.map(k => ({ itemKey: k, done: false }));
+  const beans = applyBeanWarehouseUsage_(dateStr, items, auth);
+  const bottles = applyBottleWarehouseUsage_(dateStr, items, auth);
+  const out = stale.map((k, i) => {
+    const bean = beans[i], bottle = bottles[i];
     return { key: k, bean: (bean && bean.changes) || [], bottle: (bottle && bottle.changes) || [] };
   });
   sheet.getRange(rowIndex, COL.WH_DONE).setValue(done.filter(k => stale.indexOf(k) < 0).join(','));
@@ -3082,26 +3113,30 @@ function registeredBeanProducts_() {
   return readBeanLinks_().beans;
 }
 
+/* 장부 한 줄(시트 값) → 객체 */
+function beanLedgerRow_(r, tz) {
+  return {
+    id: String(r[0] || '').trim(),
+    at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
+    kind: String(r[2] || '').trim(),
+    product: String(r[3] || '').trim(),
+    lotId: String(r[4] || '').trim(),
+    roastDate: formatDateCell_(r[5], tz) || String(r[5] || '').trim(),
+    inDate: formatDateCell_(r[6], tz) || String(r[6] || '').trim(),
+    kg: roundKg_(r[7]),
+    client: String(r[8] || '').trim(),
+    storage: String(r[9] || '').trim(),
+    memo: String(r[10] || '').trim(),
+    device: String(r[11] || '').trim(),
+    link: String(r[12] || '').trim()
+  };
+}
 function readBeanLedger_(sheet) {
   const last = sheet.getLastRow();
   if (last < 2) return [];
   const tz = getSheetTz_();
   return sheet.getRange(2, 1, last - 1, BEAN_HEADERS.length).getValues()
-    .map(r => ({
-      id: String(r[0] || '').trim(),
-      at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
-      kind: String(r[2] || '').trim(),
-      product: String(r[3] || '').trim(),
-      lotId: String(r[4] || '').trim(),
-      roastDate: formatDateCell_(r[5], tz) || String(r[5] || '').trim(),
-      inDate: formatDateCell_(r[6], tz) || String(r[6] || '').trim(),
-      kg: roundKg_(r[7]),
-      client: String(r[8] || '').trim(),
-      storage: String(r[9] || '').trim(),
-      memo: String(r[10] || '').trim(),
-      device: String(r[11] || '').trim(),
-      link: String(r[12] || '').trim()
-    }))
+    .map(r => beanLedgerRow_(r, tz))
     .filter(r => r.id && BEAN_KINDS.indexOf(r.kind) >= 0);
 }
 
@@ -3415,16 +3450,44 @@ function importBeanLegacy_(payload, auth) {
   return { imported: rows.length };
 }
 
-/* 일반창고 원두 투입 완료/취소 → 재고 차감/복구. itemKey = 'bean_<장비 short>' */
-function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
-  const key = String(itemKey || '');
-  if (key.indexOf('bean_') !== 0 || typeof done !== 'boolean') return null;
-  const short = key.slice(5);
-  const def = EQUIPMENT_DEFS.find(d => d.short === short);
-  if (!def) return null;
-  const link = 'WH|' + extractDate + '|' + key;
+/* 일반창고 원두 투입 완료/취소 → 재고 차감/복구. itemKey = 'bean_<장비 short>'
+   v4.24.0 items = [{itemKey, done}] 여러 건을 장부 한 번 읽기 · 한 번 쓰기로 처리. 결과는 items 와 같은 순서 (원두가 아니면 null) */
+function applyBeanWarehouseUsage_(extractDate, items, auth) {
+  const defOf = it => {
+    const key = String((it && it.itemKey) || '');
+    if (key.indexOf('bean_') !== 0 || typeof it.done !== 'boolean') return null;
+    return EQUIPMENT_DEFS.find(d => d.short === key.slice(5)) || null;
+  };
+  if (!items.some(defOf)) return items.map(() => null);
   const sheet = getOrCreateBeanSheet_();
   const ledger = readBeanLedger_(sheet);
+  const tz = getSheetTz_();
+  const anyDone = items.some(it => defOf(it) && it.done);
+  const ctx = { ledger: ledger, row: anyDone ? findRowByDate_(extractDate).row : null, links: anyDone ? readBeanLinks_() : null };
+  const newRows = [];
+  const out = items.map(it => {
+    const def = defOf(it);
+    if (!def) return null;
+    const r = beanUsageOf_(ctx, extractDate, def, it.done, auth);
+    r.rows.forEach(row => { newRows.push(row); ledger.push(beanLedgerRow_(row, tz)); });   // 다음 건이 이번 차감까지 보고 묶음을 고름
+    return r.result;
+  });
+  if (!newRows.length) return out;
+  appendBeanRows_(sheet, newRows);
+  invalidateBeanCache_();
+  const st = getBeanState_(true);
+  out.forEach(res => ((res && res.changes) || []).forEach(c => {
+    const p = st.products.find(x => x.key === beanProductKey_(c.product));
+    c.leftKg = p ? p.stockKg : 0;
+    c.plannedKg = p ? p.plannedKg : 0;
+  }));
+  return out;
+}
+
+/* 한 건의 차감/복구 줄 만들기 (시트에는 쓰지 않음) → { rows, result } */
+function beanUsageOf_(ctx, extractDate, def, done, auth) {
+  const link = 'WH|' + extractDate + '|bean_' + def.short;
+  const ledger = ctx.ledger;
   const mine = ledger.filter(r => r.link === link);
   const net = roundKg_(mine.reduce((s, r) => s + r.kg, 0));
   const at = nowStr_();
@@ -3435,16 +3498,14 @@ function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
   const warnings = [];
 
   if (done) {
-    if (net < -0.0005) return { already: true, changes: [], warnings: [] };   // 이미 차감됨 (같은 요청이 두 번 와도 한 번만)
-    const hit = findRowByDate_(extractDate);
-    const slot = hit.row ? parseSlotCell_(hit.row[def.colIdx]) : { bean: '', vol: '' };
+    if (net < -0.0005) return { rows: [], result: { already: true, changes: [], warnings: [] } };   // 이미 차감됨 (같은 요청이 두 번 와도 한 번만)
+    const slot = ctx.row ? parseSlotCell_(ctx.row[def.colIdx]) : { bean: '', vol: '' };
     const lines = String(slot.bean || '').split(/\r?\n/).map(parseBeanLine_).filter(Boolean);
-    if (!lines.length) return { changes: [], warnings: [] };
+    if (!lines.length) return { rows: [], result: { changes: [], warnings: [] } };
     const built = buildBeanLots_(ledger);
-    const links = readBeanLinks_();
     lines.forEach(ln => {
       if (!ln.kg) { warnings.push(`${ln.name}: 스케줄에 원두량(kg)이 없어 재고에서 빼지 않았습니다.`); return; }
-      const product = resolveBeanName_(ln.name, ln.vol || slot.vol, links);   // 제품+용량 → 쓰는 원두
+      const product = resolveBeanName_(ln.name, ln.vol || slot.vol, ctx.links);   // 제품+용량 → 쓰는 원두
       const pkey = beanProductKey_(product);
       const lots = Object.keys(built.lots).map(id => built.lots[id])
         .filter(l => l.key === pkey && l.leftKg > 0.0005).sort(beanLotOrder_);
@@ -3465,7 +3526,7 @@ function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
       changes.push({ product: product, kg: -ln.kg, lots: used, shortKg: need > 0.0005 ? need : 0 });
     });
   } else {
-    if (!(net < -0.0005)) return { changes: [], warnings: [] };   // 되돌릴 것 없음
+    if (!(net < -0.0005)) return { rows: [], result: { changes: [], warnings: [] } };   // 되돌릴 것 없음
     const byLot = {};
     mine.forEach(r => {
       const k = r.lotId + '||' + r.product;
@@ -3482,17 +3543,7 @@ function applyBeanWarehouseUsage_(extractDate, itemKey, done, auth) {
     });
     Object.keys(byProduct).forEach(k => changes.push(byProduct[k]));
   }
-  appendBeanRows_(sheet, rows);
-  invalidateBeanCache_();
-  if (changes.length) {
-    const st = getBeanState_(true);
-    changes.forEach(c => {
-      const p = st.products.find(x => x.key === beanProductKey_(c.product));
-      c.leftKg = p ? p.stockKg : 0;
-      c.plannedKg = p ? p.plannedKg : 0;
-    });
-  }
-  return { changes: changes, warnings: warnings };
+  return { rows: rows, result: { changes: changes, warnings: warnings } };
 }
 
 /* 일반창고 화면용: 그날 투입 키별 사용 내역 + 제품별 현재고 */
@@ -3709,26 +3760,30 @@ function createBottleItem_(payload) {
   return { key: next.key, name: next.name, type: next.type };
 }
 
+/* 장부 한 줄(시트 값) → 객체 */
+function bottleLedgerRow_(r, tz) {
+  return {
+    id: String(r[0] || '').trim(),
+    at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
+    kind: String(r[2] || '').trim(),
+    key: String(r[3] || '').trim(),
+    name: String(r[4] || '').trim(),
+    qty: Math.round(Number(r[5]) || 0),
+    boxes: Number(r[6]) || 0,
+    loose: Number(r[7]) || 0,
+    supplier: String(r[8] || '').trim(),
+    reason: String(r[9] || '').trim(),
+    memo: String(r[10] || '').trim(),
+    device: String(r[11] || '').trim(),
+    link: String(r[12] || '').trim()
+  };
+}
 function readBottleLedger_(sheet) {
   const last = sheet.getLastRow();
   if (last < 2) return [];
   const tz = getSheetTz_();
   return sheet.getRange(2, 1, last - 1, BOTTLE_HEADERS.length).getValues()
-    .map(r => ({
-      id: String(r[0] || '').trim(),
-      at: formatDateTimeCell_(r[1], tz) || String(r[1] || ''),
-      kind: String(r[2] || '').trim(),
-      key: String(r[3] || '').trim(),
-      name: String(r[4] || '').trim(),
-      qty: Math.round(Number(r[5]) || 0),
-      boxes: Number(r[6]) || 0,
-      loose: Number(r[7]) || 0,
-      supplier: String(r[8] || '').trim(),
-      reason: String(r[9] || '').trim(),
-      memo: String(r[10] || '').trim(),
-      device: String(r[11] || '').trim(),
-      link: String(r[12] || '').trim()
-    }))
+    .map(r => bottleLedgerRow_(r, tz))
     .filter(r => r.id && r.key && BOTTLE_KINDS.indexOf(r.kind) >= 0);
 }
 function appendBottleRows_(sheet, rows) {
@@ -3967,24 +4022,49 @@ function importBottleLegacy_(payload, auth) {
 
 /* 일반창고 보틀 투입 완료/취소 → 그 보틀 N개 + 쓰는 캡 N개 차감/복구 */
 function isBottleWhKey_(k) { return /^(b500|b1000|b2000|bEtc\d*|bx[A-Za-z0-9_]+)$/.test(String(k || '')); }
-function applyBottleWarehouseUsage_(extractDate, itemKey, done, auth) {
-  const wkey = String(itemKey || '');
-  if (!isBottleWhKey_(wkey) || typeof done !== 'boolean') return null;
-  const link = 'WHB|' + extractDate + '|' + wkey;
+/* v4.24.0 items = [{itemKey, done}] 여러 건을 한 번에. 결과는 items 와 같은 순서 (보틀이 아니면 null) */
+function applyBottleWarehouseUsage_(extractDate, items, auth) {
+  const isTarget = it => Boolean(it) && isBottleWhKey_(it.itemKey) && typeof it.done === 'boolean';
+  if (!items.some(isTarget)) return items.map(() => null);
   const sheet = getOrCreateBottleSheet_();
   const cat = readBottleCatalog_();
-  const mine = readBottleLedger_(sheet).filter(r => r.link === link);
+  const ledger = readBottleLedger_(sheet);
+  const tz = getSheetTz_();
+  const row = items.some(it => isTarget(it) && it.done) ? findRowByDate_(extractDate).row : null;
+  const ctx = { ledger: ledger, cat: cat, lines: row ? bottleLinesOfRow_(row, cat) : [] };
+  const newRows = [];
+  const out = items.map(it => {
+    if (!isTarget(it)) return null;
+    const r = bottleUsageOf_(ctx, extractDate, String(it.itemKey), it.done, auth);
+    r.rows.forEach(x => { newRows.push(x); ledger.push(bottleLedgerRow_(x, tz)); });
+    return r.result;
+  });
+  if (!newRows.length) return out;
+  appendBottleRows_(sheet, newRows);
+  invalidateBottleCache_();
+  const st = getBottleState_(true);
+  out.forEach(res => ((res && res.changes) || []).forEach(c => {
+    const it = st.items.find(x => x.key === c.key);
+    c.name = it.name; c.left = it.stock; c.safety = it.safety; c.type = it.type;
+  }));
+  return out;
+}
+
+/* 한 건의 차감/복구 줄 만들기 (시트에는 쓰지 않음) → { rows, result } */
+function bottleUsageOf_(ctx, extractDate, wkey, done, auth) {
+  const link = 'WHB|' + extractDate + '|' + wkey;
+  const cat = ctx.cat;
+  const mine = ctx.ledger.filter(r => r.link === link);
   const netBy = {};
   mine.forEach(r => { netBy[r.key] = (netBy[r.key] || 0) + r.qty; });
   const anyOut = Object.keys(netBy).some(k => netBy[k] < 0);
   const at = nowStr_(), dev = deviceLabel_(auth);
   const rows = [], changes = [];
   if (done) {
-    if (anyOut) return { already: true, changes: [] };
-    const hit = findRowByDate_(extractDate);
-    const line = hit.row ? bottleLinesOfRow_(hit.row, cat).find(l => l.wkey === wkey) : null;
-    if (!line || !(line.qty > 0)) return { changes: [] };
-    if (!line.key) return { changes: [], unmatched: line.name };
+    if (anyOut) return { rows: [], result: { already: true, changes: [] } };
+    const line = ctx.lines.find(l => l.wkey === wkey);
+    if (!line || !(line.qty > 0)) return { rows: [], result: { changes: [] } };
+    if (!line.key) return { rows: [], result: { changes: [], unmatched: line.name } };
     const bt = bottleItemOf_(line.key, cat);
     [bt.key, bt.cap].filter(k => k && cat.some(x => x.key === k)).forEach(k => {
       rows.push(bottleRow_({ id: genBeanId_('BTU'), at: at, kind: '사용', key: k, qty: -line.qty, memo: `일반창고 투입 완료 · ${bt.name} · ${extractDate}`, device: dev, link: link }, cat));
@@ -3997,16 +4077,7 @@ function applyBottleWarehouseUsage_(extractDate, itemKey, done, auth) {
       changes.push({ key: k, qty: -netBy[k] });
     });
   }
-  appendBottleRows_(sheet, rows);
-  invalidateBottleCache_();
-  if (changes.length) {
-    const st = getBottleState_(true);
-    changes.forEach(c => {
-      const it = st.items.find(x => x.key === c.key);
-      c.name = it.name; c.left = it.stock; c.safety = it.safety; c.type = it.type;
-    });
-  }
-  return { changes: changes };
+  return { rows: rows, result: { changes: changes } };
 }
 
 /* 일반창고 화면용: 품목별 현재고·쓰는 캡 + 그날 보틀 줄 + 줄별 사용 내역 */
