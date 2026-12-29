@@ -54,7 +54,7 @@ test.describe('완료 체크 저장 실패', () => {
     saveDay(gas, todayStr(0), { slots: { large1: { bean: '콜드브루 블렌드 20kg', vol: '1L', qty: '240' } }, bottles: { b1000: 240 } });
     await app.open({ mode: 'extract' });
     await page.waitForFunction(() => extractData && extractData.found);
-    net.failActions.add('toggleDone').add('toggleWarehouseDone');
+    net.failActions.add('toggleDone').add('toggleWarehouseBatch');
     await page.evaluate(() => handleToggleExtract('large1'));
     await settled(page);
     expect(await page.evaluate(() => extractData.doneList)).not.toContain('large1');

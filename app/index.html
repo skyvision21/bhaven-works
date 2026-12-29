@@ -12322,7 +12322,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.31.0';
+    const APP_VERSION = 'v7.32.0';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -13053,7 +13053,7 @@ var qrcode = function() {
     /* v7.21.1 '이 값으로 맞추기' 요청: 두 번 처리돼도 결과가 같아 매번 새 requestId 를 씀.
        (응답을 못 받은 A → B → 다시 A 순서로 누르면, 옛 ID 를 다시 쓴 마지막 A 를 서버가 중복으로 보고 무시했음)
        입고 · 출고처럼 더하고 빼는 요청은 지금처럼 같은 ID 로 중복을 막음 */
-    const REPEAT_SAFE_ACTIONS = new Set(['toggleDone', 'toggleFillingDone', 'toggleWarehouseDone', 'saveDaySchedule',
+    const REPEAT_SAFE_ACTIONS = new Set(['toggleDone', 'toggleFillingDone', 'toggleWarehouseDone', 'toggleWarehouseBatch', 'saveDaySchedule',
       'beanAdjust', 'bottleAdjust', 'paperAdjust', 'bottleSaveSetting', 'paperSaveSetting',
       'coldSaveCoffee', 'coldSaveCustomer', 'deviceUpdate', 'rolesSave']);
     function isRepeatSafe(b) {
@@ -14285,7 +14285,8 @@ var qrcode = function() {
       if (capNm && c < qty) lacks.push('캡');
       return `<span class="wh-bt-line${lacks.length ? ' bad' : ''}">재고 보틀 ${btNum(b)}${capNm ? ` · ${capLbl} ${btNum(c)}` : ''}${lacks.length ? ' ⚠ ' + lacks.join('·') + ' 부족' : ` · 누르면 ${capNm ? '각 ' : ''}${btNum(qty)}개 차감`}</span>`;
     }
-    function whApplyBottleRes(res, k, willBeDone, msgs, warns) {
+    /* sum = 제품별 합계 { 이름: {delta, left, ...} } — 한 번에 여러 건이 저장되므로 알림은 제품마다 한 줄로 합침 */
+    function whApplyBottleRes(res, k, done, sum) {
       const bt = res && res.bottle;
       if (!bt || !(bt.changes || []).length) return;
       const info = warehouseData && warehouseData.bottleInfo;
@@ -14293,14 +14294,13 @@ var qrcode = function() {
         info.started = true;
         if (!info.used) info.used = {};
         if (!info.stock) info.stock = {};
-        if (willBeDone) { info.used[k] = {}; bt.changes.forEach(c => { info.used[k][c.key] = c.qty; }); }
+        if (done) { info.used[k] = {}; bt.changes.forEach(c => { info.used[k][c.key] = c.qty; }); }
         else delete info.used[k];
         bt.changes.forEach(c => { info.stock[c.key] = Object.assign(info.stock[c.key] || { name: c.name }, { stock: c.left, safety: c.safety }); });
       }
       bt.changes.forEach(c => {
-        msgs.push(`${c.name} ${c.qty < 0 ? '−' : '+'}${btNum(Math.abs(c.qty))}개 · 남은 ${btNum(c.left)}`);
-        if (willBeDone && c.left < 0) warns.push(`${c.name} 재고가 ${btNum(-c.left)}개 모자랍니다 (입고·실사 확인)`);
-        else if (willBeDone && c.safety > 0 && c.left < c.safety) warns.push(`${c.name} 안전재고 미만`);
+        const s = sum['b:' + c.key] || (sum['b:' + c.key] = { name: c.name, delta: 0 });
+        s.delta += c.qty; s.left = c.left; s.safety = c.safety; s.done = s.done || done;
       });
     }
 
@@ -14356,25 +14356,26 @@ var qrcode = function() {
       };
     }
 
-    function applyWhBeanResult(t, keys, results, willBeDone) {
+    /* items = [{itemKey, done, bean, bottle}], undoKeys = 알림의 '취소' 단추가 되돌릴 키 (여러 번 누른 것이 묶였으면 null) */
+    function applyWhBeanResult(items, undoKeys) {
       const info = warehouseData && warehouseData.beanInfo;
-      const msgs = [], warns = [];
-      results.forEach((res, i) => {
-        whApplyBottleRes(res, keys[i], willBeDone, msgs, warns);
-        const bean = res && res.bean;
+      const sum = {}, warns = [];
+      items.forEach(res => {
+        const k = res.itemKey, done = res.done;
+        whApplyBottleRes(res, k, done, sum);
+        const bean = res.bean;
         if (!bean) return;
-        const k = keys[i];
         if (info) {
           if (!info.used) info.used = {};
           if (!info.stock) info.stock = {};
-          if (willBeDone && (bean.changes || []).length) {
+          if (done && (bean.changes || []).length) {
             info.used[k] = [];
             bean.changes.forEach(c => {
               (c.lots || []).forEach(l => info.used[k].push({ product: c.product, roastDate: l.roastDate, kg: -l.kg }));
               if (c.shortKg) info.used[k].push({ product: c.product, roastDate: '', kg: -c.shortKg });
             });
             info.started = true;
-          } else if (!willBeDone) delete info.used[k];
+          } else if (!done) delete info.used[k];
           (bean.changes || []).forEach(c => {
             const sk = whBeanKey(c.product);
             const prev = info.stock[sk] || { product: c.product, plannedKg: c.plannedKg || 0, nextRoast: '' };
@@ -14382,13 +14383,29 @@ var qrcode = function() {
           });
         }
         (bean.changes || []).forEach(c => {
-          msgs.push(`${c.product} ${c.kg < 0 ? '−' : '+'}${whBeanKgTxt(Math.abs(c.kg))} · 남은 ${whBeanKgTxt(c.leftKg)}`);
-          if (willBeDone && c.plannedKg > 0 && c.leftKg < c.plannedKg && !c.shortKg) warns.push(`7일 소요 ${whBeanKgTxt(c.plannedKg)}에 부족`);
+          const sk = 'w:' + whBeanKey(c.product);
+          const s = sum[sk] || (sum[sk] = { name: c.product, kg: true, delta: 0 });
+          s.delta += c.kg; s.left = c.leftKg; s.planned = c.plannedKg; s.short = s.short || Boolean(c.shortKg); s.done = s.done || done;
         });
         (bean.warnings || []).forEach(w => warns.push(w));
       });
+      const msgs = [];
+      Object.keys(sum).forEach(k => {
+        const s = sum[k];
+        if (Math.abs(s.delta) < 0.0005) return;
+        const sign = s.delta < 0 ? '−' : '+';
+        if (s.kg) {
+          msgs.push(`${s.name} ${sign}${whBeanKgTxt(Math.abs(s.delta))} · 남은 ${whBeanKgTxt(s.left)}`);
+          if (s.done && s.planned > 0 && s.left < s.planned && !s.short) warns.push(`${s.name} 7일 소요 ${whBeanKgTxt(s.planned)}에 부족`);
+        } else {
+          msgs.push(`${s.name} ${sign}${btNum(Math.abs(s.delta))}개 · 남은 ${btNum(s.left)}`);
+          if (s.done && s.left < 0) warns.push(`${s.name} 재고가 ${btNum(-s.left)}개 모자랍니다 (입고·실사 확인)`);
+          else if (s.done && s.safety > 0 && s.left < s.safety) warns.push(`${s.name} 안전재고 미만`);
+        }
+      });
       if (warehouseData && activeMode === 'warehouse') renderWarehouse(warehouseData, false);
-      if (msgs.length || warns.length) showBeanToast((willBeDone ? '✓ ' : '↩ 취소: ') + msgs.join(' / ') + (warns.length ? ' ⚠ ' + warns.join(' / ') : ''), willBeDone && msgs.length ? keys : null, warns.length > 0);
+      const anyDone = items.some(x => x.done);
+      if (msgs.length || warns.length) showBeanToast((anyDone ? '✓ ' : '↩ 취소: ') + msgs.join(' / ') + (warns.length ? ' ⚠ ' + warns.join(' / ') : ''), anyDone && msgs.length ? undoKeys : null, warns.length > 0);
     }
 
     function showBeanToast(text, undoKeys, warn) {
@@ -14422,93 +14439,78 @@ var qrcode = function() {
       fetchWarehouse();
     }
 
-    function handleToggleWarehouse(itemKey) {
-      if (!warehouseData || !warehouseData.todayInput.found) return;
-      warehouseFetchSeq++;
-      const board = warehouseData;
-      const t = board.todayInput;
-      const truth = beginToggle('warehouse_' + t.inputDate, t.doneList);
-      const idx = t.doneList.indexOf(itemKey);
-      const willBeDone = idx < 0;
-      if (willBeDone) t.doneList.push(itemKey);
-      else t.doneList.splice(idx, 1);
-      saveCache('warehouse_' + t.inputDate, warehouseData);
-      renderWarehouse(warehouseData, false);
-      setSyncStatus('loading', '투입 완료 저장 중...');
+    /* v7.32.0 연달아 누른 투입 완료를 묶어서 저장
+       첫 번째는 바로 보내고, 응답을 기다리는 동안 누른 것은 whBatch 에 모았다가 다음 한 번에 보냄 (예전: 장비 칸마다 요청 하나씩 차례로) */
+    let whBatch = null;             // 아직 보내지 않은 묶음 { date, ops: Map(itemKey → done), taps }
+    let whBatchUnsupported = false; // 서버가 v4.24.0 이전이면 예전처럼 하나씩 보냄
 
-      pendingToggleOps++;
-      togglePostQueue = togglePostQueue.then(async () => {
+    async function postWarehouseItems(extractDate, items, onSaved) {
+      if (!whBatchUnsupported) {
         try {
-          const res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey, done: willBeDone });
-          if (res && res.doneList) truth.list = res.doneList.slice();
-          applyWhBeanResult(t, [itemKey], [res], willBeDone);
-          if (res.doneList && warehouseData && warehouseData.todayInput.inputDate === t.inputDate && pendingToggleOps <= 1) {
-            t.doneList = res.doneList;
-            saveCache('warehouse_' + t.inputDate, warehouseData);
-            if (activeMode === 'warehouse') renderWarehouse(warehouseData, false);
-          }
-          setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
+          const res = await apiPost({ action: 'toggleWarehouseBatch', extractDate, items });
+          onSaved(res.doneList);
+          return res.results || [];
         } catch (err) {
-          truth.failed = true;
-          showToast(TOGGLE_FAIL_TEXT);
-        } finally {
-          pendingToggleOps = Math.max(0, pendingToggleOps - 1);
-          restoreWarehouseDone(board, endToggle('warehouse_' + t.inputDate));
+          if (!/알 수 없는 POST action/.test(err.message)) throw err;
+          whBatchUnsupported = true;
         }
-      });
+      }
+      const out = [];
+      for (const it of items) {
+        const res = await apiPost({ action: 'toggleWarehouseDone', extractDate, itemKey: it.itemKey, done: it.done });
+        onSaved(res.doneList);
+        out.push({ itemKey: it.itemKey, done: it.done, bean: res.bean, bottle: res.bottle });
+      }
+      return out;
     }
+
+    function handleToggleWarehouse(itemKey) { handleToggleWarehouseKeys([itemKey]); }
 
     function handleToggleWarehouseKeys(keysArr) {
       if (!warehouseData || !warehouseData.todayInput.found) return;
-      const keys = Array.isArray(keysArr) ? keysArr.filter(Boolean) : [];
+      const keys = Array.from(new Set(Array.isArray(keysArr) ? keysArr.filter(Boolean) : []));
       if (keys.length === 0) return;
       warehouseFetchSeq++;
       const board = warehouseData;
       const t = board.todayInput;
       if (!Array.isArray(t.doneList)) t.doneList = [];
       const savedList = t.doneList.slice();
-      const allDoneNow = keys.every(k => t.doneList.includes(k));
-      const willBeDone = !allDoneNow;
-      const changedKeys = [];
-      keys.forEach(k => {
-        const idx = t.doneList.indexOf(k);
-        if (willBeDone && idx < 0) {
-          t.doneList.push(k);
-          changedKeys.push(k);
-        } else if (!willBeDone && idx >= 0) {
-          t.doneList.splice(idx, 1);
-          changedKeys.push(k);
-        }
-      });
+      const willBeDone = !keys.every(k => t.doneList.includes(k));
+      const changedKeys = keys.filter(k => t.doneList.includes(k) !== willBeDone);
       if (changedKeys.length === 0) return;
-      const truth = beginToggle('warehouse_' + t.inputDate, savedList);
-      saveCache('warehouse_' + t.inputDate, warehouseData);
-      renderWarehouse(warehouseData, false);
-      setSyncStatus('loading', '원두 투입 완료 저장 중...');
+      t.doneList = willBeDone ? t.doneList.concat(changedKeys) : t.doneList.filter(k => !changedKeys.includes(k));
+      saveCache('warehouse_' + t.inputDate, board);
+      renderWarehouse(board, false);
+      setSyncStatus('loading', '투입 완료 저장 중...');
 
+      if (whBatch && whBatch.date === t.inputDate) {
+        changedKeys.forEach(k => whBatch.ops.set(k, willBeDone));   // 같은 것을 다시 누르면 마지막 상태만 보냄
+        whBatch.taps++;
+        return;
+      }
+      const batch = whBatch = { date: t.inputDate, ops: new Map(changedKeys.map(k => [k, willBeDone])), taps: 1 };
+      const truthKey = 'warehouse_' + t.inputDate;
+      const truth = beginToggle(truthKey, savedList);
       pendingToggleOps++;
       togglePostQueue = togglePostQueue.then(async () => {
+        if (whBatch === batch) whBatch = null;   // 이제 보내므로 뒤에 누른 것은 다음 묶음으로
+        const items = Array.from(batch.ops, ([k, done]) => ({ itemKey: k, done }));
         try {
-          let res = null;
-          const allRes = [];
-          for (const k of changedKeys) {
-            res = await apiPost({ action: 'toggleWarehouseDone', extractDate: t.extractDate, itemKey: k, done: willBeDone });
-            if (res && res.doneList) truth.list = res.doneList.slice();
-            allRes.push(res);
-          }
-          applyWhBeanResult(t, changedKeys, allRes, willBeDone);
-          if (res && res.doneList && warehouseData && warehouseData.todayInput.inputDate === t.inputDate && pendingToggleOps <= 1) {
-            t.doneList = res.doneList;
-            saveCache('warehouse_' + t.inputDate, warehouseData);
+          const results = await postWarehouseItems(t.extractDate, items, list => { if (list) truth.list = list.slice(); });
+          applyWhBeanResult(results, batch.taps === 1 ? items.map(x => x.itemKey) : null);
+          const cur = warehouseData && warehouseData.todayInput;
+          if (cur && cur.inputDate === batch.date && pendingToggleOps <= 1) {
+            cur.doneList = truth.list.slice();
+            saveCache(truthKey, warehouseData);
             if (activeMode === 'warehouse') renderWarehouse(warehouseData, false);
           }
-          setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
+          if (pendingToggleOps <= 1) setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
         } catch (err) {
           truth.failed = true;
           showToast(TOGGLE_FAIL_TEXT);
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
-          restoreWarehouseDone(board, endToggle('warehouse_' + t.inputDate));
+          restoreWarehouseDone(board, endToggle(truthKey));
         }
       });
     }
@@ -18630,7 +18632,7 @@ ${overLabels.join(', ')}
     const PERM_RANK = { none: 0, view: 1, check: 2, edit: 3 };
     const PERM_LEVEL_LABEL = { none: '숨김', view: '보기', check: '완료 체크', edit: '입력·수정' };
     const ACTION_PERMS = {
-      saveDaySchedule: ['calendar', 'edit'], toggleDone: ['extract', 'check'], toggleFillingDone: ['filling', 'check'], toggleWarehouseDone: ['warehouse', 'check'],
+      saveDaySchedule: ['calendar', 'edit'], toggleDone: ['extract', 'check'], toggleFillingDone: ['filling', 'check'], toggleWarehouseDone: ['warehouse', 'check'], toggleWarehouseBatch: ['warehouse', 'check'],
       coldInboundBatch: ['cold', 'edit'], coldOutbound: ['cold', 'edit'], coldOutboundBatch: ['cold', 'edit'], coldMoveLocation: ['cold', 'edit'], coldEditDates: ['cold', 'edit'], coldDeleteTx: ['cold', 'edit'],
       coldSaveCoffee: ['cold', 'edit'], coldDeleteCoffee: ['cold', 'edit'], coldSaveCustomer: ['cold', 'edit'], coldDeleteCustomer: ['cold', 'edit'],
       saveQuality: ['quality', 'edit'], deleteQuality: ['quality', 'edit'], saveHygiene: ['quality', 'edit'], saveHygieneBatch: ['quality', 'edit'], deleteHygiene: ['quality', 'edit'],
