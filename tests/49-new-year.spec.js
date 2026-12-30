@@ -13,6 +13,7 @@ test('휴가 기간: 홈을 열면 보이고, 앱 열기로 닫고, 새로고침
   await expect(ny(page)).toContainText('새해에는 새로운 비전의 해를 함께 열어갑시다.');
   await expect(page.locator('#nyDays .now')).toContainText('31');
   await expect(page.locator('#nyDays .work')).toContainText('월');
+  await expect(ny(page)).not.toContainText('휴가');         // 사용자 요청 (v7.32.4)
   await page.keyboard.press('2');                       // 가려진 홈의 숫자키는 듣지 않음
   await expect(page.locator('#view_home')).toBeVisible();
   await expect(ny(page)).toBeVisible();

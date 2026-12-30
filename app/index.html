@@ -12353,7 +12353,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.32.3';
+    const APP_VERSION = 'v7.32.4';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -20103,8 +20103,8 @@ ${overLabels.join(', ')}
       const today = getTodayStr();
       return ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'].map((ds, i) => {
         const cls = ds === NY_WORK ? 'work' : ds === today ? 'now' : ds < today ? 'past' : '';
-        const name = ds === NY_WORK ? '출근' : ds === today ? '오늘' : i === 2 ? '새해' : '휴가';
-        return `<li class="${cls}"><b>${Number(ds.slice(8))}</b>${'수목금토일월'[i]}<br>${name}</li>`;
+        const name = ds === NY_WORK ? '출근' : ds === today ? '오늘' : i === 2 ? '새해' : '';   /* 쉬는 날은 글자 없이 (v7.32.4 사용자 요청) */
+        return `<li class="${cls}"><b>${Number(ds.slice(8))}</b>${'수목금토일월'[i]}${name ? '<br>' + name : ''}</li>`;
       }).join('');
     }
     function nyArtHtml() {
@@ -20135,7 +20135,7 @@ ${overLabels.join(', ')}
         <div><h2 class="ny-h" id="nyTitle">새해 복 많이 받으세요</h2>
           <p class="ny-p">맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.</p>
           <p class="ny-p"><b>새해에는 새로운 비전의 해를 함께 열어갑시다.</b></p>
-          <ol class="ny-days" id="nyDays" aria-label="휴가 일정">${nyDaysHtml()}</ol></div>`;
+          <ol class="ny-days" id="nyDays" aria-label="출근일까지 날짜">${nyDaysHtml()}</ol></div>`;
       document.body.appendChild(el);
       el.querySelectorAll('.ny-sheep').forEach(g => g.addEventListener('click', () => { g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); }));
       document.getElementById('nyOpen').addEventListener('click', closeNyPage);
