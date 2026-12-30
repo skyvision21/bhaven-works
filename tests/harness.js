@@ -102,7 +102,7 @@ const test = base.test.extend({
           if (seed) Object.keys(seed).forEach(k => localStorage.setItem(k, seed[k]));
           /* v7.16.1부터 앱은 새로 열면 홈부터, 새로고침이면 보던 화면 → 테스트가 고른 화면을 '보던 화면'으로 넣어 둠 */
           if (mode && mode !== 'home') sessionStorage.setItem('bw_last_mode', mode);
-          if (!newYear) sessionStorage.setItem('bw_ny_seen', '1');   /* 휴가 기간 신년 페이지가 다른 테스트를 가리지 않게 (v7.32.1) */
+          if (!newYear) sessionStorage.setItem('bw_ny_off', '1');   /* 휴가 기간 신년 페이지가 다른 테스트를 가리지 않게 (v7.32.1) */
           sessionStorage.setItem('__seeded', '1');
         }
       }, [CFG_KEY, JSON.stringify({ apiUrl: API_URL, defaultMode: mode, wakeLock: false, splash: false, ...cfg }), localStorageSeed, mode, newYear]);

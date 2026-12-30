@@ -7249,7 +7249,7 @@
     body.mode-home #topbar, body.mode-home .mod-alert-bar { display: none !important; }
     /* ===== v7.32.1 연말 휴가 신년 페이지 (2026-12-30 ~ 2027-01-03, 그 뒤에는 저절로 안 보임) =====
        홈 위를 덮는 한 화면. 구형 브라우저 대응: inset · flex gap 안 씀 */
-    .ny-page { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; overflow-y: auto; padding: 32px 20px; padding: clamp(18px,4vh,40px) 20px; padding-bottom: calc(clamp(18px,4vh,40px) + env(safe-area-inset-bottom, 0px));
+    .ny-page { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 190; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; overflow-y: auto; padding: 32px 20px; padding: clamp(18px,4vh,40px) 20px; padding-bottom: calc(clamp(18px,4vh,40px) + env(safe-area-inset-bottom, 0px));
       background: #b81712; color: #fff6e9; text-align: center; font-family: var(--font-home); transition: transform .6s cubic-bezier(.7,0,.2,1); }
     .ny-page:focus { outline: none; }
     .ny-page.out { transform: translateY(-101%); }
@@ -12353,7 +12353,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.32.2';
+    const APP_VERSION = 'v7.32.3';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -20093,9 +20093,10 @@ ${overLabels.join(', ')}
     });
 
     /* ===== v7.32.1 연말 휴가 신년 페이지 =====
-       휴가 기간(한국 날짜 기준)에 앱을 새로 열어 홈에서 시작할 때 한 번 보임. '앱 열기' · 뒤로가기 · Esc로 닫음.
-       1월 4일 0시가 되면 열려 있던 것도 저절로 닫힘. 서버 주소가 없거나 기기 연결 중이면 띄우지 않음 */
-    const NY_FROM = '2026-12-30', NY_WORK = '2027-01-04', NY_SEEN_KEY = 'bw_ny_seen';
+       휴가 기간(기기 날짜 기준)에 앱을 열거나 새로고침할 때마다 보임. '앱 열기' · 뒤로가기 · Esc로 닫으면 보던 화면.
+       v7.32.3: 처음에는 '홈에서 시작할 때 한 번'만 띄웠더니, 보던 작업 화면으로 다시 열리는 기기(새로고침 · 창 복원)에서 아예 안 보였음.
+       1월 4일 0시가 되면 열려 있던 것도 저절로 닫힘. 설정 · 기기 연결 창(z-index 200)은 이 화면 위에 뜸 */
+    const NY_FROM = '2026-12-30', NY_WORK = '2027-01-04', NY_OFF_KEY = 'bw_ny_off';
     function nyInPeriod() { const t = getTodayStr(); return t >= NY_FROM && t < NY_WORK; }
     function nyPageEl() { return document.getElementById('nyPage'); }
     function nyDaysHtml() {
@@ -20144,16 +20145,15 @@ ${overLabels.join(', ')}
     function closeNyPage() {
       const el = nyPageEl();
       if (!el) return;
-      try { sessionStorage.setItem(NY_SEEN_KEY, '1'); } catch (e) {}
       el.removeAttribute('id');                 // 닫히는 동안 뒤로가기 · 숫자키는 바로 홈으로
       el.style.pointerEvents = 'none';
       el.classList.add('out');
       setTimeout(() => el.remove(), 650);
     }
     function maybeOpenNyPage() {
-      let seen = false;
-      try { seen = sessionStorage.getItem(NY_SEEN_KEY) === '1'; } catch (e) {}
-      if (!seen && nyInPeriod() && activeMode === 'home' && cfg.apiUrl && !document.querySelector('.modal-backdrop.open')) openNyPage();
+      let off = false;
+      try { off = sessionStorage.getItem(NY_OFF_KEY) === '1'; } catch (e) {}   /* 자동 테스트에서만 끔 */
+      if (!off && nyInPeriod()) openNyPage();
     }
     setInterval(() => {
       if (!nyPageEl()) return;

@@ -1,10 +1,10 @@
-// v7.32.1 연말 휴가 신년 페이지: 2026-12-30 ~ 2027-01-03에 홈으로 새로 열 때 한 번, 1월 4일부터는 안 보임
+// v7.32.1 연말 휴가 신년 페이지: 2026-12-30 ~ 2027-01-03에 앱을 열거나 새로고침할 때마다, 1월 4일부터는 안 보임
 const { test, expect } = require('./harness');
 
 const at = (page, iso) => page.clock.install({ time: new Date(iso) });
 const ny = page => page.locator('#nyPage');
 
-test('휴가 기간: 홈을 열면 보이고, 앱 열기로 닫으면 새로고침해도 다시 안 뜸', async ({ page, app }) => {
+test('휴가 기간: 홈을 열면 보이고, 앱 열기로 닫고, 새로고침하면 다시 보임', async ({ page, app }) => {
   await at(page, '2026-12-31T10:00:00+09:00');
   await app.open({ mode: 'home', newYear: true });
   await expect(ny(page)).toBeVisible();
@@ -22,10 +22,10 @@ test('휴가 기간: 홈을 열면 보이고, 앱 열기로 닫으면 새로고�
   await expect(page.locator('.ny-page')).toHaveCount(0);
   await page.locator('.hm-tile[data-go="extract"]').click();
   await expect(page.locator('#view_extract')).toBeVisible();
-  await page.evaluate(() => sessionStorage.removeItem('bw_last_mode'));
-  await page.reload();
-  await expect(page.locator('#view_home')).toBeVisible();
-  await expect(ny(page)).toHaveCount(0);
+  await page.reload();                                  // 작업 화면을 보다가 새로고침해도 보임 (v7.32.3)
+  await expect(ny(page)).toBeVisible();
+  await page.locator('#nyOpen').click();
+  await expect(page.locator('#view_extract')).toBeVisible();
 });
 
 test('1월 4일 0시: 열려 있던 것도 저절로 닫힘', async ({ page, app }) => {
@@ -45,19 +45,29 @@ for (const [name, iso] of [['1월 4일 출근 날', '2027-01-04T00:00:10+09:00']
   });
 }
 
-test('보던 작업 화면을 새로고침한 것이면 안 보이고, 뒤로가기 · Esc로도 닫힘', async ({ page, app }) => {
+for (const mode of ['calendar', 'warehouse', 'cold', 'briefing']) {
+  test(`${mode} 화면에서 시작해도 보이고 맨 위에 있음, 뒤로가기로 닫으면 그 화면`, async ({ page, app }) => {
+    await at(page, '2027-01-01T09:00:00+09:00');
+    await app.open({ mode, newYear: true });
+    await expect(ny(page)).toBeVisible();
+    await page.clock.runFor(3000);
+    const covered = await page.evaluate(() => [[20, 20], [innerWidth / 2, 60], [innerWidth / 2, innerHeight / 2], [innerWidth - 60, innerHeight - 20]].every(([x, y]) => !!document.elementFromPoint(x, y).closest('#nyPage')));
+    expect(covered).toBe(true);
+    expect(await page.evaluate(() => bwHandleBack())).toBe(true);
+    await expect(ny(page)).toHaveCount(0);
+    await expect(page.locator(`#view_${mode}`)).toBeVisible();
+  });
+}
+
+test('서버 주소가 없는 기기: 신년 페이지 위에 설정 창이 뜸, Esc로 닫힘', async ({ page, app }) => {
   await at(page, '2027-01-01T09:00:00+09:00');
-  await app.open({ mode: 'extract', newYear: true });
-  await expect(page.locator('#view_extract')).toBeVisible();
-  await expect(ny(page)).toHaveCount(0);
-  await page.evaluate(() => sessionStorage.removeItem('bw_last_mode'));
-  await page.reload();
+  await app.open({ mode: 'home', newYear: true, cfg: { apiUrl: '' } });
   await expect(ny(page)).toBeVisible();
+  await page.clock.runFor(1000);
+  await expect(page.locator('#settingsBackdrop')).toHaveClass(/open/);
+  expect(await page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#settingsBackdrop'))).toBe(true);
+  await page.evaluate(() => document.getElementById('settingsBackdrop').classList.remove('open'));
   await page.keyboard.press('Escape');
-  await expect(ny(page)).toHaveCount(0);
-  await page.evaluate(() => { sessionStorage.removeItem('bw_ny_seen'); maybeOpenNyPage(); });
-  await expect(ny(page)).toBeVisible();
-  expect(await page.evaluate(() => bwHandleBack())).toBe(true);
   await expect(ny(page)).toHaveCount(0);
 });
 
