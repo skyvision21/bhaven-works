@@ -9,8 +9,8 @@ test('휴가 기간: 홈을 열면 보이고, 앱 열기로 닫으면 새로고�
   await app.open({ mode: 'home', newYear: true });
   await expect(ny(page)).toBeVisible();
   await expect(ny(page)).toContainText('새해 복 많이 받으세요');
-  await expect(ny(page)).toContainText('콜드브루 한 방울까지 맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.');
-  await expect(ny(page)).toContainText('이제 새로운 비전의 새해를 함께 열어갑시다.');
+  await expect(ny(page)).toContainText('맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.');
+  await expect(ny(page)).toContainText('새해에는 새로운 비전의 해를 함께 열어갑시다.');
   await expect(page.locator('#nyDays .now')).toContainText('31');
   await expect(page.locator('#nyDays .work')).toContainText('월');
   await page.keyboard.press('2');                       // 가려진 홈의 숫자키는 듣지 않음

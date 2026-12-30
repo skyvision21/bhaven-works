@@ -12353,7 +12353,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.32.1';
+    const APP_VERSION = 'v7.32.2';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -20132,8 +20132,8 @@ ${overLabels.join(', ')}
         <button type="button" class="ny-open" id="nyOpen">앱 열기</button>
         <div class="ny-art">${nyArtHtml()}</div>
         <div><h2 class="ny-h" id="nyTitle">새해 복 많이 받으세요</h2>
-          <p class="ny-p">콜드브루 한 방울까지 맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.</p>
-          <p class="ny-p"><b>이제 새로운 비전의 새해를 함께 열어갑시다.</b></p>
+          <p class="ny-p">맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.</p>
+          <p class="ny-p"><b>새해에는 새로운 비전의 해를 함께 열어갑시다.</b></p>
           <ol class="ny-days" id="nyDays" aria-label="휴가 일정">${nyDaysHtml()}</ol></div>`;
       document.body.appendChild(el);
       el.querySelectorAll('.ny-sheep').forEach(g => g.addEventListener('click', () => { g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); }));
