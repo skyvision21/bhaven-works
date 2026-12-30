@@ -7247,6 +7247,37 @@
     /* ===== v7.16.2 홈: 밝은 콜드브루 사진 배경 (오른쪽 커피, 왼쪽 여백에 아이콘) · 위 가운데 비웍스 로고 · 왼쪽 위 날짜 · 오른쪽 위 12시간 시계 ===== */
     body.mode-home { padding: 0 !important; gap: 0 !important; height: auto !important; min-height: 100vh; min-height: 100dvh; overflow-y: auto !important; background: #f4f2ee !important; }
     body.mode-home #topbar, body.mode-home .mod-alert-bar { display: none !important; }
+    /* ===== v7.32.1 연말 휴가 신년 페이지 (2026-12-30 ~ 2027-01-03, 그 뒤에는 저절로 안 보임) =====
+       홈 위를 덮는 한 화면. 구형 브라우저 대응: inset · flex gap 안 씀 */
+    .ny-page { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; overflow-y: auto; padding: 32px 20px; padding: clamp(18px,4vh,40px) 20px; padding-bottom: calc(clamp(18px,4vh,40px) + env(safe-area-inset-bottom, 0px));
+      background: #b81712; color: #fff6e9; text-align: center; font-family: var(--font-home); transition: transform .6s cubic-bezier(.7,0,.2,1); }
+    .ny-page:focus { outline: none; }
+    .ny-page.out { transform: translateY(-101%); }
+    .ny-page > * { position: relative; flex: none; }
+    .ny-page > .ny-hill { position: absolute; left: 0; bottom: 0; width: 100%; height: 46%; }
+    .ny-logo { width: 170px; width: clamp(120px,14vw,190px); height: auto; filter: brightness(0) invert(1); }
+    .ny-open { position: absolute !important; z-index: 2; top: 20px; right: 20px; height: 46px; padding: 0 22px; border: 0; border-radius: 23px; background: #fff; color: #8d0f0b; font-size: 17px; font-weight: 800; cursor: pointer; }
+    .ny-open:focus-visible { outline: 3px solid #ffc145; outline-offset: 3px; }
+    .ny-page > .ny-art { flex: 1 1 0; min-height: 170px; width: 100%; margin: 14px 0; display: flex; align-items: center; justify-content: center; }
+    .ny-art svg { width: min(1180px,96%); height: 100%; overflow: visible; }
+    .ny-art text { font-family: var(--font-home); font-weight: 900; font-size: 470px; text-anchor: middle; fill: #fff6e9; }
+    .ny-art .ny-v { display: none; }
+    .ny-h { margin: 0; font-size: 46px; font-size: clamp(30px,3.9vw,54px); font-weight: 900; letter-spacing: -.04em; line-height: 1.15; color: #fff6e9; }
+    .ny-p { margin: 10px auto 0; max-width: 40em; font-size: 18px; font-size: clamp(16.5px,1.45vw,21px); font-weight: 600; line-height: 1.55; color: #fff6e9; word-break: keep-all; text-wrap: balance; }
+    .ny-p b { font-weight: 900; color: #ffd27a; }
+    .ny-days { list-style: none; display: flex; justify-content: center; margin: 22px auto 0; margin-top: clamp(12px,2.6vh,24px); padding: 0; }
+    .ny-days li { width: 72px; width: clamp(48px,6.2vw,82px); margin: 0 2px; padding: 7px 0; border-radius: 14px; font-weight: 700; font-size: 14px; line-height: 1.3; }
+    .ny-days b { display: block; font-size: 24px; font-size: clamp(20px,1.9vw,27px); font-weight: 900; }
+    .ny-days .past { opacity: .5; } .ny-days .now { background: #fff6e9; color: #8d0f0b; } .ny-days .work { background: #ffc145; color: #4a1a06; }
+    .ny-sheep { transform-box: fill-box; transform-origin: 50% 100%; cursor: pointer; animation: nyLand .9s .15s cubic-bezier(.3,1.5,.5,1) both, nyBreathe 3s 1.2s ease-in-out infinite; }
+    .ny-sheep.hop { animation: nyHop .7s cubic-bezier(.3,.6,.4,1); }
+    .ny-eye { transform-box: fill-box; transform-origin: center; animation: nyBlink 4s 2s infinite; }
+    @keyframes nyLand { from { transform: translateY(-620px); } 60% { transform: none; } 75% { transform: scale(1.07,.92); } }
+    @keyframes nyBreathe { 50% { transform: scale(1.015,.975); } }
+    @keyframes nyHop { 20% { transform: scale(1.08,.88); } 50% { transform: translateY(-70px) scale(.97,1.05); } 82% { transform: scale(1.06,.92); } }
+    @keyframes nyBlink { 0%,94%,100% { transform: none; } 97% { transform: scaleY(.1); } }
+    @media (max-aspect-ratio: 1/1) { .ny-art .ny-w { display: none; } .ny-art .ny-v { display: block; width: min(620px,94%); } .ny-logo { align-self: flex-start; } }
+    @media (prefers-reduced-motion: reduce) { .ny-page, .ny-page * { animation: none !important; transition: none !important; } }
     #view_home { padding: 0; }
     /* ===== v7.30.0 새 홈 (Awwwards 스타일: 번지는 색 배경 + 유리 도크) =====
        맨 위 왼쪽 비웍스 · 스마트 팩토리 시스템, 날짜는 왼쪽 위 · 시계는 오른쪽 위, 가운데 B-Haven 두 줄 로고 + 특이사항, 아래 유리 도크에 화면 바로가기.
@@ -12322,7 +12353,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.32.0';
+    const APP_VERSION = 'v7.32.1';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -19775,6 +19806,7 @@ ${overLabels.join(', ')}
         return true;
       }
       if (typeof bfMeetOpen !== 'undefined' && bfMeetOpen) { closeBfMeet(); return true; }
+      if (nyPageEl()) { closeNyPage(); return true; }
       const tm = document.getElementById('toolMenuWrap');
       if (tm && tm.classList.contains('open')) { closeToolMenu(); return true; }
       return false;
@@ -20055,9 +20087,83 @@ ${overLabels.join(', ')}
       if (activeMode !== 'home' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (!/^[1-9]$/.test(e.key)) return;
       const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (document.querySelector('.modal-backdrop.open')) return;
+      if (document.querySelector('.modal-backdrop.open') || nyPageEl()) return;
       const tile = document.querySelectorAll('#hmGrid .hm-tile')[Number(e.key) - 1];
       if (tile && tile.dataset.go) { e.preventDefault(); switchMode(tile.dataset.go); }
+    });
+
+    /* ===== v7.32.1 연말 휴가 신년 페이지 =====
+       휴가 기간(한국 날짜 기준)에 앱을 새로 열어 홈에서 시작할 때 한 번 보임. '앱 열기' · 뒤로가기 · Esc로 닫음.
+       1월 4일 0시가 되면 열려 있던 것도 저절로 닫힘. 서버 주소가 없거나 기기 연결 중이면 띄우지 않음 */
+    const NY_FROM = '2026-12-30', NY_WORK = '2027-01-04', NY_SEEN_KEY = 'bw_ny_seen';
+    function nyInPeriod() { const t = getTodayStr(); return t >= NY_FROM && t < NY_WORK; }
+    function nyPageEl() { return document.getElementById('nyPage'); }
+    function nyDaysHtml() {
+      const today = getTodayStr();
+      return ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'].map((ds, i) => {
+        const cls = ds === NY_WORK ? 'work' : ds === today ? 'now' : ds < today ? 'past' : '';
+        const name = ds === NY_WORK ? '출근' : ds === today ? '오늘' : i === 2 ? '새해' : '휴가';
+        return `<li class="${cls}"><b>${Number(ds.slice(8))}</b>${'수목금토일월'[i]}<br>${name}</li>`;
+      }).join('');
+    }
+    function nyArtHtml() {
+      const ring=(r,R,n,dy=0)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return `<circle cx="${(Math.cos(a)*R).toFixed(1)}" cy="${(Math.sin(a)*R*1.08+dy).toFixed(1)}" r="${r}"/>`}).join('');
+      const sheep=`<g fill="#2b130a"><rect x="-62" y="120" width="34" height="76" rx="14"/><rect x="28" y="120" width="34" height="76" rx="14"/></g>
+ <g fill="#e9c9a6">${ring(44,100,12,8)}<circle r="118" cy="8"/></g><g fill="#fff6e9">${ring(42,98,12,-4)}<circle r="116" cy="-4"/></g>
+ <g fill="#4a2413"><ellipse cx="-86" cy="-14" rx="36" ry="17" transform="rotate(-18 -86 -14)"/><ellipse cx="86" cy="-14" rx="36" ry="17" transform="rotate(18 86 -14)"/><path d="M-62-30Q-62-72 0-72T62-30V22Q58 88 0 88T-62 22Z"/></g>
+ <g fill="#e08a7a"><ellipse cx="-88" cy="-13" rx="20" ry="8" transform="rotate(-18 -88 -13)"/><ellipse cx="88" cy="-13" rx="20" ry="8" transform="rotate(18 88 -13)"/><circle cx="-40" cy="30" r="11" opacity=".75"/><circle cx="40" cy="30" r="11" opacity=".75"/></g>
+ <g class="ny-eye"><circle cx="-26" cy="4" r="13" fill="#fff"/><circle cx="26" cy="4" r="13" fill="#fff"/><circle cx="-24" cy="6" r="8" fill="#1a0a05"/><circle cx="24" cy="6" r="8" fill="#1a0a05"/><circle cx="-21" cy="2" r="3" fill="#fff"/><circle cx="27" cy="2" r="3" fill="#fff"/></g>
+ <path d="M-7 36H7L0 44ZM0 44V52M-16 52Q-8 62 0 52Q8 62 16 52" fill="none" stroke="#ffd9c4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <g fill="#fff6e9"><circle cx="-34" cy="-70" r="27"/><circle cx="0" cy="-80" r="33"/><circle cx="34" cy="-70" r="27"/></g>`;
+      const T = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`;
+      const S = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="ny-sheep">${sheep}</g></g>`;
+      const label = 'role="img" aria-label="2027, 숫자 0 자리에 양이 서 있는 그림"';
+      return `<svg class="ny-w" viewBox="0 0 1200 430" ${label}>${T(150, 385, 2)}${T(765, 385, 2)}${T(1050, 385, 7)}${S(458, 208, 1.05)}</svg>`
+        + `<svg class="ny-v" viewBox="0 0 600 810" ${label}>${T(150, 375, 2)}${T(150, 775, 2)}${T(440, 775, 7)}${S(445, 198, 1)}</svg>`;
+    }
+    function openNyPage() {
+      if (nyPageEl()) return;
+      const el = document.createElement('div');
+      el.id = 'nyPage'; el.className = 'ny-page';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'nyTitle');
+      const logo = (document.querySelector('#view_home .hm-brand') || {}).src || './logo.png';
+      el.innerHTML = `<svg class="ny-hill" viewBox="0 0 1600 460" preserveAspectRatio="none" aria-hidden="true"><path fill="#a5120e" d="M0 150Q420 10 860 120T1600 60V460H0Z"/><path fill="#8d0f0b" d="M0 250Q500 110 1000 215T1600 180V460H0Z"/></svg>
+        <img class="ny-logo" src="${logo}" alt="B-Haven">
+        <button type="button" class="ny-open" id="nyOpen">앱 열기</button>
+        <div class="ny-art">${nyArtHtml()}</div>
+        <div><h2 class="ny-h" id="nyTitle">새해 복 많이 받으세요</h2>
+          <p class="ny-p">콜드브루 한 방울까지 맡은 자리에서 수고하신 한 분 한 분 덕분에 2026년을 마무리합니다. 정말 수고 많으셨습니다.</p>
+          <p class="ny-p"><b>이제 새로운 비전의 새해를 함께 열어갑시다.</b></p>
+          <ol class="ny-days" id="nyDays" aria-label="휴가 일정">${nyDaysHtml()}</ol></div>`;
+      document.body.appendChild(el);
+      el.querySelectorAll('.ny-sheep').forEach(g => g.addEventListener('click', () => { g.classList.remove('hop'); g.getBoundingClientRect(); g.classList.add('hop'); }));
+      document.getElementById('nyOpen').addEventListener('click', closeNyPage);
+      el.tabIndex = -1;
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function closeNyPage() {
+      const el = nyPageEl();
+      if (!el) return;
+      try { sessionStorage.setItem(NY_SEEN_KEY, '1'); } catch (e) {}
+      el.removeAttribute('id');                 // 닫히는 동안 뒤로가기 · 숫자키는 바로 홈으로
+      el.style.pointerEvents = 'none';
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 650);
+    }
+    function maybeOpenNyPage() {
+      let seen = false;
+      try { seen = sessionStorage.getItem(NY_SEEN_KEY) === '1'; } catch (e) {}
+      if (!seen && nyInPeriod() && activeMode === 'home' && cfg.apiUrl && !document.querySelector('.modal-backdrop.open')) openNyPage();
+    }
+    setInterval(() => {
+      if (!nyPageEl()) return;
+      if (!nyInPeriod()) return closeNyPage();
+      const d = document.getElementById('nyDays'), h = nyDaysHtml();   /* 자정이 지나면 '오늘' 칸 옮기기 */
+      if (d && d.dataset.h !== h) { d.innerHTML = h; d.dataset.h = h; }
+    }, 10000);
+    document.addEventListener('keydown', e => {
+      if (!nyPageEl()) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeNyPage(); }
     });
 
     /* ===== 주간 / 월간 원두·보틀 소요량 자동 집계 (v4.7) ===== */
@@ -24432,6 +24538,7 @@ ${overLabels.join(', ')}
     } else if (cfg.apiUrl) {
       setTimeout(() => refreshDeviceInfo(), 400);   /* 권한 최신화 */
     }
+    maybeOpenNyPage();   /* v7.32.1 휴가 기간 신년 페이지 */
     if (cfg.wakeLock) requestWakeLock();
 
     setInterval(() => {
