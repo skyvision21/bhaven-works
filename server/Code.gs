@@ -1,11 +1,16 @@
 /* =====================================================================
-   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.24.0)
+   B-Haven 통합 생산 스케줄 & 냉장창고 · 품질관리 · 재고관리 API (v4.24.1)
 - 6대 모듈 통합: 달력 · 추출 · 주입 · 일반창고 · 냉장창고 · 품질관리(Brix/TDS/pH · 위생점검)
 - 대형추출기 5·6라인 → P라인(P1~P6호기) 통합 (기존 A~W 23열 · 내부 ID 100% 유지)
 - 품질관리 시트('품질_농도기록' pH열 확장 + '품질_위생점검' 자동 생성)
 - 연도-월(YYYY-MM) 시트 자동 생성 + A~W열 헤더 복제
 - 냉장창고: 단일 원액 분할 입고(500ml·1L·2L 동시), 커피마스터·거래처 자동학습
 - 속도 최적화: CacheService 메모리 캐시 + 저장 시 최신 상태 1회 응답
+
+   v4.24.1 변경 사항 (오류 수정)
+   - 냉장 이력 전체 조회(GET coldHistory): 냉장 상태에는 지금처럼 최근 200건만 담고 전체 건수(historyTotal)를 함께 보냄
+     앱이 더 예전 이력 · 출고 내역서가 필요할 때만 전체를 따로 불러옴
+   - 원두 기초재고: 남은 묶음 없이 '부족분'만 있던 원두에 기초재고를 넣으면 부족분을 0으로 정리 (실사 조정과 같은 방식)
 
    v4.24.0 변경 사항
    - 일반창고 투입 완료 묶음 저장(toggleWarehouseBatch): 연달아 누른 원두 · 보틀 여러 건을 요청 한 번으로 처리
@@ -132,7 +137,7 @@
    - 날짜 형식·범위 검증, 캐시 크기를 바이트 기준으로 계산
    ===================================================================== */
 
-const API_VERSION = 'v4.24.0';
+const API_VERSION = 'v4.24.1';
 const REQUEST_ID_TTL_SEC = 21600;      // 중복 요청 기억 시간(6시간)
 const SCHEDULE_DATE_RANGE_DAYS = 400;  // 오늘 기준 ±400일 밖의 날짜는 저장 거부
 const CACHE_MAX_BYTES = 98000;         // CacheService 한 항목 한도(100KB)보다 조금 작게
@@ -702,6 +707,7 @@ function doGet(e) {
       if (p.action === 'filling')   return jsonOut_(getFillingData(p.date || ''));
       if (p.action === 'warehouse') return jsonOut_(getWarehouseData(p.date || ''));
       if (p.action === 'cold')      return jsonOut_(getColdState_(p.force === '1'));
+      if (p.action === 'coldHistory') return jsonOut_(getColdHistory_());
       if (p.action === 'quality')   return jsonOut_(getQualityState_(p.force === '1', p.date || ''));
       if (p.action === 'grinder')   return jsonOut_(getGrinderState_());
       if (p.action === 'inventory') return jsonOut_(getInventoryState_());
@@ -1555,6 +1561,32 @@ function genColdTxId_() {
   return `CLD-${ts}-${rnd}`;
 }
 
+/* 냉장 원장 한 줄 → 이력 한 건 (빈 줄이면 null) */
+function coldTxFromRow_(r, tz) {
+  const id = String(r[0] || '').trim();
+  const product = String(r[3] || '').trim();
+  if (!id && !product) return null;
+  const vol = normalizeVol_(r[4]);
+  return {
+    id, timestamp: formatDateTimeCell_(r[1], tz), type: String(r[2] || '').trim(), product, vol,
+    mfgDate: formatDateCell_(r[5], tz), expDate: formatDateCell_(r[6], tz),
+    location: String(r[7] || '').trim() || '미지정',
+    perBox: Math.max(1, Number(r[8]) || DEFAULT_BOX_MAP[vol] || 12),
+    boxes: Number(r[9]) || 0, pcs: Number(r[10]) || 0, deltaQty: Number(r[11]) || 0,
+    customer: String(r[12] || '').trim(), memo: String(r[13] || '').trim(), sourceKey: String(r[14] || '').trim()
+  };
+}
+
+/* v4.24.1 냉장 입출고 이력 전체 (최신순). 상태 응답의 history 는 최근 200건뿐임 */
+function getColdHistory_() {
+  const tz = getSheetTz_();
+  const sheet = getOrCreateColdLedgerSheet_();
+  const last = sheet.getLastRow();
+  const rows = last >= 2 ? sheet.getRange(2, 1, last - 1, COLD_LEDGER_HEADERS.length).getValues() : [];
+  const history = rows.map(r => coldTxFromRow_(r, tz)).filter(Boolean).reverse();
+  return { ok: true, history: history, historyTotal: history.length };
+}
+
 function getColdState_(forceRefresh) {
   const cache = CacheService.getScriptCache();
   if (!forceRefresh) {
@@ -1633,23 +1665,9 @@ function getColdState_(forceRefresh) {
 
   for (let i = 0; i < ledgerRows.length; i++) {
     const r = ledgerRows[i];
-    const id = String(r[0] || '').trim();
-    const product = String(r[3] || '').trim();
-    if (!id && !product) continue;
-
-    const ts = formatDateTimeCell_(r[1], tz);
-    const type = String(r[2] || '').trim();
-    const vol = normalizeVol_(r[4]);
-    const mfgDate = formatDateCell_(r[5], tz);
-    const expDate = formatDateCell_(r[6], tz);
-    const location = String(r[7] || '').trim() || '미지정';
-    const perBox = Math.max(1, Number(r[8]) || DEFAULT_BOX_MAP[vol] || 12);
-    const boxes = Number(r[9]) || 0;
-    const pcs = Number(r[10]) || 0;
-    const deltaQty = Number(r[11]) || 0;
-    const customer = String(r[12] || '').trim();
-    const memo = String(r[13] || '').trim();
-    const sourceKey = String(r[14] || '').trim();
+    const tx = coldTxFromRow_(r, tz);
+    if (!tx) continue;
+    const { timestamp: ts, type, product, vol, mfgDate, expDate, location, perBox, deltaQty, customer, memo, sourceKey } = tx;
 
     if (sourceKey) usedSourceKeys.add(sourceKey);
     if (type === '입고') {   // 합산 입고: 첫 키는 출처 열, 나머지는 메모의 [SK:…]
@@ -1673,10 +1691,7 @@ function getColdState_(forceRefresh) {
       if ((type === '출고' || type === '샘플' || type === '폐기') && deltaQty < 0) todayOutQty += Math.abs(deltaQty);
     }
 
-    historyAll.push({
-      id, timestamp: ts, type, product, vol, mfgDate, expDate,
-      location, perBox, boxes, pcs, deltaQty, customer, memo, sourceKey
-    });
+    historyAll.push(tx);
 
     const lotKey = [product, vol, mfgDate, expDate, location].join('||');
     if (!lotMap[lotKey]) {
@@ -1782,6 +1797,7 @@ function getColdState_(forceRefresh) {
     paper: paperColdInfo_(),
     stock: stock,
     history: historyAll.slice(-200).reverse(),
+    historyTotal: historyAll.length,
     coffees: coffees,
     customers: customers,
     suggestions: {
@@ -3333,13 +3349,26 @@ function saveBeanInbound_(payload, auth) {
   const memo = cleanBeanText_(p.memo, 200) || (isOpening ? '실사로 맞춘 기초 재고' : '');
   const id = genBeanId_(isOpening ? 'BOP' : 'BIN');
   const sheet = getOrCreateBeanSheet_();
-  if (isOpening && !p.force && readBeanLedger_(sheet).some(r => r.kind === '기초재고' && r.product === product)) {
+  const ledger = isOpening ? readBeanLedger_(sheet) : [];
+  if (isOpening && !p.force && ledger.some(r => r.kind === '기초재고' && r.product === product)) {
     throw new Error('이미 기초 재고가 있습니다. 실사 조정을 쓰세요. (' + product + ')');
   }
-  appendBeanRows_(sheet, [beanRow_({
-    id: id, at: nowStr_(), kind: isOpening ? '기초재고' : '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
+  const at = nowStr_();
+  const rows = [];
+  if (isOpening) {
+    /* v4.24.1 기초재고 = 지금 센 실제 무게 → 그 전에 재고 없이 쓴 부족분은 0으로 (남은 다른 묶음이 있으면 그대로 두고 실사 조정에서 맞춤) */
+    const built = buildBeanLots_(ledger), key = beanProductKey_(product), short = built.shortByKey[key] || 0;
+    const hasOther = Object.keys(built.lots).some(k => built.lots[k].key === key && built.lots[k].leftKg > 0.0005);
+    if (Math.abs(short) >= 0.0005 && !hasOther) rows.push(beanRow_({
+      id: genBeanId_('BAD'), at: at, kind: '실사조정', product: product, lotId: '',
+      kg: roundKg_(-short), memo: `부족분 ${short}kg 정리 · 기초재고 입력`, device: deviceLabel_(auth)
+    }));
+  }
+  rows.push(beanRow_({
+    id: id, at: at, kind: isOpening ? '기초재고' : '입고', product: product, lotId: id, roastDate: roastDate, inDate: inDate, kg: kg,
     client: cleanBeanText_(p.client, 60), storage: cleanBeanText_(p.storage, 60), memo: memo, device: deviceLabel_(auth)
-  })]);
+  }));
+  appendBeanRows_(sheet, rows);
   invalidateBeanCache_();
   return { id: id, product: product, kg: kg, kind: isOpening ? '기초재고' : '입고' };
 }

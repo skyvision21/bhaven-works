@@ -12353,7 +12353,7 @@ var qrcode = function() {
       return raw === stored; // 구버전 평문 PIN 하위 호환
     }
 
-    const APP_VERSION = 'v7.32.4';
+    const APP_VERSION = 'v7.32.5';
 
     /* v7.30.3: 위 메뉴 줄 고정 — 높이(--tbh)와 휴대폰에서 올라가는 로고 줄 높이(--tb-top)를 기록 */
     (function stickyTopbar() {
@@ -13011,12 +13011,12 @@ var qrcode = function() {
       if (/^\d+$/.test(q)) return Number(q).toLocaleString() + '개';
       return q;
     }
-    function showToast(msg) {
+    function showToast(msg, ms = 2600) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+      el._t = setTimeout(() => el.classList.remove('show'), ms);
     }
     function setSyncStatus(state, text) {
       const dot = document.getElementById('syncDot');
@@ -13181,6 +13181,7 @@ var qrcode = function() {
     function switchMode(mode) {
       if (!MODE_LABELS[mode]) return;
       if (typeof bwNoteModeChange === 'function') bwNoteModeChange(activeMode, mode);   // v7.18.0 뒤로가기용 화면 기록
+      if (typeof checkDayRollover === 'function') checkDayRollover();   // 화면을 옮길 때도 날짜가 바뀌었는지 먼저 확인
       activeMode = mode;
       document.body.dataset.m = mode;
       try { sessionStorage.setItem(LAST_MODE_KEY, mode); } catch (e) {}
@@ -13666,10 +13667,12 @@ var qrcode = function() {
       const targetDate = getTargetDateStr();
       const cacheKey = 'extract_' + targetDate;
       const seq = ++extractFetchSeq;
+      const busy = isToggleBusy(cacheKey);
       if (pendingToggleOps === 0) setSyncStatus('loading', '동기화 중...');
       try {
         const data = await apiGet({ action: 'schedule', date: targetDate });
-        if (seq !== extractFetchSeq || pendingToggleOps > 0) return;
+        if (seq !== extractFetchSeq) return;
+        if (busy || isToggleBusy(cacheKey)) { laterFetch(cacheKey, fetchExtract); return; }
         const snapKey = 'ex_' + data.date;
         const prevSnap = getSnapRecord(snapKey);
         const nextSnap = buildDaySnapshotFromSchedule(data);
@@ -13702,6 +13705,16 @@ var qrcode = function() {
       if (--t.pending > 0) return null;
       delete toggleTruths[key];
       return t.failed ? t.list : null;
+    }
+    /* v7.32.5 이 날짜의 완료 체크가 저장되는 중이면 불러온 값(저장 전 것일 수 있음)은 버리고, 저장이 끝난 뒤 다시 불러옴.
+       예전: 다른 날짜로 옮겨도 버려서 최대 30초 동안 옛 날짜에 머묾 */
+    let boardRefetch = false;
+    function isToggleBusy(key) { return Boolean(toggleTruths[key]); }
+    function laterFetch(key, fetchFn) { if (isToggleBusy(key)) boardRefetch = true; else fetchFn(); }
+    function flushBoardRefetch() {
+      if (!boardRefetch || pendingToggleOps > 0) return;
+      boardRefetch = false;
+      if (['extract', 'filling', 'warehouse'].includes(activeMode)) refreshActiveView();
     }
     const TOGGLE_FAIL_TEXT = '저장 실패: 완료 표시를 되돌렸습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
 
@@ -13781,6 +13794,7 @@ var qrcode = function() {
             if (cur === extractData && activeMode === 'extract') renderExtract(cur, false);
             fetchExtract();
           }
+          flushBoardRefetch();
         }
       });
     }
@@ -13878,10 +13892,12 @@ var qrcode = function() {
       const targetDate = getTargetDateStr();
       const cacheKey = 'filling_' + targetDate;
       const seq = ++fillingFetchSeq;
+      const busy = isToggleBusy(cacheKey);
       if (pendingToggleOps === 0) setSyncStatus('loading', '동기화 중...');
       try {
         const data = await apiGet({ action: 'filling', date: targetDate });
-        if (seq !== fillingFetchSeq || pendingToggleOps > 0) return;
+        if (seq !== fillingFetchSeq) return;
+        if (busy || isToggleBusy(cacheKey)) { laterFetch(cacheKey, fetchFilling); return; }
         saveCache(cacheKey, data);
         if (activeMode === 'filling') renderFilling(data, false);
       } catch (err) {
@@ -13970,6 +13986,7 @@ var qrcode = function() {
             if (cur === fillingData && activeMode === 'filling') renderFilling(cur, false);
             fetchFilling();
           }
+          flushBoardRefetch();
         }
       });
     }
@@ -14226,10 +14243,12 @@ var qrcode = function() {
       const targetDate = getTargetDateStr();
       const cacheKey = 'warehouse_' + targetDate;
       const seq = ++warehouseFetchSeq;
+      const busy = isToggleBusy(cacheKey);
       if (pendingToggleOps === 0) setSyncStatus('loading', '동기화 중...');
       try {
         const data = await apiGet({ action: 'warehouse', date: targetDate });
-        if (seq !== warehouseFetchSeq || pendingToggleOps > 0) return;
+        if (seq !== warehouseFetchSeq) return;
+        if (busy || isToggleBusy(cacheKey)) { laterFetch(cacheKey, fetchWarehouse); return; }
         if (data && data.todayInput) {
           const t = data.todayInput;
           const snapKey = 'wh_' + t.extractDate;
@@ -14317,10 +14336,10 @@ var qrcode = function() {
       return `<span class="wh-bt-line${lacks.length ? ' bad' : ''}">재고 보틀 ${btNum(b)}${capNm ? ` · ${capLbl} ${btNum(c)}` : ''}${lacks.length ? ' ⚠ ' + lacks.join('·') + ' 부족' : ` · 누르면 ${capNm ? '각 ' : ''}${btNum(qty)}개 차감`}</span>`;
     }
     /* sum = 제품별 합계 { 이름: {delta, left, ...} } — 한 번에 여러 건이 저장되므로 알림은 제품마다 한 줄로 합침 */
-    function whApplyBottleRes(res, k, done, sum) {
+    function whApplyBottleRes(res, k, done, sum, onBoard) {
       const bt = res && res.bottle;
       if (!bt || !(bt.changes || []).length) return;
-      const info = warehouseData && warehouseData.bottleInfo;
+      const info = onBoard && warehouseData && warehouseData.bottleInfo;
       if (info) {
         info.started = true;
         if (!info.used) info.used = {};
@@ -14388,12 +14407,14 @@ var qrcode = function() {
     }
 
     /* items = [{itemKey, done, bean, bottle}], undoKeys = 알림의 '취소' 단추가 되돌릴 키 (여러 번 누른 것이 묶였으면 null) */
-    function applyWhBeanResult(items, undoKeys) {
-      const info = warehouseData && warehouseData.beanInfo;
+    function applyWhBeanResult(items, undoKeys, day) {
+      /* v7.32.5 day = 저장한 날 { inputDate, extractDate }. 그 사이 다른 날짜로 옮겼으면 지금 보이는 날의 차감 표시는 건드리지 않음 */
+      const onBoard = !day || Boolean(warehouseData && warehouseData.todayInput && warehouseData.todayInput.inputDate === day.inputDate);
+      const info = onBoard && warehouseData && warehouseData.beanInfo;
       const sum = {}, warns = [];
       items.forEach(res => {
         const k = res.itemKey, done = res.done;
-        whApplyBottleRes(res, k, done, sum);
+        whApplyBottleRes(res, k, done, sum, onBoard);
         const bean = res.bean;
         if (!bean) return;
         if (info) {
@@ -14436,10 +14457,12 @@ var qrcode = function() {
       });
       if (warehouseData && activeMode === 'warehouse') renderWarehouse(warehouseData, false);
       const anyDone = items.some(x => x.done);
-      if (msgs.length || warns.length) showBeanToast((anyDone ? '✓ ' : '↩ 취소: ') + msgs.join(' / ') + (warns.length ? ' ⚠ ' + warns.join(' / ') : ''), anyDone && msgs.length ? undoKeys : null, warns.length > 0);
+      const undo = undoKeys && day ? { keys: undoKeys, inputDate: day.inputDate, extractDate: day.extractDate } : null;
+      const dayTxt = onBoard ? '' : formatDisplayDate(day.inputDate) + ' ';   // 다른 날짜로 옮긴 뒤 끝난 저장은 어느 날 것인지 함께 적음
+      if (msgs.length || warns.length) showBeanToast((anyDone ? '✓ ' : '↩ 취소: ') + dayTxt + msgs.join(' / ') + (warns.length ? ' ⚠ ' + warns.join(' / ') : ''), anyDone && msgs.length ? undo : null, warns.length > 0);
     }
 
-    function showBeanToast(text, undoKeys, warn) {
+    function showBeanToast(text, undo, warn) {
       let el = document.getElementById('beanToast');
       if (!el) {
         el = document.createElement('div');
@@ -14448,15 +14471,45 @@ var qrcode = function() {
         el.setAttribute('role', 'status');
         document.body.appendChild(el);
       }
-      el.innerHTML = `<span class="bt-msg"></span>${undoKeys ? '<button type="button" class="bt-undo">취소</button>' : ''}<button type="button" class="bt-x" aria-label="닫기">✕</button>`;
+      el.innerHTML = `<span class="bt-msg"></span>${undo ? '<button type="button" class="bt-undo">취소</button>' : ''}<button type="button" class="bt-x" aria-label="닫기">✕</button>`;
       el.querySelector('.bt-msg').textContent = text;
       el.classList.toggle('warn', Boolean(warn));
       el.classList.add('show');
       const close = () => el.classList.remove('show');
       el.querySelector('.bt-x').onclick = close;
-      if (undoKeys) el.querySelector('.bt-undo').onclick = () => { close(); handleToggleWarehouseKeys(undoKeys); };
+      if (undo) el.querySelector('.bt-undo').onclick = () => { close(); undoWarehouseKeys(undo); };
       clearTimeout(el._t);
       el._t = setTimeout(close, warn ? 9000 : 6000);
+    }
+
+    /* v7.32.5 알림의 '취소'는 투입 완료를 누른 그 날짜만 되돌림 (예전: 날짜를 옮긴 뒤 누르면 옮긴 날짜가 투입 완료로 저장됨) */
+    function undoWarehouseKeys(undo) {
+      const t = warehouseData && warehouseData.todayInput;
+      if (t && t.inputDate === undo.inputDate) {
+        const keys = undo.keys.filter(k => (t.doneList || []).includes(k));
+        if (keys.length) handleToggleWarehouseKeys(keys);
+        return;
+      }
+      const truthKey = 'warehouse_' + undo.inputDate;
+      const truth = beginToggle(truthKey, []);
+      pendingToggleOps++;
+      setSyncStatus('loading', '투입 완료 취소 중...');
+      togglePostQueue = togglePostQueue.then(async () => {
+        try {
+          const results = await postWarehouseItems(undo.extractDate, undo.keys.map(k => ({ itemKey: k, done: false })), list => { if (list) truth.list = list.slice(); });
+          const cached = loadCache(truthKey);
+          if (cached && cached.todayInput) { cached.todayInput.doneList = truth.list.slice(); saveCache(truthKey, cached); }
+          applyWhBeanResult(results, null, undo);
+          setSyncStatus('ok', `저장됨 ${formatTime12(new Date())}`);
+        } catch (err) {
+          showToast(`${formatDisplayDate(undo.inputDate)} 투입 완료를 취소하지 못했습니다. 그 날짜로 가서 다시 눌러 주세요.`);
+        } finally {
+          pendingToggleOps = Math.max(0, pendingToggleOps - 1);
+          endToggle(truthKey);
+          boardRefetch = true;   // 남은 재고 숫자는 모든 날짜가 함께 쓰므로 다시 불러옴
+          flushBoardRefetch();
+        }
+      });
     }
 
     /* 투입 완료 저장 실패 → 서버에 저장된 상태로 되돌리고 다시 불러옴 */
@@ -14528,7 +14581,7 @@ var qrcode = function() {
         const items = Array.from(batch.ops, ([k, done]) => ({ itemKey: k, done }));
         try {
           const results = await postWarehouseItems(t.extractDate, items, list => { if (list) truth.list = list.slice(); });
-          applyWhBeanResult(results, batch.taps === 1 ? items.map(x => x.itemKey) : null);
+          applyWhBeanResult(results, batch.taps === 1 ? items.map(x => x.itemKey) : null, { inputDate: batch.date, extractDate: t.extractDate });
           const cur = warehouseData && warehouseData.todayInput;
           if (cur && cur.inputDate === batch.date && pendingToggleOps <= 1) {
             cur.doneList = truth.list.slice();
@@ -14542,6 +14595,7 @@ var qrcode = function() {
         } finally {
           pendingToggleOps = Math.max(0, pendingToggleOps - 1);
           restoreWarehouseDone(board, endToggle(truthKey));
+          flushBoardRefetch();
         }
       });
     }
@@ -14813,6 +14867,7 @@ var qrcode = function() {
         ['10-09', '한글날'],
         ['12-25', '성탄절']
       ];
+      if (year >= 2026) fixed.push(['05-01', '노동절'], ['07-17', '제헌절']);   // 2026년부터 공휴일
       fixed.forEach(([mmdd, name]) => addH(`${year}-${mmdd}`, name));
 
       const lu = KR_LUNAR_HOLIDAYS[year] || detectLunarHolidaysDynamic(year);
@@ -14834,6 +14889,7 @@ var qrcode = function() {
         [`${year}-10-09`, '한글날'],
         [`${year}-12-25`, '성탄절']
       ];
+      if (year >= 2026) singleSubTargets.push([`${year}-07-17`, '제헌절']);   // 노동절은 근로기준법상 대체휴일이 없어 넣지 않음
       if (lu) singleSubTargets.push([lu.buddha, '부처님오신날']);
 
       const subSeen = new Set();
@@ -15444,6 +15500,7 @@ var qrcode = function() {
       document.getElementById('f_b1000').value = b.b1000 > 0 ? b.b1000 : '';
       document.getElementById('f_b2000').value = b.b2000 > 0 ? b.b2000 : '';
       setEtcBottleRows(b.etcList);
+      initBottleManual();
       refreshVolOptions();
       loadBottleCatalog();
       document.getElementById('f_bottleMemo').value = b.cleanMemo || '';
@@ -15524,6 +15581,7 @@ var qrcode = function() {
       etcDismissed.add(key ? 'k:' + key : 'generic');
       if (key) { const c = bottleCatalogEtc().find(x => x.key === key); if (c) etcDismissed.add('n:' + c.name.replace(/\s+/g, '').toLowerCase()); }
       row.remove();
+      if (bottleManual.etc) bottleManual.etc.rows = readEtcBottleRows();
     }
     function syncEtcRowsFromSums(etcBy) {
       const cur = readEtcBottleRows();
@@ -15565,9 +15623,49 @@ var qrcode = function() {
       }
     }
 
-    function autoSumBottles(forceSync) {
-      const chk = document.getElementById('f_bottleAutoSync');
-      if (!forceSync && chk && !chk.checked) return;
+    /* v7.32.5 손으로 고친 보틀 수량: 고칠 때의 제품 합계(sum)를 함께 기억해 두고, 제품 합계가 그대로인 동안은 고친 값을 지킴.
+       장비 칸의 용량 · 수량이 바뀌어 합계가 달라지면 새 합계로 바뀜. '지금 다시 합산'은 모두 새 합계로 */
+    const BOTTLE_SUM_FIELDS = [['f_b500', 's500'], ['f_b1000', 's1000'], ['f_b2000', 's2000']];
+    let bottleManual = {};
+    const etcSig = sums => JSON.stringify(Object.entries(sums.etcBy || {}).sort());
+    function initBottleManual() {
+      const sums = computeBottleSums(), diff = [];
+      bottleManual = {};
+      BOTTLE_SUM_FIELDS.forEach(([id, k]) => {
+        const v = Number(document.getElementById(id).value) || 0;
+        if (v > 0 && v !== sums[k]) {
+          bottleManual[id] = { sum: sums[k], val: v };
+          diff.push(`${{ f_b500: '500ml', f_b1000: '1L', f_b2000: '2L' }[id]} ${v.toLocaleString()}개 (제품 합계 ${sums[k].toLocaleString()}개)`);
+        }
+      });
+      const rows = readEtcBottleRows(), total = rows.reduce((n, x) => n + x.qty, 0);
+      if (total > 0 && total !== sums.sEtc) bottleManual.etc = { sum: etcSig(sums), rows };
+      if (diff.length) showToast(`저장된 보틀 수량이 제품 합계와 다릅니다: ${diff.join(', ')}. 맞추려면 '지금 다시 합산'을 누르세요.`, 7000);
+    }
+    function noteBottleManual(el) {
+      if (!el || !el.closest) return;
+      const f = BOTTLE_SUM_FIELDS.find(x => x[0] === el.id);
+      if (f) bottleManual[f[0]] = { sum: computeBottleSums()[f[1]], val: el.value };
+      else if (el.closest('#f_etcRows')) bottleManual.etc = { sum: etcSig(computeBottleSums()), rows: readEtcBottleRows() };
+    }
+    /* 용량 칸을 다 적은 뒤: 숫자만 적은 것은 단위를 붙임 */
+    function normalizeVolInputs() {
+      const unit = { '500': '500ml', '1000': '1L', '2000': '2L' };
+      document.querySelectorAll('#calModalBackdrop input[id^="vol_"]').forEach(el => { const u = unit[el.value.trim()]; if (u) el.value = u; });
+    }
+    /* '500ml'을 적는 도중의 '5' · '50' 은 기타보틀이 아니므로, 용량 칸을 떠나거나 저장할 때까지 합산을 미룸 */
+    function isTypingVol() {
+      const el = document.activeElement;
+      return Boolean(el && /^vol_/.test(el.id || '') && el.closest('#calModalBackdrop') && getVolKey(el.value) === '기타보틀' && !findEtcBottleByName(el.value));
+    }
+    document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#calModalBackdrop')) noteBottleManual(e.target); });
+    document.addEventListener('change', e => {
+      if (!e.target.closest || !e.target.closest('#calModalBackdrop')) return;
+      if (/^vol_/.test(e.target.id || '')) { normalizeVolInputs(); autoSumBottles(false, true); }
+      else if (e.target.matches('#f_etcRows .etc-sel')) noteBottleManual(e.target);
+    });
+
+    function computeBottleSums() {
       const sums = { s500: 0, s1000: 0, s2000: 0, sEtc: 0 };
       const isInactiveBean = (val) => {
         const t = String(val || '').trim();
@@ -15592,10 +15690,23 @@ var qrcode = function() {
           );
         }
       });
-      document.getElementById('f_b500').value = sums.s500 > 0 ? sums.s500 : '';
-      document.getElementById('f_b1000').value = sums.s1000 > 0 ? sums.s1000 : '';
-      document.getElementById('f_b2000').value = sums.s2000 > 0 ? sums.s2000 : '';
-      if (sums.sEtc > 0) syncEtcRowsFromSums(sums.etcBy);
+      return sums;
+    }
+    function autoSumBottles(forceSync, done) {
+      const chk = document.getElementById('f_bottleAutoSync');
+      if (!forceSync && chk && !chk.checked) return;
+      if (!forceSync && !done && isTypingVol()) return;
+      if (forceSync) bottleManual = {};
+      const sums = computeBottleSums();
+      BOTTLE_SUM_FIELDS.forEach(([id, k]) => {
+        const m = bottleManual[id];
+        document.getElementById(id).value = m && m.sum === sums[k] ? m.val : (sums[k] > 0 ? sums[k] : '');
+      });
+      const em = bottleManual.etc;
+      if (em && em.sum === etcSig(sums)) {
+        if (JSON.stringify(readEtcBottleRows()) !== JSON.stringify(em.rows)) setEtcBottleRows(em.rows);
+      } else if (sums.sEtc > 0) syncEtcRowsFromSums(sums.etcBy);
+      else if (readEtcBottleRows().length) setEtcBottleRows([]);   // 기타보틀 제품이 없어졌으면 자동으로 생긴 줄도 지움
     }
 
     function clearCalForm() {
@@ -15624,11 +15735,13 @@ var qrcode = function() {
       document.getElementById('f_b1000').value = '';
       document.getElementById('f_b2000').value = '';
       setEtcBottleRows([]);
+      bottleManual = {};
       document.getElementById('f_bottleMemo').value = '';
       document.getElementById('f_notice').value = '';
     }
 
     function collectCalPayload(targetDate) {
+      normalizeVolInputs();
       const slots = {};
       EQUIP_DEFS.forEach(def => {
         if (def.group === 'giga' && gigaMultiState[def.id]) {
@@ -15685,7 +15798,7 @@ var qrcode = function() {
           };
         }
       });
-      autoSumBottles();
+      autoSumBottles(false, true);
       const etcList = readEtcBottleRows();
       const bEtcVal = etcList.reduce((s, l) => s + l.qty, 0);
       const bEtcNameVal = etcList.map(l => l.name).filter(Boolean).join(' · ');
@@ -17025,6 +17138,15 @@ var qrcode = function() {
           </div>`;
         }).join('');
       } else {
+        const histFrom = coldHistTargetDate();
+        if (coldHistCut(histFrom) && coldData.historyTotal !== undefined) {
+          ensureColdHist(histFrom).then(ok => {
+            if (activeMode !== 'cold' || coldSubTab !== 'history') return;
+            if (ok) renderColdCurrentView();
+            else { const el = document.getElementById('coldHistCountInfo'); if (el) el.textContent += ' · 지난 이력을 불러오지 못함'; }
+          });
+        }
+        const histNote = coldHistNote(histFrom);
         const rows = getFilteredColdHistoryRows();
         const totalRows = rows.length;
         const totalPages = Math.max(1, Math.ceil(totalRows / COLD_HIST_PAGE_SIZE));
@@ -17038,6 +17160,7 @@ var qrcode = function() {
           infoEl.textContent = totalRows > 0
             ? `총 ${totalRows}건 (${startIdx + 1}~${Math.min(startIdx + COLD_HIST_PAGE_SIZE, totalRows)}번 · ${coldHistPage}/${totalPages}페이지)`
             : '표시: 0건';
+          if (histNote) infoEl.textContent += ' · ' + histNote;
         }
         const pagEl = document.getElementById('coldHistPagination');
         const tbody = document.getElementById('coldHistoryTbody');
@@ -19228,7 +19351,32 @@ ${overLabels.join(', ')}
       });
     }
 
+    /* v7.32.5 켜 둔 채 날짜가 바뀌면 달력 · 품질도 새 날로 (직접 고른 다른 달 · 다른 날짜를 보던 중이면 그대로) */
+    let lastDayStr = getTodayStr();
+    function checkDayRollover() {
+      const today = getTodayStr();
+      if (today === lastDayStr) return;
+      if (document.getElementById('calModalBackdrop').classList.contains('open')) return;   // 스케줄 입력 중이면 닫은 뒤에
+      const prev = lastDayStr;
+      lastDayStr = today;
+      if (selectedDateStr === today) selectedDateStr = null;
+      const mfgEl = document.getElementById('qc_mfgDate'), prodEl = document.getElementById('qc_product');
+      if (mfgEl && mfgEl.value === prev && !(prodEl && prodEl.value)) mfgEl.value = today;
+      if (qcSchedDateStr === prev) {
+        qcSchedDateStr = today;
+        const el = document.getElementById('qc_schedDate');
+        if (el) el.value = today;
+        if (activeMode === 'quality' && cfg.apiUrl) fetchQuality();
+      }
+      const p = prev.split('-').map(Number), n = today.split('-').map(Number);
+      const onNow = calViewSpan === 'month'
+        ? curYear === p[0] && curMonth === p[1]
+        : getSundayOfWeekStr(calAnchorDateStr || prev) === getSundayOfWeekStr(prev);
+      if (onNow) { curYear = n[0]; curMonth = n[1]; calAnchorDateStr = getSundayOfWeekStr(today); }
+      if (activeMode === 'calendar') { renderCalendar(); if (cfg.apiUrl) fetchCalendar(); }
+    }
     function updateClock() {
+      checkDayRollover();
       document.getElementById('clock').innerHTML = formatClock12Html(new Date());
     }
 
@@ -20699,16 +20847,65 @@ ${overLabels.join(', ')}
       renderColdCurrentView();
     }
 
+    /* v7.32.5 냉장 상태에는 최근 200건만 들어 있음 → 그보다 예전 이력이 필요할 때만 전체를 따로 불러옴 (서버 v4.24.1 coldHistory) */
+    let coldFullHist = null;    // { sig, rows }
+    let coldFullBusy = null;
+    let coldFullFailed = false;
+    function coldHistSig() { const h = coldData.history || []; return `${coldData.historyTotal}|${h[0] ? h[0].id : ''}`; }
+    function coldHistRows() {
+      const recent = (coldData && coldData.history) || [];
+      if (!coldFullHist) return recent;
+      if (coldFullHist.sig === coldHistSig()) return coldFullHist.rows;
+      /* 새 기록이 생겨 다시 불러오는 동안: 최근 것 + 전에 불러온 더 예전 것 */
+      const ids = new Set(recent.map(x => x.id)), last = recent.length ? recent[recent.length - 1].timestamp : '';
+      return recent.concat(coldFullHist.rows.filter(x => !ids.has(x.id) && (!last || x.timestamp <= last)));
+    }
+    /* fromDate 부터의 이력이 다 있지 않으면 true ('' = 전체) */
+    function coldHistCut(fromDate) {
+      if (!coldData) return false;
+      const h = coldData.history || [];
+      if (coldFullHist && coldFullHist.sig === coldHistSig()) return false;
+      if (coldData.historyTotal === undefined ? h.length < 200 : coldData.historyTotal <= h.length) return false;
+      const oldest = h.length ? extractTxDateStr(h[h.length - 1].timestamp) : '';
+      return !fromDate || !oldest || fromDate <= oldest;
+    }
+    function ensureColdHist(fromDate) {
+      if (!coldHistCut(fromDate)) return Promise.resolve(true);
+      if (coldData.historyTotal === undefined) return Promise.resolve(false);   // 예전 서버
+      if (!coldFullBusy) {
+        coldFullBusy = apiGet({ action: 'coldHistory' }).then(res => {
+          if (!res || !res.ok || !Array.isArray(res.history)) throw new Error('이력 응답 오류');
+          coldFullHist = { sig: coldHistSig(), rows: res.history };
+          coldFullFailed = false;
+          return true;
+        }).catch(() => { coldFullFailed = true; return false; }).finally(() => { coldFullBusy = null; });
+      }
+      return coldFullBusy;
+    }
+    function coldHistNote(fromDate) {
+      if (!coldHistCut(fromDate)) return '';
+      if (coldData.historyTotal === undefined) return '최근 200건 안에서만 찾음 (전체는 서버 v4.24.1 필요)';
+      return coldFullFailed && !coldFullBusy ? '최근 200건만 표시 (지난 이력을 불러오지 못함)' : '지난 이력 불러오는 중…';
+    }
+    function coldHistTargetDate() {
+      const inp = document.getElementById('coldHistDateInput');
+      return coldHistDateMode === 'today' ? getTodayStr() : (coldHistDateMode === 'pick' && inp ? inp.value : '');
+    }
+    /* 인쇄 · 복사 · CSV 전에: 지난 이력을 아직 못 불러왔으면 빠진 채로 나가지 않게 함 */
+    function coldDispatchReady() {
+      const d = lastColdDispatchData;
+      if (!d || !coldHistCut(d.startStr)) return true;
+      if (coldFullBusy) { showToast('지난 이력을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.'); return false; }
+      return confirm('최근 200건보다 예전 기록은 빠져 있습니다.\n\n이대로 계속할까요?');
+    }
+
     function getFilteredColdHistoryRows() {
       if (!coldData) return [];
       const q = (document.getElementById('coldSearchInput').value || '').trim().toLowerCase();
       const typeFilter = document.getElementById('coldTypeFilter').value;
-      const dateInp = document.getElementById('coldHistDateInput');
-      const targetDate = coldHistDateMode === 'today'
-        ? getTodayStr()
-        : (coldHistDateMode === 'pick' && dateInp ? dateInp.value : '');
+      const targetDate = coldHistTargetDate();
 
-      return (coldData.history || []).filter(tx => {
+      return coldHistRows().filter(tx => {
         if (tx.type === '날짜수정' && tx.deltaQty < 0) return false;   // 날짜 수정은 두 줄(빼고 넣기)로 저장되므로 한 줄만 보임
         if (typeFilter && tx.type !== typeFilter) return false;
         if (targetDate && extractTxDateStr(tx.timestamp) !== targetDate) return false;
@@ -20722,7 +20919,8 @@ ${overLabels.join(', ')}
       });
     }
 
-    function exportFilteredColdHistoryCsv() {
+    async function exportFilteredColdHistoryCsv() {
+      if (!await ensureColdHist(coldHistTargetDate()) && !confirm('최근 200건보다 예전 기록은 빠져 있습니다.\n\n이대로 내보낼까요?')) return;
       const rows = getFilteredColdHistoryRows();
       if (rows.length === 0) { showToast('내보낼 입출고 이력이 없습니다.'); return; }
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -20823,6 +21021,7 @@ ${overLabels.join(', ')}
     }
 
     async function refreshColdDispatchData() {
+      coldFullHist = null;
       await fetchCold(true);
       renderColdDispatch();
       showToast('최신 출고 이력을 반영했습니다.');
@@ -20843,7 +21042,7 @@ ${overLabels.join(', ')}
       if (incSample) allowedTypes.add('샘플');
       if (incWaste) allowedTypes.add('폐기');
 
-      const allRaw = (coldData && coldData.history) ? coldData.history : [];
+      const allRaw = coldHistRows();
       const rangeMatches = allRaw.filter(tx => {
         if (!allowedTypes.has(tx.type)) return false;
         const dStr = extractTxDateStr(tx.timestamp);
@@ -20985,6 +21184,13 @@ ${overLabels.join(', ')}
       }
       const d = computeColdDispatchData();
       lastColdDispatchData = d;
+      if (coldHistCut(startStr) && coldData.historyTotal !== undefined) {
+        ensureColdHist(startStr).then(ok => {
+          if (!document.getElementById('coldDispatchBackdrop').classList.contains('open')) return;
+          if (ok) renderColdDispatch(); else document.getElementById('cd_footerInfo').textContent += ' · 지난 이력을 불러오지 못했습니다';
+        });
+      }
+      const histNote = coldHistNote(startStr);
 
       document.getElementById('cdKpiCust').textContent = `${d.totalCust}곳`;
       document.getElementById('cdKpiCount').textContent = `총 ${d.totalCount}건`;
@@ -20998,11 +21204,11 @@ ${overLabels.join(', ')}
 
       const dateLabel = d.startStr === d.endStr ? formatDisplayDate(d.startStr) : `${d.startStr} ~ ${d.endStr}`;
       document.getElementById('cd_footerInfo').textContent =
-        `조회 기간: ${dateLabel} · 거래처 ${d.totalCust}곳 · 총 ${d.totalQty.toLocaleString()}개`;
+        `조회 기간: ${dateLabel} · 거래처 ${d.totalCust}곳 · 총 ${d.totalQty.toLocaleString()}개${histNote ? ' · ' + histNote : ''}`;
 
       const listEl = document.getElementById('cd_groupList');
       if (d.groups.length === 0) {
-        listEl.innerHTML = `<div class="cd-empty">선택한 기간(${escapeHtml(dateLabel)})에 해당하는 출고 내역이 없습니다.<br>기간이나 포함 구분(납품 출고·샘플·폐기)을 확인해 주세요.</div>`;
+        listEl.innerHTML = `<div class="cd-empty">선택한 기간(${escapeHtml(dateLabel)})에 해당하는 출고 내역이 없습니다.<br>${histNote ? escapeHtml(histNote) + '<br>' : ''}기간이나 포함 구분(납품 출고·샘플·폐기)을 확인해 주세요.</div>`;
         return;
       }
 
@@ -21072,6 +21278,7 @@ ${overLabels.join(', ')}
     }
 
     async function copyColdDispatchText() {
+      if (!coldDispatchReady()) return;
       if (!lastColdDispatchData || lastColdDispatchData.groups.length === 0) {
         showToast('복사할 출고 내역이 없습니다.');
         return;
@@ -21103,6 +21310,7 @@ ${overLabels.join(', ')}
     }
 
     function downloadColdDispatchCsv(onlyGroupIdx) {
+      if (!coldDispatchReady()) return;
       if (!lastColdDispatchData || lastColdDispatchData.groups.length === 0) {
         showToast('다운로드할 출고 내역이 없습니다.');
         return;
@@ -21164,6 +21372,7 @@ ${overLabels.join(', ')}
     }
 
     function printColdDispatch(onlyGroupIdx) {
+      if (!coldDispatchReady()) return;
       if (!lastColdDispatchData || lastColdDispatchData.groups.length === 0) {
         showToast('인쇄할 출고 내역이 없습니다.');
         return;
