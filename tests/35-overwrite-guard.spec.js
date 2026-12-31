@@ -1,5 +1,5 @@
 // v7.21.1 · 서버 v4.20.1 기록이 지워지거나 틀어지던 오류 6건
-const { test, expect, todayStr } = require('./harness');
+const { test, expect, todayStr, sameMonthDay } = require('./harness');
 
 const ok = r => { if (!r || r.ok === false || r.error) throw new Error(JSON.stringify(r)); return r; };
 const monthOf = (gas, d) => gas.get({ action: 'month', year: Number(d.slice(0, 4)), month: Number(d.slice(5, 7)) });
@@ -86,7 +86,7 @@ test('응답을 못 받은 완료 체크: 해제한 뒤 다시 눌러도 서버�
 });
 
 test('응답을 못 받은 스케줄 저장: 같은 내용을 다시 저장하면 묻지 않고, A → B → A 도 마지막 내용이 남는다', async ({ page, app, gas, net }) => {
-  const d = todayStr(1);
+  const d = sameMonthDay();
   await openCalendar(page, app);
   const fill = n => page.evaluate(n => { document.getElementById('f_notice').value = n; return saveCurrentDay(); }, n);
   await page.evaluate(d => openCalModal(d), d);

@@ -7,7 +7,7 @@
 - **무엇**: 비해이븐(콜드브루 생산·HACCP 적용 업체)의 생산 운영 웹앱(PWA).
   탭: 홈(v7.16.0, v7.16.1부터 모든 기기의 시작 화면), 생산스케줄, 추출, 주입, 일반창고, 냉장 + 관리 묶음(브리핑, 품질, 재고).
 - **사용자**: 헤세드(관리·개발 담당, 비개발자에 가까움), 대표님, 현장 작업자(스마트폰·공정 PC).
-- **현재 버전**: 앱 **v7.32.4** / 서버 Code.gs **v4.24.0** (자동 테스트 285개 통과).
+- **현재 버전**: 앱 **v7.32.5** / 서버 Code.gs **v4.24.1** (자동 테스트 300개 통과).
 - **운영 형태**: 테스트 운영 중. 헤세드 개인 구글 계정 + 개인 Cloudflare 계정. 정식 전환 계획은 `docs/DEPLOY.md`.
 
 ## 2. 폴더 구조
@@ -61,6 +61,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 기기 연결: `createPairCode_`(6자리, 캐시 10분), `redeemPairCode_`(1회 사용, 20회 실패 시 10분 잠금), `listDevices_`, `updateDevice_`.
 - 권한: `ACTION_PERMS_`(저장 요청 → [화면, 필요 단계]), `checkActionPerm_`, 권한 묶음은 스크립트 속성 `ROLES_V1`. 단계: none/view/check/edit, `check`는 주입·창고만(추출은 완료 체크 단계 없음).
 - 일반창고 투입 완료(v4.24.0): `toggleWarehouseBatch`(여러 건) · `toggleWarehouseDone`(예전 앱) 모두 `toggleWarehouseItems_` → 원두 · 보틀 장부를 한 번 읽고 한 번 씀. 앱은 `handleToggleWarehouseKeys`가 저장을 기다리는 동안 누른 것을 `whBatch`에 모아 보내고, 서버가 예전 버전이면 하나씩 보냄.
+- 냉장 이력(v4.24.1): 냉장 상태에는 최근 200건 + `historyTotal`만, 전체는 GET `coldHistory`. 앱은 `coldHistRows()` · `ensureColdHist(시작일)`로 필요할 때만 불러옴.
 - 품질 시트 `품질_농도기록`: L열 용량, M열 배수.
 
 **앱 (`app/index.html`)**
@@ -69,6 +70,7 @@ npx playwright test tests/23-device-perms.spec.js   # 한 파일만
 - 권한: `ACTION_PERMS`(서버와 같은 표), `PERM_GUARDS`(화면 진입 함수 감싸기), `applyPerms()`, body 클래스 `pv-<탭>`/`pc-<탭>`/`pn-<탭>`.
 - 기기 연결: `openPairModal`, `checkPairHash`(`#pair=코드&api=주소`), `redeemJoin`, `openDevModal`, `openRolesModal`, 등록 기기는 서버 주소·토큰 칸 잠금(`setConnFieldsLocked`).
 - 시작 화면: `startModeOf()` = 같은 탭 세션에서 보던 화면(sessionStorage `bw_last_mode`, 새로고침 유지) 없으면 홈. 고정 모드는 `#lockHomeBtn`으로 홈 복귀. 홈 아이콘 `HOME_TILES`(색 · 영문 제목) + 타일 전용 그림 `HOME_ICO` + `homeVisibleTiles()`(권한 none 제외). v7.16.5부터 컬러 네모 타일.
+- 스케줄 보틀 수량(v7.32.5): `autoSumBottles`는 손으로 고친 값(`bottleManual`)을 제품 합계가 바뀌기 전까지 지킴. 날짜가 바뀌면 `checkDayRollover()`(1초 시계)가 달력 · 품질을 새 날로 옮김.
 - 자주 쓰는 도우미: `getVolKey`, `splitBeanAndKg`, `buildUnifiedLots`, `computeInvStatus`, `computeBeanStatus`, `stripVolSuffixFromProduct`, `formatDisplayDate`.
 
 ## 7. 업무 지식 (현장에서 확인된 사실)

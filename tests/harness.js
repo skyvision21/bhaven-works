@@ -15,6 +15,9 @@ function todayStr(offsetDays = 0) {
   return formatDate(new Date(Date.now() + offsetDays * 86400000), 'Asia/Seoul', 'yyyy-MM-dd');
 }
 
+/* 오늘 옆의 '이번 달' 날짜: 달력은 이번 달만 불러오므로, 말일에 '내일'을 쓰면 다음 달이 되어 실패함 */
+function sameMonthDay() { return todayStr(todayStr(0).slice(8) === '01' ? 1 : -1); }
+
 /* 테스트마다 같은 출발점: 오늘·어제 생산스케줄, 냉장 재고 2 LOT, QC 기준 1건 */
 function seed(gas) {
   const t = todayStr(0), y = todayStr(-1);
@@ -143,4 +146,4 @@ const test = base.test.extend({
   }
 });
 
-module.exports = { test, expect: base.expect, todayStr, API_URL, CFG_KEY };
+module.exports = { test, expect: base.expect, todayStr, sameMonthDay, API_URL, CFG_KEY };
